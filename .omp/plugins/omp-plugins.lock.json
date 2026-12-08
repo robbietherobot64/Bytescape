@@ -1,0 +1,10 @@
+{
+  "plugins": {
+    "compound-engineering": {
+      "version": "3.30.5",
+      "enabledFeatures": null,
+      "enabled": true
+    }
+  },
+  "settings": {}
+}

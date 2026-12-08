@@ -1,0 +1,9 @@
+{
+  "path": "bytescape-server/src/bluesky/mod.rs",
+  "language": "rust",
+  "sha256": "95100229d6e844d3a5c1dc6e3c0f7837ce13924dbe05c9cf899ae0d10dc2f670",
+  "flows": [],
+  "enums": {},
+  "constants": {},
+  "dependencies": []
+}

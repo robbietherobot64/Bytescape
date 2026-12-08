@@ -1,0 +1,11 @@
+{
+  "path": "bytescape-frontend/src/main.tsx",
+  "language": "typescript",
+  "sha256": "9b6a3f17df4667f7eb6e57ffd348c48f5cb837151d94e210d4d6e44e97937ad6",
+  "flows": [],
+  "enums": {},
+  "constants": {},
+  "dependencies": [
+    "bytescape-frontend/src/App.tsx"
+  ]
+}

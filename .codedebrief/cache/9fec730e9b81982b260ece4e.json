@@ -1,0 +1,761 @@
+{
+  "path": "bytescape-server/src/api/mod.rs",
+  "language": "rust",
+  "sha256": "ad085a0b883bd2978eec2f0736265dfc918c1a9734cbd1b3409dcbb55dc5d309",
+  "flows": [
+    {
+      "id": "flow-e0e86d93e560be78",
+      "name": "routes",
+      "symbol": "bytescape-server.src.api:routes",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/api/mod.rs",
+        "start_line": 49,
+        "end_line": 82
+      },
+      "nodes": [
+        {
+          "id": "flow-e0e86d93e560be78:n1",
+          "kind": "entry",
+          "label": "routes",
+          "location": {
+            "path": "bytescape-server/src/api/mod.rs",
+            "start_line": 49,
+            "end_line": 82
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.api:routes",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-e0e86d93e560be78:n2",
+          "kind": "call",
+          "label": "Call Router::new() .route(\"/.well-known/matrix/client\", get(matrix::matrix_well_known)) .route(\"/caddy/ask\", get(caddy_...",
+          "location": {
+            "path": "bytescape-server/src/api/mod.rs",
+            "start_line": 50,
+            "end_line": 81
+          },
+          "evidence": "VERIFIED",
+          "detail": "Router::new() .route(\"/.well-known/matrix/client\", get(matrix::matrix_well_known)) .route(\"/caddy/ask\", get(caddy_ask)) .route(\"/api/health\", get(health_check)) .merge(auth::routes()) .merge(profile::routes()) .merge(feed::routes()) .merge(feedgen::routes()) .merge(vault::routes()) .merge(identity::routes()) .merge(oauth::routes()) .merge(accounts::routes()) .merge(subscriptions::routes()) .merge(events::routes()) .merge(bluesky_chat::routes()) .merge(posts::routes()) .merge(rss::routes()) .mer...",
+          "metadata": {
+            "calls": [
+              "Router::new() .route(\"/.well-known/matrix/client\", get(matrix::matrix_well_known)) .route(\"/caddy/ask\", get(caddy_ask)) .route(\"/api/health\", get(health_check)) .merge(auth::routes()) .merge(profile::routes()) .merge(feed::routes()) .merge(feedgen::routes()) .merge(vault::routes()) .merge(identity::routes()) .merge(oauth::routes()) .merge(accounts::routes()) .merge(subscriptions::routes()) .merge(events::routes()) .merge(bluesky_chat::routes()) .merge(posts::routes()) .merge(rss::routes()) .mer...",
+              "Router::new() .route(\"/.well-known/matrix/client\", get(matrix::matrix_well_known)) .route(\"/caddy/ask\", get(caddy_ask)) .route(\"/api/health\", get(health_check)) .merge(auth::routes()) .merge(profile::routes()) .merge(feed::routes()) .merge(feedgen::routes()) .merge(vault::routes()) .merge(identity::routes()) .merge(oauth::routes()) .merge(accounts::routes()) .merge(subscriptions::routes()) .merge(events::routes()) .merge(bluesky_chat::routes()) .merge(posts::routes()) .merge(rss::routes()) .mer...",
+              "Router::new() .route(\"/.well-known/matrix/client\", get(matrix::matrix_well_known)) .route(\"/caddy/ask\", get(caddy_ask)) .route(\"/api/health\", get(health_check)) .merge(auth::routes()) .merge(profile::routes()) .merge(feed::routes()) .merge(feedgen::routes()) .merge(vault::routes()) .merge(identity::routes()) .merge(oauth::routes()) .merge(accounts::routes()) .merge(subscriptions::routes()) .merge(events::routes()) .merge(bluesky_chat::routes()) .merge(posts::routes()) .merge(rss::routes()) .mer...",
+              "Router::new() .route(\"/.well-known/matrix/client\", get(matrix::matrix_well_known)) .route(\"/caddy/ask\", get(caddy_ask)) .route(\"/api/health\", get(health_check)) .merge(auth::routes()) .merge(profile::routes()) .merge(feed::routes()) .merge(feedgen::routes()) .merge(vault::routes()) .merge(identity::routes()) .merge(oauth::routes()) .merge(accounts::routes()) .merge(subscriptions::routes()) .merge(events::routes()) .merge(bluesky_chat::routes()) .merge(posts::routes()) .merge(rss::routes()) .mer...",
+              "Router::new() .route(\"/.well-known/matrix/client\", get(matrix::matrix_well_known)) .route(\"/caddy/ask\", get(caddy_ask)) .route(\"/api/health\", get(health_check)) .merge(auth::routes()) .merge(profile::routes()) .merge(feed::routes()) .merge(feedgen::routes()) .merge(vault::routes()) .merge(identity::routes()) .merge(oauth::routes()) .merge(accounts::routes()) .merge(subscriptions::routes()) .merge(events::routes()) .merge(bluesky_chat::routes()) .merge(posts::routes()) .merge(rss::routes()) .mer...",
+              "Router::new() .route(\"/.well-known/matrix/client\", get(matrix::matrix_well_known)) .route(\"/caddy/ask\", get(caddy_ask)) .route(\"/api/health\", get(health_check)) .merge(auth::routes()) .merge(profile::routes()) .merge(feed::routes()) .merge(feedgen::routes()) .merge(vault::routes()) .merge(identity::routes()) .merge(oauth::routes()) .merge(accounts::routes()) .merge(subscriptions::routes()) .merge(events::routes()) .merge(bluesky_chat::routes()) .merge(posts::routes()) .merge(rss::routes()) .mer...",
+              "Router::new() .route(\"/.well-known/matrix/client\", get(matrix::matrix_well_known)) .route(\"/caddy/ask\", get(caddy_ask)) .route(\"/api/health\", get(health_check)) .merge(auth::routes()) .merge(profile::routes()) .merge(feed::routes()) .merge(feedgen::routes()) .merge(vault::routes()) .merge(identity::routes()) .merge(oauth::routes()) .merge(accounts::routes()) .merge(subscriptions::routes()) .merge(events::routes()) .merge(bluesky_chat::routes()) .merge(posts::routes()) .merge(rss::routes()) .mer...",
+              "Router::new() .route(\"/.well-known/matrix/client\", get(matrix::matrix_well_known)) .route(\"/caddy/ask\", get(caddy_ask)) .route(\"/api/health\", get(health_check)) .merge(auth::routes()) .merge(profile::routes()) .merge(feed::routes()) .merge(feedgen::routes()) .merge(vault::routes()) .merge(identity::routes()) .merge(oauth::routes()) .merge(accounts::routes()) .merge(subscriptions::routes()) .merge(events::routes()) .merge(bluesky_chat::routes()) .merge(posts::routes()) .merge(rss::routes()) .mer...",
+              "Router::new() .route(\"/.well-known/matrix/client\", get(matrix::matrix_well_known)) .route(\"/caddy/ask\", get(caddy_ask)) .route(\"/api/health\", get(health_check)) .merge(auth::routes()) .merge(profile::routes()) .merge(feed::routes()) .merge(feedgen::routes()) .merge(vault::routes()) .merge(identity::routes()) .merge(oauth::routes()) .merge(accounts::routes()) .merge(subscriptions::routes()) .merge(events::routes()) .merge(bluesky_chat::routes()) .merge(posts::routes()) .merge(rss::routes()) .mer...",
+              "Router::new() .route(\"/.well-known/matrix/client\", get(matrix::matrix_well_known)) .route(\"/caddy/ask\", get(caddy_ask)) .route(\"/api/health\", get(health_check)) .merge(auth::routes()) .merge(profile::routes()) .merge(feed::routes()) .merge(feedgen::routes()) .merge(vault::routes()) .merge(identity::routes()) .merge(oauth::routes()) .merge(accounts::routes()) .merge(subscriptions::routes()) .merge(events::routes()) .merge(bluesky_chat::routes()) .merge(posts::routes()) .merge(rss::routes()) .mer...",
+              "Router::new() .route(\"/.well-known/matrix/client\", get(matrix::matrix_well_known)) .route(\"/caddy/ask\", get(caddy_ask)) .route(\"/api/health\", get(health_check)) .merge(auth::routes()) .merge(profile::routes()) .merge(feed::routes()) .merge(feedgen::routes()) .merge(vault::routes()) .merge(identity::routes()) .merge(oauth::routes()) .merge(accounts::routes()) .merge(subscriptions::routes()) .merge(events::routes()) .merge(bluesky_chat::routes()) .merge(posts::routes()) .merge(rss::routes()) .mer...",
+              "Router::new() .route(\"/.well-known/matrix/client\", get(matrix::matrix_well_known)) .route(\"/caddy/ask\", get(caddy_ask)) .route(\"/api/health\", get(health_check)) .merge(auth::routes()) .merge(profile::routes()) .merge(feed::routes()) .merge(feedgen::routes()) .merge(vault::routes()) .merge(identity::routes()) .merge(oauth::routes()) .merge(accounts::routes()) .merge(subscriptions::routes()) .merge(events::routes()) .merge(bluesky_chat::routes()) .merge(posts::routes()) .merge(rss::routes()) .mer...",
+              "Router::new() .route(\"/.well-known/matrix/client\", get(matrix::matrix_well_known)) .route(\"/caddy/ask\", get(caddy_ask)) .route(\"/api/health\", get(health_check)) .merge(auth::routes()) .merge(profile::routes()) .merge(feed::routes()) .merge(feedgen::routes()) .merge(vault::routes()) .merge(identity::routes()) .merge(oauth::routes()) .merge(accounts::routes()) .merge(subscriptions::routes()) .merge(events::routes()) .merge(bluesky_chat::routes()) .merge(posts::routes()) .merge(rss::routes()) .mer...",
+              "Router::new() .route(\"/.well-known/matrix/client\", get(matrix::matrix_well_known)) .route(\"/caddy/ask\", get(caddy_ask)) .route(\"/api/health\", get(health_check)) .merge(auth::routes()) .merge(profile::routes()) .merge(feed::routes()) .merge(feedgen::routes()) .merge(vault::routes()) .merge(identity::routes()) .merge(oauth::routes()) .merge(accounts::routes()) .merge(subscriptions::routes()) .merge(events::routes()) .merge(bluesky_chat::routes()) .merge(posts::routes()) .merge(rss::routes()) .mer...",
+              "Router::new() .route(\"/.well-known/matrix/client\", get(matrix::matrix_well_known)) .route(\"/caddy/ask\", get(caddy_ask)) .route(\"/api/health\", get(health_check)) .merge(auth::routes()) .merge(profile::routes()) .merge(feed::routes()) .merge(feedgen::routes()) .merge(vault::routes()) .merge(identity::routes()) .merge(oauth::routes()) .merge(accounts::routes()) .merge(subscriptions::routes()) .merge(events::routes()) .merge(bluesky_chat::routes()) .merge(posts::routes()) .merge(rss::routes()) .mer...",
+              "Router::new() .route(\"/.well-known/matrix/client\", get(matrix::matrix_well_known)) .route(\"/caddy/ask\", get(caddy_ask)) .route(\"/api/health\", get(health_check)) .merge(auth::routes()) .merge(profile::routes()) .merge(feed::routes()) .merge(feedgen::routes()) .merge(vault::routes()) .merge(identity::routes()) .merge(oauth::routes()) .merge(accounts::routes()) .merge(subscriptions::routes()) .merge(events::routes()) .merge(bluesky_chat::routes()) .merge(posts::routes()) .merge",
+              "Router::new() .route(\"/.well-known/matrix/client\", get(matrix::matrix_well_known)) .route(\"/caddy/ask\", get(caddy_ask)) .route(\"/api/health\", get(health_check)) .merge(auth::routes()) .merge(profile::routes()) .merge(feed::routes()) .merge(feedgen::routes()) .merge(vault::routes()) .merge(identity::routes()) .merge(oauth::routes()) .merge(accounts::routes()) .merge(subscriptions::routes()) .merge(events::routes()) .merge(bluesky_chat::routes()) .merge",
+              "Router::new() .route(\"/.well-known/matrix/client\", get(matrix::matrix_well_known)) .route(\"/caddy/ask\", get(caddy_ask)) .route(\"/api/health\", get(health_check)) .merge(auth::routes()) .merge(profile::routes()) .merge(feed::routes()) .merge(feedgen::routes()) .merge(vault::routes()) .merge(identity::routes()) .merge(oauth::routes()) .merge(accounts::routes()) .merge(subscriptions::routes()) .merge(events::routes()) .merge",
+              "Router::new() .route(\"/.well-known/matrix/client\", get(matrix::matrix_well_known)) .route(\"/caddy/ask\", get(caddy_ask)) .route(\"/api/health\", get(health_check)) .merge(auth::routes()) .merge(profile::routes()) .merge(feed::routes()) .merge(feedgen::routes()) .merge(vault::routes()) .merge(identity::routes()) .merge(oauth::routes()) .merge(accounts::routes()) .merge(subscriptions::routes()) .merge",
+              "Router::new() .route(\"/.well-known/matrix/client\", get(matrix::matrix_well_known)) .route(\"/caddy/ask\", get(caddy_ask)) .route(\"/api/health\", get(health_check)) .merge(auth::routes()) .merge(profile::routes()) .merge(feed::routes()) .merge(feedgen::routes()) .merge(vault::routes()) .merge(identity::routes()) .merge(oauth::routes()) .merge(accounts::routes()) .merge",
+              "Router::new() .route(\"/.well-known/matrix/client\", get(matrix::matrix_well_known)) .route(\"/caddy/ask\", get(caddy_ask)) .route(\"/api/health\", get(health_check)) .merge(auth::routes()) .merge(profile::routes()) .merge(feed::routes()) .merge(feedgen::routes()) .merge(vault::routes()) .merge(identity::routes()) .merge(oauth::routes()) .merge",
+              "Router::new() .route(\"/.well-known/matrix/client\", get(matrix::matrix_well_known)) .route(\"/caddy/ask\", get(caddy_ask)) .route(\"/api/health\", get(health_check)) .merge(auth::routes()) .merge(profile::routes()) .merge(feed::routes()) .merge(feedgen::routes()) .merge(vault::routes()) .merge(identity::routes()) .merge",
+              "Router::new() .route(\"/.well-known/matrix/client\", get(matrix::matrix_well_known)) .route(\"/caddy/ask\", get(caddy_ask)) .route(\"/api/health\", get(health_check)) .merge(auth::routes()) .merge(profile::routes()) .merge(feed::routes()) .merge(feedgen::routes()) .merge(vault::routes()) .merge",
+              "Router::new() .route(\"/.well-known/matrix/client\", get(matrix::matrix_well_known)) .route(\"/caddy/ask\", get(caddy_ask)) .route(\"/api/health\", get(health_check)) .merge(auth::routes()) .merge(profile::routes()) .merge(feed::routes()) .merge(feedgen::routes()) .merge",
+              "Router::new() .route(\"/.well-known/matrix/client\", get(matrix::matrix_well_known)) .route(\"/caddy/ask\", get(caddy_ask)) .route(\"/api/health\", get(health_check)) .merge(auth::routes()) .merge(profile::routes()) .merge(feed::routes()) .merge",
+              "Router::new() .route(\"/.well-known/matrix/client\", get(matrix::matrix_well_known)) .route(\"/caddy/ask\", get(caddy_ask)) .route(\"/api/health\", get(health_check)) .merge(auth::routes()) .merge(profile::routes()) .merge",
+              "Router::new() .route(\"/.well-known/matrix/client\", get(matrix::matrix_well_known)) .route(\"/caddy/ask\", get(caddy_ask)) .route(\"/api/health\", get(health_check)) .merge(auth::routes()) .merge",
+              "Router::new() .route(\"/.well-known/matrix/client\", get(matrix::matrix_well_known)) .route(\"/caddy/ask\", get(caddy_ask)) .route(\"/api/health\", get(health_check)) .merge",
+              "Router::new() .route(\"/.well-known/matrix/client\", get(matrix::matrix_well_known)) .route(\"/caddy/ask\", get(caddy_ask)) .route",
+              "Router::new() .route(\"/.well-known/matrix/client\", get(matrix::matrix_well_known)) .route",
+              "Router::new() .route",
+              "Router::new",
+              "get",
+              "get",
+              "get",
+              "auth::routes",
+              "profile::routes",
+              "feed::routes",
+              "feedgen::routes",
+              "vault::routes",
+              "identity::routes",
+              "oauth::routes",
+              "accounts::routes",
+              "subscriptions::routes",
+              "events::routes",
+              "bluesky_chat::routes",
+              "posts::routes",
+              "rss::routes",
+              "import::routes",
+              "import_facebook::routes",
+              "import_instagram::routes",
+              "import_mastodon::routes",
+              "google_import::routes",
+              "forums::routes",
+              "follow::routes",
+              "stories::routes",
+              "exchange::routes",
+              "classifieds::routes",
+              "export::routes",
+              "notifications::routes",
+              "mute::routes",
+              "settings::routes",
+              "groups::routes"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:Router::new() .route(\"/.well-known/matrix/client\", get(matrix::matrix_well_known)) .route(\"/caddy/ask\", get(caddy_ask)) .route(\"/api/health\", get(health_check)) .merge(auth::routes()) .merge(profile::routes()) .merge(feed::routes()) .merge(feedgen::routes()) .merge(vault::routes()) .merge(identity::routes()) .merge(oauth::routes()) .merge(accounts::routes()) .merge(subscriptions::routes()) .merge(events::routes()) .merge(bluesky_chat::routes()) .merge(posts::routes()) .merge(rss::routes()) .mer...",
+              "bytescape-server.src.api:Router::new() .route(\"/.well-known/matrix/client\", get(matrix::matrix_well_known)) .route(\"/caddy/ask\", get(caddy_ask)) .route(\"/api/health\", get(health_check)) .merge(auth::routes()) .merge(profile::routes()) .merge(feed::routes()) .merge(feedgen::routes()) .merge(vault::routes()) .merge(identity::routes()) .merge(oauth::routes()) .merge(accounts::routes()) .merge(subscriptions::routes()) .merge(events::routes()) .merge(bluesky_chat::routes()) .merge(posts::routes()) .merge(rss::routes()) .mer...",
+              "bytescape-server.src.api:Router::new() .route(\"/.well-known/matrix/client\", get(matrix::matrix_well_known)) .route(\"/caddy/ask\", get(caddy_ask)) .route(\"/api/health\", get(health_check)) .merge(auth::routes()) .merge(profile::routes()) .merge(feed::routes()) .merge(feedgen::routes()) .merge(vault::routes()) .merge(identity::routes()) .merge(oauth::routes()) .merge(accounts::routes()) .merge(subscriptions::routes()) .merge(events::routes()) .merge(bluesky_chat::routes()) .merge(posts::routes()) .merge(rss::routes()) .mer...",
+              "bytescape-server.src.api:Router::new() .route(\"/.well-known/matrix/client\", get(matrix::matrix_well_known)) .route(\"/caddy/ask\", get(caddy_ask)) .route(\"/api/health\", get(health_check)) .merge(auth::routes()) .merge(profile::routes()) .merge(feed::routes()) .merge(feedgen::routes()) .merge(vault::routes()) .merge(identity::routes()) .merge(oauth::routes()) .merge(accounts::routes()) .merge(subscriptions::routes()) .merge(events::routes()) .merge(bluesky_chat::routes()) .merge(posts::routes()) .merge(rss::routes()) .mer...",
+              "bytescape-server.src.api:Router::new() .route(\"/.well-known/matrix/client\", get(matrix::matrix_well_known)) .route(\"/caddy/ask\", get(caddy_ask)) .route(\"/api/health\", get(health_check)) .merge(auth::routes()) .merge(profile::routes()) .merge(feed::routes()) .merge(feedgen::routes()) .merge(vault::routes()) .merge(identity::routes()) .merge(oauth::routes()) .merge(accounts::routes()) .merge(subscriptions::routes()) .merge(events::routes()) .merge(bluesky_chat::routes()) .merge(posts::routes()) .merge(rss::routes()) .mer...",
+              "bytescape-server.src.api:Router::new() .route(\"/.well-known/matrix/client\", get(matrix::matrix_well_known)) .route(\"/caddy/ask\", get(caddy_ask)) .route(\"/api/health\", get(health_check)) .merge(auth::routes()) .merge(profile::routes()) .merge(feed::routes()) .merge(feedgen::routes()) .merge(vault::routes()) .merge(identity::routes()) .merge(oauth::routes()) .merge(accounts::routes()) .merge(subscriptions::routes()) .merge(events::routes()) .merge(bluesky_chat::routes()) .merge(posts::routes()) .merge(rss::routes()) .mer...",
+              "bytescape-server.src.api:Router::new() .route(\"/.well-known/matrix/client\", get(matrix::matrix_well_known)) .route(\"/caddy/ask\", get(caddy_ask)) .route(\"/api/health\", get(health_check)) .merge(auth::routes()) .merge(profile::routes()) .merge(feed::routes()) .merge(feedgen::routes()) .merge(vault::routes()) .merge(identity::routes()) .merge(oauth::routes()) .merge(accounts::routes()) .merge(subscriptions::routes()) .merge(events::routes()) .merge(bluesky_chat::routes()) .merge(posts::routes()) .merge(rss::routes()) .mer...",
+              "bytescape-server.src.api:Router::new() .route(\"/.well-known/matrix/client\", get(matrix::matrix_well_known)) .route(\"/caddy/ask\", get(caddy_ask)) .route(\"/api/health\", get(health_check)) .merge(auth::routes()) .merge(profile::routes()) .merge(feed::routes()) .merge(feedgen::routes()) .merge(vault::routes()) .merge(identity::routes()) .merge(oauth::routes()) .merge(accounts::routes()) .merge(subscriptions::routes()) .merge(events::routes()) .merge(bluesky_chat::routes()) .merge(posts::routes()) .merge(rss::routes()) .mer...",
+              "bytescape-server.src.api:Router::new() .route(\"/.well-known/matrix/client\", get(matrix::matrix_well_known)) .route(\"/caddy/ask\", get(caddy_ask)) .route(\"/api/health\", get(health_check)) .merge(auth::routes()) .merge(profile::routes()) .merge(feed::routes()) .merge(feedgen::routes()) .merge(vault::routes()) .merge(identity::routes()) .merge(oauth::routes()) .merge(accounts::routes()) .merge(subscriptions::routes()) .merge(events::routes()) .merge(bluesky_chat::routes()) .merge(posts::routes()) .merge(rss::routes()) .mer...",
+              "bytescape-server.src.api:Router::new() .route(\"/.well-known/matrix/client\", get(matrix::matrix_well_known)) .route(\"/caddy/ask\", get(caddy_ask)) .route(\"/api/health\", get(health_check)) .merge(auth::routes()) .merge(profile::routes()) .merge(feed::routes()) .merge(feedgen::routes()) .merge(vault::routes()) .merge(identity::routes()) .merge(oauth::routes()) .merge(accounts::routes()) .merge(subscriptions::routes()) .merge(events::routes()) .merge(bluesky_chat::routes()) .merge(posts::routes()) .merge(rss::routes()) .mer...",
+              "bytescape-server.src.api:Router::new() .route(\"/.well-known/matrix/client\", get(matrix::matrix_well_known)) .route(\"/caddy/ask\", get(caddy_ask)) .route(\"/api/health\", get(health_check)) .merge(auth::routes()) .merge(profile::routes()) .merge(feed::routes()) .merge(feedgen::routes()) .merge(vault::routes()) .merge(identity::routes()) .merge(oauth::routes()) .merge(accounts::routes()) .merge(subscriptions::routes()) .merge(events::routes()) .merge(bluesky_chat::routes()) .merge(posts::routes()) .merge(rss::routes()) .mer...",
+              "bytescape-server.src.api:Router::new() .route(\"/.well-known/matrix/client\", get(matrix::matrix_well_known)) .route(\"/caddy/ask\", get(caddy_ask)) .route(\"/api/health\", get(health_check)) .merge(auth::routes()) .merge(profile::routes()) .merge(feed::routes()) .merge(feedgen::routes()) .merge(vault::routes()) .merge(identity::routes()) .merge(oauth::routes()) .merge(accounts::routes()) .merge(subscriptions::routes()) .merge(events::routes()) .merge(bluesky_chat::routes()) .merge(posts::routes()) .merge(rss::routes()) .mer...",
+              "bytescape-server.src.api:Router::new() .route(\"/.well-known/matrix/client\", get(matrix::matrix_well_known)) .route(\"/caddy/ask\", get(caddy_ask)) .route(\"/api/health\", get(health_check)) .merge(auth::routes()) .merge(profile::routes()) .merge(feed::routes()) .merge(feedgen::routes()) .merge(vault::routes()) .merge(identity::routes()) .merge(oauth::routes()) .merge(accounts::routes()) .merge(subscriptions::routes()) .merge(events::routes()) .merge(bluesky_chat::routes()) .merge(posts::routes()) .merge(rss::routes()) .mer...",
+              "bytescape-server.src.api:Router::new() .route(\"/.well-known/matrix/client\", get(matrix::matrix_well_known)) .route(\"/caddy/ask\", get(caddy_ask)) .route(\"/api/health\", get(health_check)) .merge(auth::routes()) .merge(profile::routes()) .merge(feed::routes()) .merge(feedgen::routes()) .merge(vault::routes()) .merge(identity::routes()) .merge(oauth::routes()) .merge(accounts::routes()) .merge(subscriptions::routes()) .merge(events::routes()) .merge(bluesky_chat::routes()) .merge(posts::routes()) .merge(rss::routes()) .mer...",
+              "bytescape-server.src.api:Router::new() .route(\"/.well-known/matrix/client\", get(matrix::matrix_well_known)) .route(\"/caddy/ask\", get(caddy_ask)) .route(\"/api/health\", get(health_check)) .merge(auth::routes()) .merge(profile::routes()) .merge(feed::routes()) .merge(feedgen::routes()) .merge(vault::routes()) .merge(identity::routes()) .merge(oauth::routes()) .merge(accounts::routes()) .merge(subscriptions::routes()) .merge(events::routes()) .merge(bluesky_chat::routes()) .merge(posts::routes()) .merge(rss::routes()) .mer...",
+              "bytescape-server.src.api:Router::new() .route(\"/.well-known/matrix/client\", get(matrix::matrix_well_known)) .route(\"/caddy/ask\", get(caddy_ask)) .route(\"/api/health\", get(health_check)) .merge(auth::routes()) .merge(profile::routes()) .merge(feed::routes()) .merge(feedgen::routes()) .merge(vault::routes()) .merge(identity::routes()) .merge(oauth::routes()) .merge(accounts::routes()) .merge(subscriptions::routes()) .merge(events::routes()) .merge(bluesky_chat::routes()) .merge(posts::routes()) .merge",
+              "bytescape-server.src.api:Router::new() .route(\"/.well-known/matrix/client\", get(matrix::matrix_well_known)) .route(\"/caddy/ask\", get(caddy_ask)) .route(\"/api/health\", get(health_check)) .merge(auth::routes()) .merge(profile::routes()) .merge(feed::routes()) .merge(feedgen::routes()) .merge(vault::routes()) .merge(identity::routes()) .merge(oauth::routes()) .merge(accounts::routes()) .merge(subscriptions::routes()) .merge(events::routes()) .merge(bluesky_chat::routes()) .merge",
+              "bytescape-server.src.api:Router::new() .route(\"/.well-known/matrix/client\", get(matrix::matrix_well_known)) .route(\"/caddy/ask\", get(caddy_ask)) .route(\"/api/health\", get(health_check)) .merge(auth::routes()) .merge(profile::routes()) .merge(feed::routes()) .merge(feedgen::routes()) .merge(vault::routes()) .merge(identity::routes()) .merge(oauth::routes()) .merge(accounts::routes()) .merge(subscriptions::routes()) .merge(events::routes()) .merge",
+              "bytescape-server.src.api:Router::new() .route(\"/.well-known/matrix/client\", get(matrix::matrix_well_known)) .route(\"/caddy/ask\", get(caddy_ask)) .route(\"/api/health\", get(health_check)) .merge(auth::routes()) .merge(profile::routes()) .merge(feed::routes()) .merge(feedgen::routes()) .merge(vault::routes()) .merge(identity::routes()) .merge(oauth::routes()) .merge(accounts::routes()) .merge(subscriptions::routes()) .merge",
+              "bytescape-server.src.api:Router::new() .route(\"/.well-known/matrix/client\", get(matrix::matrix_well_known)) .route(\"/caddy/ask\", get(caddy_ask)) .route(\"/api/health\", get(health_check)) .merge(auth::routes()) .merge(profile::routes()) .merge(feed::routes()) .merge(feedgen::routes()) .merge(vault::routes()) .merge(identity::routes()) .merge(oauth::routes()) .merge(accounts::routes()) .merge",
+              "bytescape-server.src.api:Router::new() .route(\"/.well-known/matrix/client\", get(matrix::matrix_well_known)) .route(\"/caddy/ask\", get(caddy_ask)) .route(\"/api/health\", get(health_check)) .merge(auth::routes()) .merge(profile::routes()) .merge(feed::routes()) .merge(feedgen::routes()) .merge(vault::routes()) .merge(identity::routes()) .merge(oauth::routes()) .merge",
+              "bytescape-server.src.api:Router::new() .route(\"/.well-known/matrix/client\", get(matrix::matrix_well_known)) .route(\"/caddy/ask\", get(caddy_ask)) .route(\"/api/health\", get(health_check)) .merge(auth::routes()) .merge(profile::routes()) .merge(feed::routes()) .merge(feedgen::routes()) .merge(vault::routes()) .merge(identity::routes()) .merge",
+              "bytescape-server.src.api:Router::new() .route(\"/.well-known/matrix/client\", get(matrix::matrix_well_known)) .route(\"/caddy/ask\", get(caddy_ask)) .route(\"/api/health\", get(health_check)) .merge(auth::routes()) .merge(profile::routes()) .merge(feed::routes()) .merge(feedgen::routes()) .merge(vault::routes()) .merge",
+              "bytescape-server.src.api:Router::new() .route(\"/.well-known/matrix/client\", get(matrix::matrix_well_known)) .route(\"/caddy/ask\", get(caddy_ask)) .route(\"/api/health\", get(health_check)) .merge(auth::routes()) .merge(profile::routes()) .merge(feed::routes()) .merge(feedgen::routes()) .merge",
+              "bytescape-server.src.api:Router::new() .route(\"/.well-known/matrix/client\", get(matrix::matrix_well_known)) .route(\"/caddy/ask\", get(caddy_ask)) .route(\"/api/health\", get(health_check)) .merge(auth::routes()) .merge(profile::routes()) .merge(feed::routes()) .merge",
+              "bytescape-server.src.api:Router::new() .route(\"/.well-known/matrix/client\", get(matrix::matrix_well_known)) .route(\"/caddy/ask\", get(caddy_ask)) .route(\"/api/health\", get(health_check)) .merge(auth::routes()) .merge(profile::routes()) .merge",
+              "bytescape-server.src.api:Router::new() .route(\"/.well-known/matrix/client\", get(matrix::matrix_well_known)) .route(\"/caddy/ask\", get(caddy_ask)) .route(\"/api/health\", get(health_check)) .merge(auth::routes()) .merge",
+              "bytescape-server.src.api:Router::new() .route(\"/.well-known/matrix/client\", get(matrix::matrix_well_known)) .route(\"/caddy/ask\", get(caddy_ask)) .route(\"/api/health\", get(health_check)) .merge",
+              "bytescape-server.src.api:Router::new() .route(\"/.well-known/matrix/client\", get(matrix::matrix_well_known)) .route(\"/caddy/ask\", get(caddy_ask)) .route",
+              "bytescape-server.src.api:Router::new() .route(\"/.well-known/matrix/client\", get(matrix::matrix_well_known)) .route",
+              "bytescape-server.src.api:Router::new() .route",
+              "bytescape-server.src.api:Router::new",
+              "bytescape-server.src.api:get",
+              "bytescape-server.src.api:get",
+              "bytescape-server.src.api:get",
+              "bytescape-server.src.api:auth::routes",
+              "bytescape-server.src.api:profile::routes",
+              "bytescape-server.src.api:feed::routes",
+              "bytescape-server.src.api:feedgen::routes",
+              "bytescape-server.src.api:vault::routes",
+              "bytescape-server.src.api:identity::routes",
+              "bytescape-server.src.api:oauth::routes",
+              "bytescape-server.src.api:accounts::routes",
+              "bytescape-server.src.api:subscriptions::routes",
+              "bytescape-server.src.api:events::routes",
+              "bytescape-server.src.api:bluesky_chat::routes",
+              "bytescape-server.src.api:posts::routes",
+              "bytescape-server.src.api:rss::routes",
+              "bytescape-server.src.api:import::routes",
+              "bytescape-server.src.api:import_facebook::routes",
+              "bytescape-server.src.api:import_instagram::routes",
+              "bytescape-server.src.api:import_mastodon::routes",
+              "bytescape-server.src.api:google_import::routes",
+              "bytescape-server.src.api:forums::routes",
+              "bytescape-server.src.api:follow::routes",
+              "bytescape-server.src.api:stories::routes",
+              "bytescape-server.src.api:exchange::routes",
+              "bytescape-server.src.api:classifieds::routes",
+              "bytescape-server.src.api:export::routes",
+              "bytescape-server.src.api:notifications::routes",
+              "bytescape-server.src.api:mute::routes",
+              "bytescape-server.src.api:settings::routes",
+              "bytescape-server.src.api:groups::routes"
+            ]
+          }
+        },
+        {
+          "id": "flow-e0e86d93e560be78:n3",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/api/mod.rs",
+            "start_line": 49,
+            "end_line": 82
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-e0e86d93e560be78:e1",
+          "source": "flow-e0e86d93e560be78:n1",
+          "target": "flow-e0e86d93e560be78:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-e0e86d93e560be78:e2",
+          "source": "flow-e0e86d93e560be78:n2",
+          "target": "flow-e0e86d93e560be78:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-0de0961a1eebfbb8",
+      "name": "health_check",
+      "symbol": "bytescape-server.src.api:health_check",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/api/mod.rs",
+        "start_line": 84,
+        "end_line": 89
+      },
+      "nodes": [
+        {
+          "id": "flow-0de0961a1eebfbb8:n1",
+          "kind": "entry",
+          "label": "health_check",
+          "location": {
+            "path": "bytescape-server/src/api/mod.rs",
+            "start_line": 84,
+            "end_line": 89
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.api:health_check",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-0de0961a1eebfbb8:n2",
+          "kind": "decision",
+          "label": "Switch on sqlx::query(\"SELECT 1\").fetch_one(&state.db).await",
+          "location": {
+            "path": "bytescape-server/src/api/mod.rs",
+            "start_line": 85,
+            "end_line": 88
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "condition": "sqlx::query(\"SELECT 1\").fetch_one(&state.db).await",
+            "domain": "state",
+            "values": [
+              "Err(e)",
+              "Ok(_)"
+            ],
+            "subject": "sqlx::query(\"SELECT 1\").fetch_one(&state.db).await",
+            "operator": "switch",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Ok(_)",
+                "outcome": "falls_through",
+                "implicit": false
+              },
+              {
+                "label": "Err(e)",
+                "outcome": "falls_through",
+                "implicit": false
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-0de0961a1eebfbb8:n3",
+          "kind": "call",
+          "label": "Call Json()",
+          "location": {
+            "path": "bytescape-server/src/api/mod.rs",
+            "start_line": 86,
+            "end_line": 86
+          },
+          "evidence": "VERIFIED",
+          "detail": "(StatusCode::OK, Json(json!({\"status\": \"ok\", \"database\": \"connected\"})))",
+          "metadata": {
+            "calls": [
+              "Json"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:Json"
+            ]
+          }
+        },
+        {
+          "id": "flow-0de0961a1eebfbb8:n4",
+          "kind": "call",
+          "label": "Call Json()",
+          "location": {
+            "path": "bytescape-server/src/api/mod.rs",
+            "start_line": 87,
+            "end_line": 87
+          },
+          "evidence": "VERIFIED",
+          "detail": "(StatusCode::SERVICE_UNAVAILABLE, Json(json!({\"status\": \"error\", \"message\": e.to_string()})))",
+          "metadata": {
+            "calls": [
+              "Json"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:Json"
+            ]
+          }
+        },
+        {
+          "id": "flow-0de0961a1eebfbb8:n5",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/api/mod.rs",
+            "start_line": 84,
+            "end_line": 89
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-0de0961a1eebfbb8:e1",
+          "source": "flow-0de0961a1eebfbb8:n1",
+          "target": "flow-0de0961a1eebfbb8:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-0de0961a1eebfbb8:e2",
+          "source": "flow-0de0961a1eebfbb8:n2",
+          "target": "flow-0de0961a1eebfbb8:n3",
+          "label": "Ok(_)",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-0de0961a1eebfbb8:e3",
+          "source": "flow-0de0961a1eebfbb8:n2",
+          "target": "flow-0de0961a1eebfbb8:n4",
+          "label": "Err(e)",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-0de0961a1eebfbb8:e4",
+          "source": "flow-0de0961a1eebfbb8:n3",
+          "target": "flow-0de0961a1eebfbb8:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-0de0961a1eebfbb8:e5",
+          "source": "flow-0de0961a1eebfbb8:n4",
+          "target": "flow-0de0961a1eebfbb8:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-187e4ea6048b3bb4",
+      "name": "caddy_ask",
+      "symbol": "bytescape-server.src.api:caddy_ask",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/api/mod.rs",
+        "start_line": 100,
+        "end_line": 117
+      },
+      "nodes": [
+        {
+          "id": "flow-187e4ea6048b3bb4:n1",
+          "kind": "entry",
+          "label": "caddy_ask",
+          "location": {
+            "path": "bytescape-server/src/api/mod.rs",
+            "start_line": 100,
+            "end_line": 117
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.api:caddy_ask",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-187e4ea6048b3bb4:n2",
+          "kind": "action",
+          "label": "let mut apexes: Vec<&str> = vec![state.config.domain.as_str()]",
+          "location": {
+            "path": "bytescape-server/src/api/mod.rs",
+            "start_line": 104,
+            "end_line": 104
+          },
+          "evidence": "VERIFIED",
+          "detail": "let mut apexes: Vec<&str> = vec![state.config.domain.as_str()];",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-187e4ea6048b3bb4:n3",
+          "kind": "call",
+          "label": "Call apexes.extend()",
+          "location": {
+            "path": "bytescape-server/src/api/mod.rs",
+            "start_line": 105,
+            "end_line": 105
+          },
+          "evidence": "VERIFIED",
+          "detail": "apexes.extend(state.config.tls_ask_extra_domains.iter().map(String::as_str))",
+          "metadata": {
+            "calls": [
+              "apexes.extend",
+              "state.config.tls_ask_extra_domains.iter().map",
+              "state.config.tls_ask_extra_domains.iter"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:apexes.extend",
+              "bytescape-server.src.api:state.config.tls_ask_extra_domains.iter().map",
+              "bytescape-server.src.api:state.config.tls_ask_extra_domains.iter"
+            ]
+          }
+        },
+        {
+          "id": "flow-187e4ea6048b3bb4:n4",
+          "kind": "action",
+          "label": "Repeat: for apex in apexes",
+          "location": {
+            "path": "bytescape-server/src/api/mod.rs",
+            "start_line": 106,
+            "end_line": 115
+          },
+          "evidence": "INFERRED",
+          "detail": "for apex in apexes { if params.domain == apex { return StatusCode::OK; } if let Some(label) = params.domain.strip_suffix(&format!(\".{}\", apex)) { if !label.is_empty() && !label.contains('.') { return StatusCode::OK; } } }",
+          "metadata": {
+            "loop": true,
+            "body_outcome": "falls_through",
+            "has_else": false,
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-187e4ea6048b3bb4:n5",
+          "kind": "decision",
+          "label": "params.domain == apex",
+          "location": {
+            "path": "bytescape-server/src/api/mod.rs",
+            "start_line": 107,
+            "end_line": 107
+          },
+          "evidence": "VERIFIED",
+          "detail": "params.domain == apex",
+          "metadata": {
+            "condition": "params.domain == apex",
+            "domain": "",
+            "values": [
+              "apex"
+            ],
+            "subject": "params.domain",
+            "operator": "==",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "falls_through",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-187e4ea6048b3bb4:n6",
+          "kind": "terminal",
+          "label": "Return StatusCode::OK",
+          "location": {
+            "path": "bytescape-server/src/api/mod.rs",
+            "start_line": 108,
+            "end_line": 108
+          },
+          "evidence": "VERIFIED",
+          "detail": "return StatusCode::OK",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-187e4ea6048b3bb4:n7",
+          "kind": "decision",
+          "label": "let Some(label) = params.domain.strip_suffix(&format!(\".{}\", apex))",
+          "location": {
+            "path": "bytescape-server/src/api/mod.rs",
+            "start_line": 110,
+            "end_line": 110
+          },
+          "evidence": "VERIFIED",
+          "detail": "let Some(label) = params.domain.strip_suffix(&format!(\".{}\", apex))",
+          "metadata": {
+            "condition": "let Some(label) = params.domain.strip_suffix(&format!(\".{}\", apex))",
+            "domain": "",
+            "values": [],
+            "subject": "let Some(label) = params.domain.strip_suffix(&format!(\".{}\", apex))",
+            "operator": "",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "falls_through",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-187e4ea6048b3bb4:n8",
+          "kind": "decision",
+          "label": "!label.is_empty() && !label.contains('.')",
+          "location": {
+            "path": "bytescape-server/src/api/mod.rs",
+            "start_line": 111,
+            "end_line": 111
+          },
+          "evidence": "VERIFIED",
+          "detail": "!label.is_empty() && !label.contains('.')",
+          "metadata": {
+            "condition": "!label.is_empty() && !label.contains('.')",
+            "domain": "",
+            "values": [],
+            "subject": "label.is_empty() && !label.contains('.')",
+            "operator": "",
+            "negation": true,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "falls_through",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-187e4ea6048b3bb4:n9",
+          "kind": "terminal",
+          "label": "Return StatusCode::OK",
+          "location": {
+            "path": "bytescape-server/src/api/mod.rs",
+            "start_line": 112,
+            "end_line": 112
+          },
+          "evidence": "VERIFIED",
+          "detail": "return StatusCode::OK",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-187e4ea6048b3bb4:n10",
+          "kind": "action",
+          "label": "StatusCode::NOT_FOUND",
+          "location": {
+            "path": "bytescape-server/src/api/mod.rs",
+            "start_line": 116,
+            "end_line": 116
+          },
+          "evidence": "VERIFIED",
+          "detail": "StatusCode::NOT_FOUND",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-187e4ea6048b3bb4:n11",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/api/mod.rs",
+            "start_line": 100,
+            "end_line": 117
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-187e4ea6048b3bb4:e1",
+          "source": "flow-187e4ea6048b3bb4:n1",
+          "target": "flow-187e4ea6048b3bb4:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-187e4ea6048b3bb4:e2",
+          "source": "flow-187e4ea6048b3bb4:n2",
+          "target": "flow-187e4ea6048b3bb4:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-187e4ea6048b3bb4:e3",
+          "source": "flow-187e4ea6048b3bb4:n3",
+          "target": "flow-187e4ea6048b3bb4:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-187e4ea6048b3bb4:e4",
+          "source": "flow-187e4ea6048b3bb4:n4",
+          "target": "flow-187e4ea6048b3bb4:n5",
+          "label": "Iteration",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-187e4ea6048b3bb4:e5",
+          "source": "flow-187e4ea6048b3bb4:n5",
+          "target": "flow-187e4ea6048b3bb4:n6",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-187e4ea6048b3bb4:e6",
+          "source": "flow-187e4ea6048b3bb4:n5",
+          "target": "flow-187e4ea6048b3bb4:n7",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-187e4ea6048b3bb4:e7",
+          "source": "flow-187e4ea6048b3bb4:n7",
+          "target": "flow-187e4ea6048b3bb4:n8",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-187e4ea6048b3bb4:e8",
+          "source": "flow-187e4ea6048b3bb4:n8",
+          "target": "flow-187e4ea6048b3bb4:n9",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-187e4ea6048b3bb4:e9",
+          "source": "flow-187e4ea6048b3bb4:n4",
+          "target": "flow-187e4ea6048b3bb4:n10",
+          "label": "Done",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-187e4ea6048b3bb4:e10",
+          "source": "flow-187e4ea6048b3bb4:n8",
+          "target": "flow-187e4ea6048b3bb4:n10",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-187e4ea6048b3bb4:e11",
+          "source": "flow-187e4ea6048b3bb4:n7",
+          "target": "flow-187e4ea6048b3bb4:n10",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-187e4ea6048b3bb4:e12",
+          "source": "flow-187e4ea6048b3bb4:n10",
+          "target": "flow-187e4ea6048b3bb4:n11",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    }
+  ],
+  "enums": {},
+  "constants": {},
+  "dependencies": []
+}

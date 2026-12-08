@@ -1,0 +1,518 @@
+{
+  "path": "bytescape-frontend/src/screens/MediaScreen.tsx",
+  "language": "typescript",
+  "sha256": "809fcfddef07d3aed21738148ab78b144cee6ecfb869b82839a889123b3329bd",
+  "flows": [
+    {
+      "id": "flow-a43fee2934fdab6b",
+      "name": "MediaScreen",
+      "symbol": "bytescape-frontend.src.screens.MediaScreen:MediaScreen",
+      "language": "typescript",
+      "framework": "react",
+      "entry_kind": "component",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-frontend/src/screens/MediaScreen.tsx",
+        "start_line": 37,
+        "end_line": 188
+      },
+      "nodes": [
+        {
+          "id": "flow-a43fee2934fdab6b:n1",
+          "kind": "entry",
+          "label": "Component: MediaScreen",
+          "location": {
+            "path": "bytescape-frontend/src/screens/MediaScreen.tsx",
+            "start_line": 37,
+            "end_line": 188
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-frontend.src.screens.MediaScreen:MediaScreen",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-a43fee2934fdab6b:n2",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/screens/MediaScreen.tsx",
+            "start_line": 38,
+            "end_line": 38
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [items, setItems] = useState<MediaItem[]>([]);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.screens.MediaScreen:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-a43fee2934fdab6b:n3",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/screens/MediaScreen.tsx",
+            "start_line": 39,
+            "end_line": 39
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [source, setSource] = useState('');",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.screens.MediaScreen:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-a43fee2934fdab6b:n4",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/screens/MediaScreen.tsx",
+            "start_line": 40,
+            "end_line": 40
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [mediaType, setMediaType] = useState('');",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.screens.MediaScreen:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-a43fee2934fdab6b:n5",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/screens/MediaScreen.tsx",
+            "start_line": 41,
+            "end_line": 41
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [loading, setLoading] = useState(true);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.screens.MediaScreen:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-a43fee2934fdab6b:n6",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/screens/MediaScreen.tsx",
+            "start_line": 42,
+            "end_line": 42
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [error, setError] = useState<string | null>(null);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.screens.MediaScreen:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-a43fee2934fdab6b:n7",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/screens/MediaScreen.tsx",
+            "start_line": 43,
+            "end_line": 43
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [cursor, setCursor] = useState<string | null>(null);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.screens.MediaScreen:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-a43fee2934fdab6b:n8",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/screens/MediaScreen.tsx",
+            "start_line": 44,
+            "end_line": 44
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [loadingMore, setLoadingMore] = useState(false);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.screens.MediaScreen:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-a43fee2934fdab6b:n9",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/screens/MediaScreen.tsx",
+            "start_line": 45,
+            "end_line": 45
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.screens.MediaScreen:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-a43fee2934fdab6b:n10",
+          "kind": "call",
+          "label": "Call useCallback()",
+          "location": {
+            "path": "bytescape-frontend/src/screens/MediaScreen.tsx",
+            "start_line": 47,
+            "end_line": 70
+          },
+          "evidence": "VERIFIED",
+          "detail": "const fetchMedia = useCallback(async (append: boolean) => { if (!append) setLoading(true); else setLoadingMore(true); setError(null); try { const params = new URLSearchParams(); if (source) params.set('source', source); if (mediaType) params.set('media_type', mediaType); if (append && cursor) params.set('cursor', cursor); params.set('limit', '60'); const res = await api<MediaResponse>(`/api/media?${params.toString()}`); if (append) { setItems(prev => [...prev, ...res.items]); } else { setItems(...",
+          "metadata": {
+            "calls": [
+              "useCallback"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.screens.MediaScreen:useCallback"
+            ]
+          }
+        },
+        {
+          "id": "flow-a43fee2934fdab6b:n11",
+          "kind": "call",
+          "label": "Call useEffect()",
+          "location": {
+            "path": "bytescape-frontend/src/screens/MediaScreen.tsx",
+            "start_line": 72,
+            "end_line": 76
+          },
+          "evidence": "VERIFIED",
+          "detail": "useEffect(() => { setCursor(null); setItems([]); fetchMedia(false); }, [source, mediaType]);",
+          "metadata": {
+            "calls": [
+              "useEffect"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.screens.MediaScreen:useEffect"
+            ]
+          }
+        },
+        {
+          "id": "flow-a43fee2934fdab6b:n12",
+          "kind": "call",
+          "label": "Call useCallback()",
+          "location": {
+            "path": "bytescape-frontend/src/screens/MediaScreen.tsx",
+            "start_line": 78,
+            "end_line": 78
+          },
+          "evidence": "VERIFIED",
+          "detail": "const openLightbox = useCallback((index: number) => setLightboxIndex(index), []);",
+          "metadata": {
+            "calls": [
+              "useCallback"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.screens.MediaScreen:useCallback"
+            ]
+          }
+        },
+        {
+          "id": "flow-a43fee2934fdab6b:n13",
+          "kind": "call",
+          "label": "Call useCallback()",
+          "location": {
+            "path": "bytescape-frontend/src/screens/MediaScreen.tsx",
+            "start_line": 79,
+            "end_line": 79
+          },
+          "evidence": "VERIFIED",
+          "detail": "const closeLightbox = useCallback(() => setLightboxIndex(null), []);",
+          "metadata": {
+            "calls": [
+              "useCallback"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.screens.MediaScreen:useCallback"
+            ]
+          }
+        },
+        {
+          "id": "flow-a43fee2934fdab6b:n14",
+          "kind": "call",
+          "label": "Call useCallback()",
+          "location": {
+            "path": "bytescape-frontend/src/screens/MediaScreen.tsx",
+            "start_line": 80,
+            "end_line": 83
+          },
+          "evidence": "VERIFIED",
+          "detail": "const prevLightbox = useCallback((e: React.MouseEvent) => { e.stopPropagation(); setLightboxIndex(prev => prev !== null ? (prev - 1 + items.length) % items.length : null); }, [items.length]);",
+          "metadata": {
+            "calls": [
+              "useCallback"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.screens.MediaScreen:useCallback"
+            ]
+          }
+        },
+        {
+          "id": "flow-a43fee2934fdab6b:n15",
+          "kind": "call",
+          "label": "Call useCallback()",
+          "location": {
+            "path": "bytescape-frontend/src/screens/MediaScreen.tsx",
+            "start_line": 84,
+            "end_line": 87
+          },
+          "evidence": "VERIFIED",
+          "detail": "const nextLightbox = useCallback((e: React.MouseEvent) => { e.stopPropagation(); setLightboxIndex(prev => prev !== null ? (prev + 1) % items.length : null); }, [items.length]);",
+          "metadata": {
+            "calls": [
+              "useCallback"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.screens.MediaScreen:useCallback"
+            ]
+          }
+        },
+        {
+          "id": "flow-a43fee2934fdab6b:n16",
+          "kind": "call",
+          "label": "Call SOURCE_FILTERS.map()",
+          "location": {
+            "path": "bytescape-frontend/src/screens/MediaScreen.tsx",
+            "start_line": 89,
+            "end_line": 187
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <div className=\"screen media-screen\"> <div className=\"media-header\"> <h1 className=\"media-title\">Media</h1> <span className=\"media-count\">{items.length} item{items.length !== 1 ? 's' : ''}</span> </div> <div className=\"media-filters\"> <div className=\"media-filter-group\"> {SOURCE_FILTERS.map(f => ( <button key={f.id} className={`media-filter-btn ${source === f.id ? 'active' : ''}`} onClick={() => setSource(f.id)} > {f.label} </button> ))} </div> <div className=\"media-filter-group\"> {TYP...",
+          "metadata": {
+            "calls": [
+              "SOURCE_FILTERS.map",
+              "TYPE_FILTERS.map",
+              "items.map"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.screens.MediaScreen:SOURCE_FILTERS.map",
+              "bytescape-frontend.src.screens.MediaScreen:TYPE_FILTERS.map",
+              "bytescape-frontend.src.screens.MediaScreen:items.map"
+            ]
+          }
+        },
+        {
+          "id": "flow-a43fee2934fdab6b:n17",
+          "kind": "terminal",
+          "label": "Return ( <div className=\"screen media-screen\"> <div className=\"media-header\"> <h1 className=\"media-title\">Media</h1> <s...",
+          "location": {
+            "path": "bytescape-frontend/src/screens/MediaScreen.tsx",
+            "start_line": 89,
+            "end_line": 187
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <div className=\"screen media-screen\"> <div className=\"media-header\"> <h1 className=\"media-title\">Media</h1> <span className=\"media-count\">{items.length} item{items.length !== 1 ? 's' : ''}</span> </div> <div className=\"media-filters\"> <div className=\"media-filter-group\"> {SOURCE_FILTERS.map(f => ( <button key={f.id} className={`media-filter-btn ${source === f.id ? 'active' : ''}`} onClick={() => setSource(f.id)} > {f.label} </button> ))} </div> <div className=\"media-filter-group\"> {TYP...",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-a43fee2934fdab6b:e1",
+          "source": "flow-a43fee2934fdab6b:n1",
+          "target": "flow-a43fee2934fdab6b:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-a43fee2934fdab6b:e2",
+          "source": "flow-a43fee2934fdab6b:n2",
+          "target": "flow-a43fee2934fdab6b:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-a43fee2934fdab6b:e3",
+          "source": "flow-a43fee2934fdab6b:n3",
+          "target": "flow-a43fee2934fdab6b:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-a43fee2934fdab6b:e4",
+          "source": "flow-a43fee2934fdab6b:n4",
+          "target": "flow-a43fee2934fdab6b:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-a43fee2934fdab6b:e5",
+          "source": "flow-a43fee2934fdab6b:n5",
+          "target": "flow-a43fee2934fdab6b:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-a43fee2934fdab6b:e6",
+          "source": "flow-a43fee2934fdab6b:n6",
+          "target": "flow-a43fee2934fdab6b:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-a43fee2934fdab6b:e7",
+          "source": "flow-a43fee2934fdab6b:n7",
+          "target": "flow-a43fee2934fdab6b:n8",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-a43fee2934fdab6b:e8",
+          "source": "flow-a43fee2934fdab6b:n8",
+          "target": "flow-a43fee2934fdab6b:n9",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-a43fee2934fdab6b:e9",
+          "source": "flow-a43fee2934fdab6b:n9",
+          "target": "flow-a43fee2934fdab6b:n10",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-a43fee2934fdab6b:e10",
+          "source": "flow-a43fee2934fdab6b:n10",
+          "target": "flow-a43fee2934fdab6b:n11",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-a43fee2934fdab6b:e11",
+          "source": "flow-a43fee2934fdab6b:n11",
+          "target": "flow-a43fee2934fdab6b:n12",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-a43fee2934fdab6b:e12",
+          "source": "flow-a43fee2934fdab6b:n12",
+          "target": "flow-a43fee2934fdab6b:n13",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-a43fee2934fdab6b:e13",
+          "source": "flow-a43fee2934fdab6b:n13",
+          "target": "flow-a43fee2934fdab6b:n14",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-a43fee2934fdab6b:e14",
+          "source": "flow-a43fee2934fdab6b:n14",
+          "target": "flow-a43fee2934fdab6b:n15",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-a43fee2934fdab6b:e15",
+          "source": "flow-a43fee2934fdab6b:n15",
+          "target": "flow-a43fee2934fdab6b:n16",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-a43fee2934fdab6b:e16",
+          "source": "flow-a43fee2934fdab6b:n16",
+          "target": "flow-a43fee2934fdab6b:n17",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": true,
+        "default_export": true,
+        "test": false,
+        "performs_auth_check": false
+      }
+    }
+  ],
+  "enums": {},
+  "constants": {},
+  "dependencies": [
+    "bytescape-frontend/src/utils/api.ts"
+  ]
+}

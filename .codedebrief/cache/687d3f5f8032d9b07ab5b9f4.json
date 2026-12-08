@@ -1,0 +1,9 @@
+{
+  "path": "bytescape-server/src/auth/mod.rs",
+  "language": "rust",
+  "sha256": "c759fa0cf7f69b3bfb57fcbabbdfa971ee979ce08e06a512b8e0bce7e1495009",
+  "flows": [],
+  "enums": {},
+  "constants": {},
+  "dependencies": []
+}

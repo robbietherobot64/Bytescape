@@ -1,0 +1,584 @@
+{
+  "path": "apps/web/src/components/CategorySidebar.tsx",
+  "language": "typescript",
+  "sha256": "ed04a0bec3c241872dc44f85538300bb0820bf6f5842fbd27434b8048afb495b",
+  "flows": [
+    {
+      "id": "flow-ea11027c80f5d712",
+      "name": "CategorySidebar",
+      "symbol": "apps.web.src.components.CategorySidebar:CategorySidebar",
+      "language": "typescript",
+      "framework": "react",
+      "entry_kind": "component",
+      "is_entrypoint": true,
+      "location": {
+        "path": "apps/web/src/components/CategorySidebar.tsx",
+        "start_line": 33,
+        "end_line": 303
+      },
+      "nodes": [
+        {
+          "id": "flow-ea11027c80f5d712:n1",
+          "kind": "entry",
+          "label": "Component: CategorySidebar",
+          "location": {
+            "path": "apps/web/src/components/CategorySidebar.tsx",
+            "start_line": 33,
+            "end_line": 303
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "apps.web.src.components.CategorySidebar:CategorySidebar",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-ea11027c80f5d712:n2",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "apps/web/src/components/CategorySidebar.tsx",
+            "start_line": 34,
+            "end_line": 34
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [filterTexts, setFilterTexts] = useState<Record<string, string>>({});",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.CategorySidebar:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-ea11027c80f5d712:n3",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "apps/web/src/components/CategorySidebar.tsx",
+            "start_line": 35,
+            "end_line": 35
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [deleteTarget, setDeleteTarget] = useState<{ catId: string; item: CategoryItem } | null>(null);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.CategorySidebar:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-ea11027c80f5d712:n4",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "apps/web/src/components/CategorySidebar.tsx",
+            "start_line": 36,
+            "end_line": 36
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [mobileOpen, setMobileOpen] = useState(false);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.CategorySidebar:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-ea11027c80f5d712:n5",
+          "kind": "action",
+          "label": "// Global search state",
+          "location": {
+            "path": "apps/web/src/components/CategorySidebar.tsx",
+            "start_line": 38,
+            "end_line": 38
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Global search state",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-ea11027c80f5d712:n6",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "apps/web/src/components/CategorySidebar.tsx",
+            "start_line": 39,
+            "end_line": 39
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [globalQuery, setGlobalQuery] = useState('');",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.CategorySidebar:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-ea11027c80f5d712:n7",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "apps/web/src/components/CategorySidebar.tsx",
+            "start_line": 40,
+            "end_line": 40
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [globalResults, setGlobalResults] = useState<any[]>([]);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.CategorySidebar:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-ea11027c80f5d712:n8",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "apps/web/src/components/CategorySidebar.tsx",
+            "start_line": 41,
+            "end_line": 41
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [globalSearching, setGlobalSearching] = useState(false);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.CategorySidebar:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-ea11027c80f5d712:n9",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "apps/web/src/components/CategorySidebar.tsx",
+            "start_line": 42,
+            "end_line": 42
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [searchMode, setSearchMode] = useState<string>('all');",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.CategorySidebar:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-ea11027c80f5d712:n10",
+          "kind": "action",
+          "label": "// 'all', 'people', 'hashtags', 'feeds', 'communities'",
+          "location": {
+            "path": "apps/web/src/components/CategorySidebar.tsx",
+            "start_line": 42,
+            "end_line": 42
+          },
+          "evidence": "VERIFIED",
+          "detail": "// 'all', 'people', 'hashtags', 'feeds', 'communities'",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-ea11027c80f5d712:n11",
+          "kind": "call",
+          "label": "Call useRef()",
+          "location": {
+            "path": "apps/web/src/components/CategorySidebar.tsx",
+            "start_line": 43,
+            "end_line": 43
+          },
+          "evidence": "VERIFIED",
+          "detail": "const globalDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);",
+          "metadata": {
+            "calls": [
+              "useRef"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.CategorySidebar:useRef"
+            ]
+          }
+        },
+        {
+          "id": "flow-ea11027c80f5d712:n12",
+          "kind": "call",
+          "label": "Call useEffect()",
+          "location": {
+            "path": "apps/web/src/components/CategorySidebar.tsx",
+            "start_line": 45,
+            "end_line": 49
+          },
+          "evidence": "VERIFIED",
+          "detail": "useEffect(() => { const handler = () => setMobileOpen(true); window.addEventListener('bytescape:openSidebar', handler); return () => window.removeEventListener('bytescape:openSidebar', handler); }, []);",
+          "metadata": {
+            "calls": [
+              "useEffect"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.CategorySidebar:useEffect"
+            ]
+          }
+        },
+        {
+          "id": "flow-ea11027c80f5d712:n13",
+          "kind": "action",
+          "label": "// Click-outside dismiss + Escape key for global search results",
+          "location": {
+            "path": "apps/web/src/components/CategorySidebar.tsx",
+            "start_line": 51,
+            "end_line": 51
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Click-outside dismiss + Escape key for global search results",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-ea11027c80f5d712:n14",
+          "kind": "call",
+          "label": "Call useEffect()",
+          "location": {
+            "path": "apps/web/src/components/CategorySidebar.tsx",
+            "start_line": 52,
+            "end_line": 77
+          },
+          "evidence": "VERIFIED",
+          "detail": "useEffect(() => { const handleClickOutside = (e: MouseEvent) => { const target = e.target as HTMLElement; // Only dismiss if we have results showing and the click is outside the global search area if (globalResults.length > 0) { const globalSearch = document.querySelector('.global-search-wrapper'); const globalResultsEl = document.querySelector('.global-search-results'); if (globalSearch && !globalSearch.contains(target) && globalResultsEl && !globalResultsEl.contains(target)) { setGlobalResult...",
+          "metadata": {
+            "calls": [
+              "useEffect"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.CategorySidebar:useEffect"
+            ]
+          }
+        },
+        {
+          "id": "flow-ea11027c80f5d712:n15",
+          "kind": "action",
+          "label": "Set handleFilter",
+          "location": {
+            "path": "apps/web/src/components/CategorySidebar.tsx",
+            "start_line": 79,
+            "end_line": 81
+          },
+          "evidence": "VERIFIED",
+          "detail": "const handleFilter = (catId: string, text: string) => { setFilterTexts(prev => ({ ...prev, [catId]: text })); };",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-ea11027c80f5d712:n16",
+          "kind": "action",
+          "label": "Set handleGlobalSearchChange",
+          "location": {
+            "path": "apps/web/src/components/CategorySidebar.tsx",
+            "start_line": 83,
+            "end_line": 109
+          },
+          "evidence": "VERIFIED",
+          "detail": "const handleGlobalSearchChange = (text: string) => { setGlobalQuery(text); // Smart # detection — compute mode locally (setSearchMode is async, can't rely on state in same handler) let searchText = text; let effectiveMode = 'all'; if (text.startsWith('#')) { effectiveMode = 'hashtags'; searchText = text.slice(1); // strip # for the actual search } setSearchMode(effectiveMode); if (globalDebounceRef.current) clearTimeout(globalDebounceRef.current); if (searchText.trim().length < 2) { setGlobalRe...",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-ea11027c80f5d712:n17",
+          "kind": "action",
+          "label": "Set handleFilterModeClick",
+          "location": {
+            "path": "apps/web/src/components/CategorySidebar.tsx",
+            "start_line": 111,
+            "end_line": 130
+          },
+          "evidence": "VERIFIED",
+          "detail": "const handleFilterModeClick = (mode: string) => { setSearchMode(mode); // Re-trigger search immediately if there's an active query if (globalQuery.trim().length >= 2) { if (globalDebounceRef.current) clearTimeout(globalDebounceRef.current); globalDebounceRef.current = setTimeout(async () => { setGlobalSearching(true); try { let searchText = globalQuery; if (searchText.startsWith('#')) searchText = searchText.slice(1); const results = await onGlobalSearch(searchText.trim(), mode); setGlobalResul...",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-ea11027c80f5d712:n18",
+          "kind": "action",
+          "label": "Set handleDeleteClick",
+          "location": {
+            "path": "apps/web/src/components/CategorySidebar.tsx",
+            "start_line": 132,
+            "end_line": 135
+          },
+          "evidence": "VERIFIED",
+          "detail": "const handleDeleteClick = (e: React.MouseEvent, catId: string, item: CategoryItem) => { e.stopPropagation(); setDeleteTarget({ catId, item }); };",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-ea11027c80f5d712:n19",
+          "kind": "action",
+          "label": "Set confirmDelete",
+          "location": {
+            "path": "apps/web/src/components/CategorySidebar.tsx",
+            "start_line": 137,
+            "end_line": 142
+          },
+          "evidence": "VERIFIED",
+          "detail": "const confirmDelete = () => { if (deleteTarget) { onDelete(deleteTarget.catId, deleteTarget.item.id); setDeleteTarget(null); } };",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-ea11027c80f5d712:n20",
+          "kind": "call",
+          "label": "Call [ { id: 'all', label: 'All' }, { id: 'people', label: 'People' }, { id: 'hashtags', label: 'Hashtags' }, { id: 'fe...",
+          "location": {
+            "path": "apps/web/src/components/CategorySidebar.tsx",
+            "start_line": 144,
+            "end_line": 302
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <> {/* Mobile hamburger button */} <button className=\"mobile-sidebar-toggle\" onClick={() => setMobileOpen(true)}> ⊞ </button> {/* Mobile overlay */} {mobileOpen && <div className=\"sidebar-overlay\" onClick={() => setMobileOpen(false)} />} <div className={`sidebar-column ${mobileOpen ? 'mobile-open' : ''}`}> <div className=\"sidebar-header\"> <div className=\"global-search-wrapper\"> <input className=\"input-field global-search-input\" type=\"text\" placeholder=\"Search/add...\" value={globalQuery...",
+          "metadata": {
+            "calls": [
+              "[ { id: 'all', label: 'All' }, { id: 'people', label: 'People' }, { id: 'hashtags', label: 'Hashtags' }, { id: 'feeds', label: 'Feeds' }, { id: 'communities', label: 'Communities' }, ].map",
+              "globalResults.map",
+              "categories.map"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.CategorySidebar:[ { id: 'all', label: 'All' }, { id: 'people', label: 'People' }, { id: 'hashtags', label: 'Hashtags' }, { id: 'feeds', label: 'Feeds' }, { id: 'communities', label: 'Communities' }, ].map",
+              "apps.web.src.components.CategorySidebar:globalResults.map",
+              "apps.web.src.components.CategorySidebar:categories.map"
+            ]
+          }
+        },
+        {
+          "id": "flow-ea11027c80f5d712:n21",
+          "kind": "terminal",
+          "label": "Return ( <> {/* Mobile hamburger button */} <button className=\"mobile-sidebar-toggle\" onClick={() => setMobileOpen(true...",
+          "location": {
+            "path": "apps/web/src/components/CategorySidebar.tsx",
+            "start_line": 144,
+            "end_line": 302
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <> {/* Mobile hamburger button */} <button className=\"mobile-sidebar-toggle\" onClick={() => setMobileOpen(true)}> ⊞ </button> {/* Mobile overlay */} {mobileOpen && <div className=\"sidebar-overlay\" onClick={() => setMobileOpen(false)} />} <div className={`sidebar-column ${mobileOpen ? 'mobile-open' : ''}`}> <div className=\"sidebar-header\"> <div className=\"global-search-wrapper\"> <input className=\"input-field global-search-input\" type=\"text\" placeholder=\"Search/add...\" value={globalQuery...",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-ea11027c80f5d712:e1",
+          "source": "flow-ea11027c80f5d712:n1",
+          "target": "flow-ea11027c80f5d712:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ea11027c80f5d712:e2",
+          "source": "flow-ea11027c80f5d712:n2",
+          "target": "flow-ea11027c80f5d712:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ea11027c80f5d712:e3",
+          "source": "flow-ea11027c80f5d712:n3",
+          "target": "flow-ea11027c80f5d712:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ea11027c80f5d712:e4",
+          "source": "flow-ea11027c80f5d712:n4",
+          "target": "flow-ea11027c80f5d712:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ea11027c80f5d712:e5",
+          "source": "flow-ea11027c80f5d712:n5",
+          "target": "flow-ea11027c80f5d712:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ea11027c80f5d712:e6",
+          "source": "flow-ea11027c80f5d712:n6",
+          "target": "flow-ea11027c80f5d712:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ea11027c80f5d712:e7",
+          "source": "flow-ea11027c80f5d712:n7",
+          "target": "flow-ea11027c80f5d712:n8",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ea11027c80f5d712:e8",
+          "source": "flow-ea11027c80f5d712:n8",
+          "target": "flow-ea11027c80f5d712:n9",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ea11027c80f5d712:e9",
+          "source": "flow-ea11027c80f5d712:n9",
+          "target": "flow-ea11027c80f5d712:n10",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ea11027c80f5d712:e10",
+          "source": "flow-ea11027c80f5d712:n10",
+          "target": "flow-ea11027c80f5d712:n11",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ea11027c80f5d712:e11",
+          "source": "flow-ea11027c80f5d712:n11",
+          "target": "flow-ea11027c80f5d712:n12",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ea11027c80f5d712:e12",
+          "source": "flow-ea11027c80f5d712:n12",
+          "target": "flow-ea11027c80f5d712:n13",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ea11027c80f5d712:e13",
+          "source": "flow-ea11027c80f5d712:n13",
+          "target": "flow-ea11027c80f5d712:n14",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ea11027c80f5d712:e14",
+          "source": "flow-ea11027c80f5d712:n14",
+          "target": "flow-ea11027c80f5d712:n15",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ea11027c80f5d712:e15",
+          "source": "flow-ea11027c80f5d712:n15",
+          "target": "flow-ea11027c80f5d712:n16",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ea11027c80f5d712:e16",
+          "source": "flow-ea11027c80f5d712:n16",
+          "target": "flow-ea11027c80f5d712:n17",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ea11027c80f5d712:e17",
+          "source": "flow-ea11027c80f5d712:n17",
+          "target": "flow-ea11027c80f5d712:n18",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ea11027c80f5d712:e18",
+          "source": "flow-ea11027c80f5d712:n18",
+          "target": "flow-ea11027c80f5d712:n19",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ea11027c80f5d712:e19",
+          "source": "flow-ea11027c80f5d712:n19",
+          "target": "flow-ea11027c80f5d712:n20",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ea11027c80f5d712:e20",
+          "source": "flow-ea11027c80f5d712:n20",
+          "target": "flow-ea11027c80f5d712:n21",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": true,
+        "default_export": true,
+        "test": false,
+        "performs_auth_check": false
+      }
+    }
+  ],
+  "enums": {},
+  "constants": {},
+  "dependencies": []
+}

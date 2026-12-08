@@ -1,0 +1,6 @@
+# Compound Engineering — repo defaults
+# Artifact folders (solutions/, plans/) use the default docs/ root.
+
+# Packs: prescriptive rules planning grounds in and review enforces.
+packs:
+  - source: compound-packs/bytescape

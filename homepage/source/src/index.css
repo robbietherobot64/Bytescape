@@ -1,0 +1,119 @@
+@import '@fontsource/share-tech-mono/400.css';
+@import '@fontsource/press-start-2p/400.css';
+@import '@fontsource/vt323/400.css';
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --primitive-night: oklch(0.17 0.015 250);
+  --primitive-panel: oklch(0.21 0.015 250);
+  --primitive-panel-deep: oklch(0.19 0.015 250);
+  --primitive-amber: oklch(0.79 0.17 80);
+  --primitive-amber-dim: oklch(0.65 0.115 72);
+  --primitive-amber-faint: oklch(0.48 0.08 67);
+  --primitive-green: oklch(0.87 0.25 145);
+  --primitive-green-dim: oklch(0.57 0.13 145);
+  --primitive-blue: oklch(0.65 0.19 255);
+
+  --bg: var(--primitive-night);
+  --panel: var(--primitive-panel);
+  --panel-deep: var(--primitive-panel-deep);
+  --text: var(--primitive-amber);
+  --text-dim: var(--primitive-amber-dim);
+  --text-faint: var(--primitive-amber-faint);
+  --accent: var(--primitive-green);
+  --accent-dim: var(--primitive-green-dim);
+  --player: var(--primitive-blue);
+  --line: var(--primitive-amber);
+  --line-dim: oklch(0.38 0.07 65);
+  --font-body: 'Share Tech Mono', monospace;
+  --font-display: 'VT323', monospace;
+  --font-pixel: 'Press Start 2P', monospace;
+  color-scheme: dark;
+  font-synthesis: none;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 24px;
+  background: var(--bg);
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100dvh;
+  overflow-x: hidden;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.6;
+}
+
+button,
+a,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+button,
+a {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.42;
+}
+
+a {
+  color: inherit;
+}
+
+img,
+svg,
+canvas {
+  max-width: 100%;
+}
+
+::selection {
+  background: var(--text);
+  color: var(--bg);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+}
+
+#root {
+  min-height: 100dvh;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+}

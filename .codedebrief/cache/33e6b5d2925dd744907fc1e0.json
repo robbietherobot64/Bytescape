@@ -1,0 +1,712 @@
+{
+  "path": "bytescape-frontend/src/lib/social-graph-api.ts",
+  "language": "typescript",
+  "sha256": "7875331e15903dc1bce407cf5b2522af6606c230f6a449a738115f2850c3085c",
+  "flows": [
+    {
+      "id": "flow-88d3ed151f8d3335",
+      "name": "authHeaders",
+      "symbol": "bytescape-frontend.src.lib.social-graph-api:authHeaders",
+      "language": "typescript",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": false,
+      "location": {
+        "path": "bytescape-frontend/src/lib/social-graph-api.ts",
+        "start_line": 11,
+        "end_line": 14
+      },
+      "nodes": [
+        {
+          "id": "flow-88d3ed151f8d3335:n1",
+          "kind": "entry",
+          "label": "authHeaders",
+          "location": {
+            "path": "bytescape-frontend/src/lib/social-graph-api.ts",
+            "start_line": 11,
+            "end_line": 14
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-frontend.src.lib.social-graph-api:authHeaders",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-88d3ed151f8d3335:n2",
+          "kind": "call",
+          "label": "Call localStorage.getItem()",
+          "location": {
+            "path": "bytescape-frontend/src/lib/social-graph-api.ts",
+            "start_line": 12,
+            "end_line": 12
+          },
+          "evidence": "VERIFIED",
+          "detail": "const token = localStorage.getItem(\"bytescape_access_token\");",
+          "metadata": {
+            "calls": [
+              "localStorage.getItem"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.lib.social-graph-api:localStorage.getItem"
+            ]
+          }
+        },
+        {
+          "id": "flow-88d3ed151f8d3335:n3",
+          "kind": "terminal",
+          "label": "Return token ? { Authorization: `Bearer ${token}` } : {}",
+          "location": {
+            "path": "bytescape-frontend/src/lib/social-graph-api.ts",
+            "start_line": 13,
+            "end_line": 13
+          },
+          "evidence": "VERIFIED",
+          "detail": "return token ? { Authorization: `Bearer ${token}` } : {};",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-88d3ed151f8d3335:e1",
+          "source": "flow-88d3ed151f8d3335:n1",
+          "target": "flow-88d3ed151f8d3335:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-88d3ed151f8d3335:e2",
+          "source": "flow-88d3ed151f8d3335:n2",
+          "target": "flow-88d3ed151f8d3335:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": false,
+        "default_export": false,
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-0486c2f8ac40bc9b",
+      "name": "parseError",
+      "symbol": "bytescape-frontend.src.lib.social-graph-api:parseError",
+      "language": "typescript",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": false,
+      "location": {
+        "path": "bytescape-frontend/src/lib/social-graph-api.ts",
+        "start_line": 16,
+        "end_line": 25
+      },
+      "nodes": [
+        {
+          "id": "flow-0486c2f8ac40bc9b:n1",
+          "kind": "entry",
+          "label": "parseError",
+          "location": {
+            "path": "bytescape-frontend/src/lib/social-graph-api.ts",
+            "start_line": 16,
+            "end_line": 25
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-frontend.src.lib.social-graph-api:parseError",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-0486c2f8ac40bc9b:n2",
+          "kind": "action",
+          "label": "Set message",
+          "location": {
+            "path": "bytescape-frontend/src/lib/social-graph-api.ts",
+            "start_line": 17,
+            "end_line": 17
+          },
+          "evidence": "VERIFIED",
+          "detail": "let message = `Request failed (${res.status})`;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-0486c2f8ac40bc9b:n3",
+          "kind": "decision",
+          "label": "Operation succeeds?",
+          "location": {
+            "path": "bytescape-frontend/src/lib/social-graph-api.ts",
+            "start_line": 18,
+            "end_line": 23
+          },
+          "evidence": "INFERRED",
+          "detail": "try { const body = await res.json(); if (body && typeof body.message === \"string\") message = body.message; } catch { /* non-JSON error body */ }",
+          "metadata": {
+            "condition": "exception boundary",
+            "domain": "error",
+            "values": [],
+            "subject": "exception",
+            "operator": "",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Success",
+                "outcome": "falls_through",
+                "implicit": false
+              },
+              {
+                "label": "Error",
+                "outcome": "empty",
+                "implicit": false
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-0486c2f8ac40bc9b:n4",
+          "kind": "call",
+          "label": "Call res.json()",
+          "location": {
+            "path": "bytescape-frontend/src/lib/social-graph-api.ts",
+            "start_line": 19,
+            "end_line": 19
+          },
+          "evidence": "VERIFIED",
+          "detail": "const body = await res.json();",
+          "metadata": {
+            "calls": [
+              "res.json"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.lib.social-graph-api:res.json"
+            ]
+          }
+        },
+        {
+          "id": "flow-0486c2f8ac40bc9b:n5",
+          "kind": "action",
+          "label": "Handle internal condition: body && typeof body.message === \"string\"",
+          "location": {
+            "path": "bytescape-frontend/src/lib/social-graph-api.ts",
+            "start_line": 20,
+            "end_line": 20
+          },
+          "evidence": "INFERRED",
+          "detail": "if (body && typeof body.message === \"string\") message = body.message;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-0486c2f8ac40bc9b:n6",
+          "kind": "action",
+          "label": "/* non-JSON error body */",
+          "location": {
+            "path": "bytescape-frontend/src/lib/social-graph-api.ts",
+            "start_line": 22,
+            "end_line": 22
+          },
+          "evidence": "VERIFIED",
+          "detail": "/* non-JSON error body */",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-0486c2f8ac40bc9b:n7",
+          "kind": "terminal",
+          "label": "Return new Error(message)",
+          "location": {
+            "path": "bytescape-frontend/src/lib/social-graph-api.ts",
+            "start_line": 24,
+            "end_line": 24
+          },
+          "evidence": "VERIFIED",
+          "detail": "return new Error(message);",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-0486c2f8ac40bc9b:e1",
+          "source": "flow-0486c2f8ac40bc9b:n1",
+          "target": "flow-0486c2f8ac40bc9b:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-0486c2f8ac40bc9b:e2",
+          "source": "flow-0486c2f8ac40bc9b:n2",
+          "target": "flow-0486c2f8ac40bc9b:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-0486c2f8ac40bc9b:e3",
+          "source": "flow-0486c2f8ac40bc9b:n3",
+          "target": "flow-0486c2f8ac40bc9b:n4",
+          "label": "Success",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-0486c2f8ac40bc9b:e4",
+          "source": "flow-0486c2f8ac40bc9b:n4",
+          "target": "flow-0486c2f8ac40bc9b:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-0486c2f8ac40bc9b:e5",
+          "source": "flow-0486c2f8ac40bc9b:n3",
+          "target": "flow-0486c2f8ac40bc9b:n6",
+          "label": "Error",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-0486c2f8ac40bc9b:e6",
+          "source": "flow-0486c2f8ac40bc9b:n5",
+          "target": "flow-0486c2f8ac40bc9b:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-0486c2f8ac40bc9b:e7",
+          "source": "flow-0486c2f8ac40bc9b:n6",
+          "target": "flow-0486c2f8ac40bc9b:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": false,
+        "default_export": false,
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-2e750e431b2876d0",
+      "name": "discoverContacts",
+      "symbol": "bytescape-frontend.src.lib.social-graph-api:discoverContacts",
+      "language": "typescript",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-frontend/src/lib/social-graph-api.ts",
+        "start_line": 54,
+        "end_line": 60
+      },
+      "nodes": [
+        {
+          "id": "flow-2e750e431b2876d0:n1",
+          "kind": "entry",
+          "label": "discoverContacts",
+          "location": {
+            "path": "bytescape-frontend/src/lib/social-graph-api.ts",
+            "start_line": 54,
+            "end_line": 60
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-frontend.src.lib.social-graph-api:discoverContacts",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-2e750e431b2876d0:n2",
+          "kind": "call",
+          "label": "Call fetch()",
+          "location": {
+            "path": "bytescape-frontend/src/lib/social-graph-api.ts",
+            "start_line": 55,
+            "end_line": 57
+          },
+          "evidence": "VERIFIED",
+          "detail": "const res = await fetch(`${API_BASE}/api/social-graph/discover`, { headers: authHeaders(), });",
+          "metadata": {
+            "calls": [
+              "fetch",
+              "authHeaders"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-frontend.src.lib.social-graph-api:fetch",
+              "bytescape-frontend.src.lib.social-graph-api:authHeaders"
+            ]
+          }
+        },
+        {
+          "id": "flow-2e750e431b2876d0:n3",
+          "kind": "decision",
+          "label": "!res.ok",
+          "location": {
+            "path": "bytescape-frontend/src/lib/social-graph-api.ts",
+            "start_line": 58,
+            "end_line": 58
+          },
+          "evidence": "VERIFIED",
+          "detail": "!res.ok",
+          "metadata": {
+            "condition": "!res.ok",
+            "domain": "",
+            "values": [],
+            "subject": "res.ok",
+            "operator": "",
+            "negation": true,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "raises",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-2e750e431b2876d0:n4",
+          "kind": "error",
+          "label": "Throw await parseError(res)",
+          "location": {
+            "path": "bytescape-frontend/src/lib/social-graph-api.ts",
+            "start_line": 58,
+            "end_line": 58
+          },
+          "evidence": "VERIFIED",
+          "detail": "throw await parseError(res);",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-2e750e431b2876d0:n5",
+          "kind": "call",
+          "label": "Call res.json()",
+          "location": {
+            "path": "bytescape-frontend/src/lib/social-graph-api.ts",
+            "start_line": 59,
+            "end_line": 59
+          },
+          "evidence": "VERIFIED",
+          "detail": "return res.json();",
+          "metadata": {
+            "calls": [
+              "res.json"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.lib.social-graph-api:res.json"
+            ]
+          }
+        },
+        {
+          "id": "flow-2e750e431b2876d0:n6",
+          "kind": "terminal",
+          "label": "Return res.json()",
+          "location": {
+            "path": "bytescape-frontend/src/lib/social-graph-api.ts",
+            "start_line": 59,
+            "end_line": 59
+          },
+          "evidence": "VERIFIED",
+          "detail": "return res.json();",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-2e750e431b2876d0:e1",
+          "source": "flow-2e750e431b2876d0:n1",
+          "target": "flow-2e750e431b2876d0:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-2e750e431b2876d0:e2",
+          "source": "flow-2e750e431b2876d0:n2",
+          "target": "flow-2e750e431b2876d0:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-2e750e431b2876d0:e3",
+          "source": "flow-2e750e431b2876d0:n3",
+          "target": "flow-2e750e431b2876d0:n4",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-2e750e431b2876d0:e4",
+          "source": "flow-2e750e431b2876d0:n3",
+          "target": "flow-2e750e431b2876d0:n5",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-2e750e431b2876d0:e5",
+          "source": "flow-2e750e431b2876d0:n5",
+          "target": "flow-2e750e431b2876d0:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": true,
+        "default_export": false,
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-c8bd93743132c088",
+      "name": "followContacts",
+      "symbol": "bytescape-frontend.src.lib.social-graph-api:followContacts",
+      "language": "typescript",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-frontend/src/lib/social-graph-api.ts",
+        "start_line": 63,
+        "end_line": 75
+      },
+      "nodes": [
+        {
+          "id": "flow-c8bd93743132c088:n1",
+          "kind": "entry",
+          "label": "followContacts",
+          "location": {
+            "path": "bytescape-frontend/src/lib/social-graph-api.ts",
+            "start_line": 63,
+            "end_line": 75
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-frontend.src.lib.social-graph-api:followContacts",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-c8bd93743132c088:n2",
+          "kind": "call",
+          "label": "Call fetch()",
+          "location": {
+            "path": "bytescape-frontend/src/lib/social-graph-api.ts",
+            "start_line": 68,
+            "end_line": 72
+          },
+          "evidence": "VERIFIED",
+          "detail": "const res = await fetch(`${API_BASE}/api/social-graph/follow`, { method: \"POST\", headers: { ...authHeaders(), \"Content-Type\": \"application/json\" }, body: JSON.stringify(params), });",
+          "metadata": {
+            "calls": [
+              "fetch",
+              "authHeaders",
+              "JSON.stringify"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-frontend.src.lib.social-graph-api:fetch",
+              "bytescape-frontend.src.lib.social-graph-api:authHeaders",
+              "bytescape-frontend.src.lib.social-graph-api:JSON.stringify"
+            ]
+          }
+        },
+        {
+          "id": "flow-c8bd93743132c088:n3",
+          "kind": "decision",
+          "label": "!res.ok",
+          "location": {
+            "path": "bytescape-frontend/src/lib/social-graph-api.ts",
+            "start_line": 73,
+            "end_line": 73
+          },
+          "evidence": "VERIFIED",
+          "detail": "!res.ok",
+          "metadata": {
+            "condition": "!res.ok",
+            "domain": "",
+            "values": [],
+            "subject": "res.ok",
+            "operator": "",
+            "negation": true,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "raises",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-c8bd93743132c088:n4",
+          "kind": "error",
+          "label": "Throw await parseError(res)",
+          "location": {
+            "path": "bytescape-frontend/src/lib/social-graph-api.ts",
+            "start_line": 73,
+            "end_line": 73
+          },
+          "evidence": "VERIFIED",
+          "detail": "throw await parseError(res);",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-c8bd93743132c088:n5",
+          "kind": "call",
+          "label": "Call res.json()",
+          "location": {
+            "path": "bytescape-frontend/src/lib/social-graph-api.ts",
+            "start_line": 74,
+            "end_line": 74
+          },
+          "evidence": "VERIFIED",
+          "detail": "return res.json();",
+          "metadata": {
+            "calls": [
+              "res.json"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.lib.social-graph-api:res.json"
+            ]
+          }
+        },
+        {
+          "id": "flow-c8bd93743132c088:n6",
+          "kind": "terminal",
+          "label": "Return res.json()",
+          "location": {
+            "path": "bytescape-frontend/src/lib/social-graph-api.ts",
+            "start_line": 74,
+            "end_line": 74
+          },
+          "evidence": "VERIFIED",
+          "detail": "return res.json();",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-c8bd93743132c088:e1",
+          "source": "flow-c8bd93743132c088:n1",
+          "target": "flow-c8bd93743132c088:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-c8bd93743132c088:e2",
+          "source": "flow-c8bd93743132c088:n2",
+          "target": "flow-c8bd93743132c088:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-c8bd93743132c088:e3",
+          "source": "flow-c8bd93743132c088:n3",
+          "target": "flow-c8bd93743132c088:n4",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-c8bd93743132c088:e4",
+          "source": "flow-c8bd93743132c088:n3",
+          "target": "flow-c8bd93743132c088:n5",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-c8bd93743132c088:e5",
+          "source": "flow-c8bd93743132c088:n5",
+          "target": "flow-c8bd93743132c088:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": true,
+        "default_export": false,
+        "test": false,
+        "performs_auth_check": false
+      }
+    }
+  ],
+  "enums": {},
+  "constants": {},
+  "dependencies": []
+}

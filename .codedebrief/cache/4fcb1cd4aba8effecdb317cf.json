@@ -1,0 +1,2021 @@
+{
+  "path": "bytescape-frontend/src/utils/formatSource.ts",
+  "language": "typescript",
+  "sha256": "50e25c643639984a8645955414800314d989ed07a20f19b3ab04016c219fa9bf",
+  "flows": [
+    {
+      "id": "flow-c7f8cc07ed7234aa",
+      "name": "formatSource",
+      "symbol": "bytescape-frontend.src.utils.formatSource:formatSource",
+      "language": "typescript",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-frontend/src/utils/formatSource.ts",
+        "start_line": 1,
+        "end_line": 13
+      },
+      "nodes": [
+        {
+          "id": "flow-c7f8cc07ed7234aa:n1",
+          "kind": "entry",
+          "label": "formatSource",
+          "location": {
+            "path": "bytescape-frontend/src/utils/formatSource.ts",
+            "start_line": 1,
+            "end_line": 13
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-frontend.src.utils.formatSource:formatSource",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-c7f8cc07ed7234aa:n2",
+          "kind": "call",
+          "label": "Call source.toLowerCase()",
+          "location": {
+            "path": "bytescape-frontend/src/utils/formatSource.ts",
+            "start_line": 2,
+            "end_line": 2
+          },
+          "evidence": "VERIFIED",
+          "detail": "const s = source.toLowerCase();",
+          "metadata": {
+            "calls": [
+              "source.toLowerCase"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.utils.formatSource:source.toLowerCase"
+            ]
+          }
+        },
+        {
+          "id": "flow-c7f8cc07ed7234aa:n3",
+          "kind": "decision",
+          "label": "s.startsWith('facebook') || s === 'fb'",
+          "location": {
+            "path": "bytescape-frontend/src/utils/formatSource.ts",
+            "start_line": 3,
+            "end_line": 3
+          },
+          "evidence": "VERIFIED",
+          "detail": "s.startsWith('facebook') || s === 'fb'",
+          "metadata": {
+            "condition": "s.startsWith('facebook') || s === 'fb'",
+            "domain": "",
+            "values": [
+              "fb"
+            ],
+            "subject": "s.startsWith('facebook') || s",
+            "operator": "==",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "returns",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-c7f8cc07ed7234aa:n4",
+          "kind": "terminal",
+          "label": "Return 'Facebook'",
+          "location": {
+            "path": "bytescape-frontend/src/utils/formatSource.ts",
+            "start_line": 3,
+            "end_line": 3
+          },
+          "evidence": "VERIFIED",
+          "detail": "return 'Facebook';",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-c7f8cc07ed7234aa:n5",
+          "kind": "decision",
+          "label": "s.startsWith('instagram') || s === 'ig'",
+          "location": {
+            "path": "bytescape-frontend/src/utils/formatSource.ts",
+            "start_line": 4,
+            "end_line": 4
+          },
+          "evidence": "VERIFIED",
+          "detail": "s.startsWith('instagram') || s === 'ig'",
+          "metadata": {
+            "condition": "s.startsWith('instagram') || s === 'ig'",
+            "domain": "",
+            "values": [
+              "ig"
+            ],
+            "subject": "s.startsWith('instagram') || s",
+            "operator": "==",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "returns",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-c7f8cc07ed7234aa:n6",
+          "kind": "terminal",
+          "label": "Return 'Instagram'",
+          "location": {
+            "path": "bytescape-frontend/src/utils/formatSource.ts",
+            "start_line": 4,
+            "end_line": 4
+          },
+          "evidence": "VERIFIED",
+          "detail": "return 'Instagram';",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-c7f8cc07ed7234aa:n7",
+          "kind": "decision",
+          "label": "s.startsWith('threads')",
+          "location": {
+            "path": "bytescape-frontend/src/utils/formatSource.ts",
+            "start_line": 5,
+            "end_line": 5
+          },
+          "evidence": "VERIFIED",
+          "detail": "s.startsWith('threads')",
+          "metadata": {
+            "condition": "s.startsWith('threads')",
+            "domain": "",
+            "values": [],
+            "subject": "s.startsWith('threads')",
+            "operator": "",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "returns",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-c7f8cc07ed7234aa:n8",
+          "kind": "terminal",
+          "label": "Return 'Threads'",
+          "location": {
+            "path": "bytescape-frontend/src/utils/formatSource.ts",
+            "start_line": 5,
+            "end_line": 5
+          },
+          "evidence": "VERIFIED",
+          "detail": "return 'Threads';",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-c7f8cc07ed7234aa:n9",
+          "kind": "decision",
+          "label": "s.startsWith('mastodon') || s.startsWith('masto')",
+          "location": {
+            "path": "bytescape-frontend/src/utils/formatSource.ts",
+            "start_line": 6,
+            "end_line": 6
+          },
+          "evidence": "VERIFIED",
+          "detail": "s.startsWith('mastodon') || s.startsWith('masto')",
+          "metadata": {
+            "condition": "s.startsWith('mastodon') || s.startsWith('masto')",
+            "domain": "",
+            "values": [],
+            "subject": "s.startsWith('mastodon') || s.startsWith('masto')",
+            "operator": "",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "returns",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-c7f8cc07ed7234aa:n10",
+          "kind": "terminal",
+          "label": "Return 'Mastodon'",
+          "location": {
+            "path": "bytescape-frontend/src/utils/formatSource.ts",
+            "start_line": 6,
+            "end_line": 6
+          },
+          "evidence": "VERIFIED",
+          "detail": "return 'Mastodon';",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-c7f8cc07ed7234aa:n11",
+          "kind": "decision",
+          "label": "s.startsWith('bluesky') || s.startsWith('bsky')",
+          "location": {
+            "path": "bytescape-frontend/src/utils/formatSource.ts",
+            "start_line": 7,
+            "end_line": 7
+          },
+          "evidence": "VERIFIED",
+          "detail": "s.startsWith('bluesky') || s.startsWith('bsky')",
+          "metadata": {
+            "condition": "s.startsWith('bluesky') || s.startsWith('bsky')",
+            "domain": "",
+            "values": [],
+            "subject": "s.startsWith('bluesky') || s.startsWith('bsky')",
+            "operator": "",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "returns",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-c7f8cc07ed7234aa:n12",
+          "kind": "terminal",
+          "label": "Return 'Bluesky'",
+          "location": {
+            "path": "bytescape-frontend/src/utils/formatSource.ts",
+            "start_line": 7,
+            "end_line": 7
+          },
+          "evidence": "VERIFIED",
+          "detail": "return 'Bluesky';",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-c7f8cc07ed7234aa:n13",
+          "kind": "decision",
+          "label": "s.startsWith('google')",
+          "location": {
+            "path": "bytescape-frontend/src/utils/formatSource.ts",
+            "start_line": 8,
+            "end_line": 8
+          },
+          "evidence": "VERIFIED",
+          "detail": "s.startsWith('google')",
+          "metadata": {
+            "condition": "s.startsWith('google')",
+            "domain": "",
+            "values": [],
+            "subject": "s.startsWith('google')",
+            "operator": "",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "returns",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-c7f8cc07ed7234aa:n14",
+          "kind": "terminal",
+          "label": "Return 'Google'",
+          "location": {
+            "path": "bytescape-frontend/src/utils/formatSource.ts",
+            "start_line": 8,
+            "end_line": 8
+          },
+          "evidence": "VERIFIED",
+          "detail": "return 'Google';",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-c7f8cc07ed7234aa:n15",
+          "kind": "decision",
+          "label": "s.startsWith('lemmy')",
+          "location": {
+            "path": "bytescape-frontend/src/utils/formatSource.ts",
+            "start_line": 9,
+            "end_line": 9
+          },
+          "evidence": "VERIFIED",
+          "detail": "s.startsWith('lemmy')",
+          "metadata": {
+            "condition": "s.startsWith('lemmy')",
+            "domain": "",
+            "values": [],
+            "subject": "s.startsWith('lemmy')",
+            "operator": "",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "returns",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-c7f8cc07ed7234aa:n16",
+          "kind": "terminal",
+          "label": "Return 'Lemmy'",
+          "location": {
+            "path": "bytescape-frontend/src/utils/formatSource.ts",
+            "start_line": 9,
+            "end_line": 9
+          },
+          "evidence": "VERIFIED",
+          "detail": "return 'Lemmy';",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-c7f8cc07ed7234aa:n17",
+          "kind": "decision",
+          "label": "s.startsWith('piefed')",
+          "location": {
+            "path": "bytescape-frontend/src/utils/formatSource.ts",
+            "start_line": 10,
+            "end_line": 10
+          },
+          "evidence": "VERIFIED",
+          "detail": "s.startsWith('piefed')",
+          "metadata": {
+            "condition": "s.startsWith('piefed')",
+            "domain": "",
+            "values": [],
+            "subject": "s.startsWith('piefed')",
+            "operator": "",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "returns",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-c7f8cc07ed7234aa:n18",
+          "kind": "terminal",
+          "label": "Return 'Piefed'",
+          "location": {
+            "path": "bytescape-frontend/src/utils/formatSource.ts",
+            "start_line": 10,
+            "end_line": 10
+          },
+          "evidence": "VERIFIED",
+          "detail": "return 'Piefed';",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-c7f8cc07ed7234aa:n19",
+          "kind": "decision",
+          "label": "s.startsWith('rss')",
+          "location": {
+            "path": "bytescape-frontend/src/utils/formatSource.ts",
+            "start_line": 11,
+            "end_line": 11
+          },
+          "evidence": "VERIFIED",
+          "detail": "s.startsWith('rss')",
+          "metadata": {
+            "condition": "s.startsWith('rss')",
+            "domain": "",
+            "values": [],
+            "subject": "s.startsWith('rss')",
+            "operator": "",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "returns",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-c7f8cc07ed7234aa:n20",
+          "kind": "terminal",
+          "label": "Return 'RSS'",
+          "location": {
+            "path": "bytescape-frontend/src/utils/formatSource.ts",
+            "start_line": 11,
+            "end_line": 11
+          },
+          "evidence": "VERIFIED",
+          "detail": "return 'RSS';",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-c7f8cc07ed7234aa:n21",
+          "kind": "terminal",
+          "label": "Return source",
+          "location": {
+            "path": "bytescape-frontend/src/utils/formatSource.ts",
+            "start_line": 12,
+            "end_line": 12
+          },
+          "evidence": "VERIFIED",
+          "detail": "return source;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-c7f8cc07ed7234aa:e1",
+          "source": "flow-c7f8cc07ed7234aa:n1",
+          "target": "flow-c7f8cc07ed7234aa:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-c7f8cc07ed7234aa:e2",
+          "source": "flow-c7f8cc07ed7234aa:n2",
+          "target": "flow-c7f8cc07ed7234aa:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-c7f8cc07ed7234aa:e3",
+          "source": "flow-c7f8cc07ed7234aa:n3",
+          "target": "flow-c7f8cc07ed7234aa:n4",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-c7f8cc07ed7234aa:e4",
+          "source": "flow-c7f8cc07ed7234aa:n3",
+          "target": "flow-c7f8cc07ed7234aa:n5",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-c7f8cc07ed7234aa:e5",
+          "source": "flow-c7f8cc07ed7234aa:n5",
+          "target": "flow-c7f8cc07ed7234aa:n6",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-c7f8cc07ed7234aa:e6",
+          "source": "flow-c7f8cc07ed7234aa:n5",
+          "target": "flow-c7f8cc07ed7234aa:n7",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-c7f8cc07ed7234aa:e7",
+          "source": "flow-c7f8cc07ed7234aa:n7",
+          "target": "flow-c7f8cc07ed7234aa:n8",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-c7f8cc07ed7234aa:e8",
+          "source": "flow-c7f8cc07ed7234aa:n7",
+          "target": "flow-c7f8cc07ed7234aa:n9",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-c7f8cc07ed7234aa:e9",
+          "source": "flow-c7f8cc07ed7234aa:n9",
+          "target": "flow-c7f8cc07ed7234aa:n10",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-c7f8cc07ed7234aa:e10",
+          "source": "flow-c7f8cc07ed7234aa:n9",
+          "target": "flow-c7f8cc07ed7234aa:n11",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-c7f8cc07ed7234aa:e11",
+          "source": "flow-c7f8cc07ed7234aa:n11",
+          "target": "flow-c7f8cc07ed7234aa:n12",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-c7f8cc07ed7234aa:e12",
+          "source": "flow-c7f8cc07ed7234aa:n11",
+          "target": "flow-c7f8cc07ed7234aa:n13",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-c7f8cc07ed7234aa:e13",
+          "source": "flow-c7f8cc07ed7234aa:n13",
+          "target": "flow-c7f8cc07ed7234aa:n14",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-c7f8cc07ed7234aa:e14",
+          "source": "flow-c7f8cc07ed7234aa:n13",
+          "target": "flow-c7f8cc07ed7234aa:n15",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-c7f8cc07ed7234aa:e15",
+          "source": "flow-c7f8cc07ed7234aa:n15",
+          "target": "flow-c7f8cc07ed7234aa:n16",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-c7f8cc07ed7234aa:e16",
+          "source": "flow-c7f8cc07ed7234aa:n15",
+          "target": "flow-c7f8cc07ed7234aa:n17",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-c7f8cc07ed7234aa:e17",
+          "source": "flow-c7f8cc07ed7234aa:n17",
+          "target": "flow-c7f8cc07ed7234aa:n18",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-c7f8cc07ed7234aa:e18",
+          "source": "flow-c7f8cc07ed7234aa:n17",
+          "target": "flow-c7f8cc07ed7234aa:n19",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-c7f8cc07ed7234aa:e19",
+          "source": "flow-c7f8cc07ed7234aa:n19",
+          "target": "flow-c7f8cc07ed7234aa:n20",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-c7f8cc07ed7234aa:e20",
+          "source": "flow-c7f8cc07ed7234aa:n19",
+          "target": "flow-c7f8cc07ed7234aa:n21",
+          "label": "No",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": true,
+        "default_export": false,
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-6e61f6c522e16c45",
+      "name": "sourceEmoji",
+      "symbol": "bytescape-frontend.src.utils.formatSource:sourceEmoji",
+      "language": "typescript",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-frontend/src/utils/formatSource.ts",
+        "start_line": 15,
+        "end_line": 28
+      },
+      "nodes": [
+        {
+          "id": "flow-6e61f6c522e16c45:n1",
+          "kind": "entry",
+          "label": "sourceEmoji",
+          "location": {
+            "path": "bytescape-frontend/src/utils/formatSource.ts",
+            "start_line": 15,
+            "end_line": 28
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-frontend.src.utils.formatSource:sourceEmoji",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-6e61f6c522e16c45:n2",
+          "kind": "call",
+          "label": "Call source.toLowerCase()",
+          "location": {
+            "path": "bytescape-frontend/src/utils/formatSource.ts",
+            "start_line": 16,
+            "end_line": 16
+          },
+          "evidence": "VERIFIED",
+          "detail": "const s = source.toLowerCase();",
+          "metadata": {
+            "calls": [
+              "source.toLowerCase"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.utils.formatSource:source.toLowerCase"
+            ]
+          }
+        },
+        {
+          "id": "flow-6e61f6c522e16c45:n3",
+          "kind": "decision",
+          "label": "s.startsWith('bluesky') || s.startsWith('bsky')",
+          "location": {
+            "path": "bytescape-frontend/src/utils/formatSource.ts",
+            "start_line": 17,
+            "end_line": 17
+          },
+          "evidence": "VERIFIED",
+          "detail": "s.startsWith('bluesky') || s.startsWith('bsky')",
+          "metadata": {
+            "condition": "s.startsWith('bluesky') || s.startsWith('bsky')",
+            "domain": "",
+            "values": [],
+            "subject": "s.startsWith('bluesky') || s.startsWith('bsky')",
+            "operator": "",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "returns",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-6e61f6c522e16c45:n4",
+          "kind": "terminal",
+          "label": "Return '🦋'",
+          "location": {
+            "path": "bytescape-frontend/src/utils/formatSource.ts",
+            "start_line": 17,
+            "end_line": 17
+          },
+          "evidence": "VERIFIED",
+          "detail": "return '🦋';",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-6e61f6c522e16c45:n5",
+          "kind": "decision",
+          "label": "s.startsWith('mastodon') || s.startsWith('masto')",
+          "location": {
+            "path": "bytescape-frontend/src/utils/formatSource.ts",
+            "start_line": 18,
+            "end_line": 18
+          },
+          "evidence": "VERIFIED",
+          "detail": "s.startsWith('mastodon') || s.startsWith('masto')",
+          "metadata": {
+            "condition": "s.startsWith('mastodon') || s.startsWith('masto')",
+            "domain": "",
+            "values": [],
+            "subject": "s.startsWith('mastodon') || s.startsWith('masto')",
+            "operator": "",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "returns",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-6e61f6c522e16c45:n6",
+          "kind": "terminal",
+          "label": "Return '🐘'",
+          "location": {
+            "path": "bytescape-frontend/src/utils/formatSource.ts",
+            "start_line": 18,
+            "end_line": 18
+          },
+          "evidence": "VERIFIED",
+          "detail": "return '🐘';",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-6e61f6c522e16c45:n7",
+          "kind": "decision",
+          "label": "s.startsWith('lemmy')",
+          "location": {
+            "path": "bytescape-frontend/src/utils/formatSource.ts",
+            "start_line": 19,
+            "end_line": 19
+          },
+          "evidence": "VERIFIED",
+          "detail": "s.startsWith('lemmy')",
+          "metadata": {
+            "condition": "s.startsWith('lemmy')",
+            "domain": "",
+            "values": [],
+            "subject": "s.startsWith('lemmy')",
+            "operator": "",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "returns",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-6e61f6c522e16c45:n8",
+          "kind": "terminal",
+          "label": "Return '🐹'",
+          "location": {
+            "path": "bytescape-frontend/src/utils/formatSource.ts",
+            "start_line": 19,
+            "end_line": 19
+          },
+          "evidence": "VERIFIED",
+          "detail": "return '🐹';",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-6e61f6c522e16c45:n9",
+          "kind": "decision",
+          "label": "s.startsWith('piefed')",
+          "location": {
+            "path": "bytescape-frontend/src/utils/formatSource.ts",
+            "start_line": 20,
+            "end_line": 20
+          },
+          "evidence": "VERIFIED",
+          "detail": "s.startsWith('piefed')",
+          "metadata": {
+            "condition": "s.startsWith('piefed')",
+            "domain": "",
+            "values": [],
+            "subject": "s.startsWith('piefed')",
+            "operator": "",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "returns",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-6e61f6c522e16c45:n10",
+          "kind": "terminal",
+          "label": "Return '🥧'",
+          "location": {
+            "path": "bytescape-frontend/src/utils/formatSource.ts",
+            "start_line": 20,
+            "end_line": 20
+          },
+          "evidence": "VERIFIED",
+          "detail": "return '🥧';",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-6e61f6c522e16c45:n11",
+          "kind": "decision",
+          "label": "s.startsWith('facebook') || s === 'fb'",
+          "location": {
+            "path": "bytescape-frontend/src/utils/formatSource.ts",
+            "start_line": 21,
+            "end_line": 21
+          },
+          "evidence": "VERIFIED",
+          "detail": "s.startsWith('facebook') || s === 'fb'",
+          "metadata": {
+            "condition": "s.startsWith('facebook') || s === 'fb'",
+            "domain": "",
+            "values": [
+              "fb"
+            ],
+            "subject": "s.startsWith('facebook') || s",
+            "operator": "==",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "returns",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-6e61f6c522e16c45:n12",
+          "kind": "terminal",
+          "label": "Return '📘'",
+          "location": {
+            "path": "bytescape-frontend/src/utils/formatSource.ts",
+            "start_line": 21,
+            "end_line": 21
+          },
+          "evidence": "VERIFIED",
+          "detail": "return '📘';",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-6e61f6c522e16c45:n13",
+          "kind": "decision",
+          "label": "s.startsWith('instagram') || s === 'ig'",
+          "location": {
+            "path": "bytescape-frontend/src/utils/formatSource.ts",
+            "start_line": 22,
+            "end_line": 22
+          },
+          "evidence": "VERIFIED",
+          "detail": "s.startsWith('instagram') || s === 'ig'",
+          "metadata": {
+            "condition": "s.startsWith('instagram') || s === 'ig'",
+            "domain": "",
+            "values": [
+              "ig"
+            ],
+            "subject": "s.startsWith('instagram') || s",
+            "operator": "==",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "returns",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-6e61f6c522e16c45:n14",
+          "kind": "terminal",
+          "label": "Return '📷'",
+          "location": {
+            "path": "bytescape-frontend/src/utils/formatSource.ts",
+            "start_line": 22,
+            "end_line": 22
+          },
+          "evidence": "VERIFIED",
+          "detail": "return '📷';",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-6e61f6c522e16c45:n15",
+          "kind": "decision",
+          "label": "s.startsWith('threads')",
+          "location": {
+            "path": "bytescape-frontend/src/utils/formatSource.ts",
+            "start_line": 23,
+            "end_line": 23
+          },
+          "evidence": "VERIFIED",
+          "detail": "s.startsWith('threads')",
+          "metadata": {
+            "condition": "s.startsWith('threads')",
+            "domain": "",
+            "values": [],
+            "subject": "s.startsWith('threads')",
+            "operator": "",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "returns",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-6e61f6c522e16c45:n16",
+          "kind": "terminal",
+          "label": "Return '🧵'",
+          "location": {
+            "path": "bytescape-frontend/src/utils/formatSource.ts",
+            "start_line": 23,
+            "end_line": 23
+          },
+          "evidence": "VERIFIED",
+          "detail": "return '🧵';",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-6e61f6c522e16c45:n17",
+          "kind": "decision",
+          "label": "s.startsWith('google')",
+          "location": {
+            "path": "bytescape-frontend/src/utils/formatSource.ts",
+            "start_line": 24,
+            "end_line": 24
+          },
+          "evidence": "VERIFIED",
+          "detail": "s.startsWith('google')",
+          "metadata": {
+            "condition": "s.startsWith('google')",
+            "domain": "",
+            "values": [],
+            "subject": "s.startsWith('google')",
+            "operator": "",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "returns",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-6e61f6c522e16c45:n18",
+          "kind": "terminal",
+          "label": "Return '🔍'",
+          "location": {
+            "path": "bytescape-frontend/src/utils/formatSource.ts",
+            "start_line": 24,
+            "end_line": 24
+          },
+          "evidence": "VERIFIED",
+          "detail": "return '🔍';",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-6e61f6c522e16c45:n19",
+          "kind": "decision",
+          "label": "s.startsWith('rss')",
+          "location": {
+            "path": "bytescape-frontend/src/utils/formatSource.ts",
+            "start_line": 25,
+            "end_line": 25
+          },
+          "evidence": "VERIFIED",
+          "detail": "s.startsWith('rss')",
+          "metadata": {
+            "condition": "s.startsWith('rss')",
+            "domain": "",
+            "values": [],
+            "subject": "s.startsWith('rss')",
+            "operator": "",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "returns",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-6e61f6c522e16c45:n20",
+          "kind": "terminal",
+          "label": "Return '📰'",
+          "location": {
+            "path": "bytescape-frontend/src/utils/formatSource.ts",
+            "start_line": 25,
+            "end_line": 25
+          },
+          "evidence": "VERIFIED",
+          "detail": "return '📰';",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-6e61f6c522e16c45:n21",
+          "kind": "decision",
+          "label": "s === 'bytescape' || s === ''",
+          "location": {
+            "path": "bytescape-frontend/src/utils/formatSource.ts",
+            "start_line": 26,
+            "end_line": 26
+          },
+          "evidence": "VERIFIED",
+          "detail": "s === 'bytescape' || s === ''",
+          "metadata": {
+            "condition": "s === 'bytescape' || s === ''",
+            "domain": "",
+            "values": [
+              "bytescape"
+            ],
+            "subject": "s",
+            "operator": "==",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "returns",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-6e61f6c522e16c45:n22",
+          "kind": "terminal",
+          "label": "Return '🏠'",
+          "location": {
+            "path": "bytescape-frontend/src/utils/formatSource.ts",
+            "start_line": 26,
+            "end_line": 26
+          },
+          "evidence": "VERIFIED",
+          "detail": "return '🏠';",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-6e61f6c522e16c45:n23",
+          "kind": "terminal",
+          "label": "Return '📦'",
+          "location": {
+            "path": "bytescape-frontend/src/utils/formatSource.ts",
+            "start_line": 27,
+            "end_line": 27
+          },
+          "evidence": "VERIFIED",
+          "detail": "return '📦';",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-6e61f6c522e16c45:e1",
+          "source": "flow-6e61f6c522e16c45:n1",
+          "target": "flow-6e61f6c522e16c45:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6e61f6c522e16c45:e2",
+          "source": "flow-6e61f6c522e16c45:n2",
+          "target": "flow-6e61f6c522e16c45:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6e61f6c522e16c45:e3",
+          "source": "flow-6e61f6c522e16c45:n3",
+          "target": "flow-6e61f6c522e16c45:n4",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6e61f6c522e16c45:e4",
+          "source": "flow-6e61f6c522e16c45:n3",
+          "target": "flow-6e61f6c522e16c45:n5",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6e61f6c522e16c45:e5",
+          "source": "flow-6e61f6c522e16c45:n5",
+          "target": "flow-6e61f6c522e16c45:n6",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6e61f6c522e16c45:e6",
+          "source": "flow-6e61f6c522e16c45:n5",
+          "target": "flow-6e61f6c522e16c45:n7",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6e61f6c522e16c45:e7",
+          "source": "flow-6e61f6c522e16c45:n7",
+          "target": "flow-6e61f6c522e16c45:n8",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6e61f6c522e16c45:e8",
+          "source": "flow-6e61f6c522e16c45:n7",
+          "target": "flow-6e61f6c522e16c45:n9",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6e61f6c522e16c45:e9",
+          "source": "flow-6e61f6c522e16c45:n9",
+          "target": "flow-6e61f6c522e16c45:n10",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6e61f6c522e16c45:e10",
+          "source": "flow-6e61f6c522e16c45:n9",
+          "target": "flow-6e61f6c522e16c45:n11",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6e61f6c522e16c45:e11",
+          "source": "flow-6e61f6c522e16c45:n11",
+          "target": "flow-6e61f6c522e16c45:n12",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6e61f6c522e16c45:e12",
+          "source": "flow-6e61f6c522e16c45:n11",
+          "target": "flow-6e61f6c522e16c45:n13",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6e61f6c522e16c45:e13",
+          "source": "flow-6e61f6c522e16c45:n13",
+          "target": "flow-6e61f6c522e16c45:n14",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6e61f6c522e16c45:e14",
+          "source": "flow-6e61f6c522e16c45:n13",
+          "target": "flow-6e61f6c522e16c45:n15",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6e61f6c522e16c45:e15",
+          "source": "flow-6e61f6c522e16c45:n15",
+          "target": "flow-6e61f6c522e16c45:n16",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6e61f6c522e16c45:e16",
+          "source": "flow-6e61f6c522e16c45:n15",
+          "target": "flow-6e61f6c522e16c45:n17",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6e61f6c522e16c45:e17",
+          "source": "flow-6e61f6c522e16c45:n17",
+          "target": "flow-6e61f6c522e16c45:n18",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6e61f6c522e16c45:e18",
+          "source": "flow-6e61f6c522e16c45:n17",
+          "target": "flow-6e61f6c522e16c45:n19",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6e61f6c522e16c45:e19",
+          "source": "flow-6e61f6c522e16c45:n19",
+          "target": "flow-6e61f6c522e16c45:n20",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6e61f6c522e16c45:e20",
+          "source": "flow-6e61f6c522e16c45:n19",
+          "target": "flow-6e61f6c522e16c45:n21",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6e61f6c522e16c45:e21",
+          "source": "flow-6e61f6c522e16c45:n21",
+          "target": "flow-6e61f6c522e16c45:n22",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6e61f6c522e16c45:e22",
+          "source": "flow-6e61f6c522e16c45:n21",
+          "target": "flow-6e61f6c522e16c45:n23",
+          "label": "No",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": true,
+        "default_export": false,
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-ca707dbd04eb495d",
+      "name": "formatEngagementCount",
+      "symbol": "bytescape-frontend.src.utils.formatSource:formatEngagementCount",
+      "language": "typescript",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-frontend/src/utils/formatSource.ts",
+        "start_line": 30,
+        "end_line": 35
+      },
+      "nodes": [
+        {
+          "id": "flow-ca707dbd04eb495d:n1",
+          "kind": "entry",
+          "label": "formatEngagementCount",
+          "location": {
+            "path": "bytescape-frontend/src/utils/formatSource.ts",
+            "start_line": 30,
+            "end_line": 35
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-frontend.src.utils.formatSource:formatEngagementCount",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-ca707dbd04eb495d:n2",
+          "kind": "decision",
+          "label": "n == null",
+          "location": {
+            "path": "bytescape-frontend/src/utils/formatSource.ts",
+            "start_line": 31,
+            "end_line": 31
+          },
+          "evidence": "VERIFIED",
+          "detail": "n == null",
+          "metadata": {
+            "condition": "n == null",
+            "domain": "",
+            "values": [
+              "null"
+            ],
+            "subject": "n",
+            "operator": "==",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "returns",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-ca707dbd04eb495d:n3",
+          "kind": "terminal",
+          "label": "Return '0'",
+          "location": {
+            "path": "bytescape-frontend/src/utils/formatSource.ts",
+            "start_line": 31,
+            "end_line": 31
+          },
+          "evidence": "VERIFIED",
+          "detail": "return '0';",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-ca707dbd04eb495d:n4",
+          "kind": "decision",
+          "label": "n >= 1000000",
+          "location": {
+            "path": "bytescape-frontend/src/utils/formatSource.ts",
+            "start_line": 32,
+            "end_line": 32
+          },
+          "evidence": "VERIFIED",
+          "detail": "n >= 1000000",
+          "metadata": {
+            "condition": "n >= 1000000",
+            "domain": "",
+            "values": [],
+            "subject": "n >= 1000000",
+            "operator": "",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "returns",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-ca707dbd04eb495d:n5",
+          "kind": "call",
+          "label": "Call (n / 1000000).toFixed()",
+          "location": {
+            "path": "bytescape-frontend/src/utils/formatSource.ts",
+            "start_line": 32,
+            "end_line": 32
+          },
+          "evidence": "VERIFIED",
+          "detail": "return `${(n / 1000000).toFixed(1)}M`;",
+          "metadata": {
+            "calls": [
+              "(n / 1000000).toFixed"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.utils.formatSource:(n / 1000000).toFixed"
+            ]
+          }
+        },
+        {
+          "id": "flow-ca707dbd04eb495d:n6",
+          "kind": "terminal",
+          "label": "Return `${(n / 1000000).toFixed(1)}M`",
+          "location": {
+            "path": "bytescape-frontend/src/utils/formatSource.ts",
+            "start_line": 32,
+            "end_line": 32
+          },
+          "evidence": "VERIFIED",
+          "detail": "return `${(n / 1000000).toFixed(1)}M`;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-ca707dbd04eb495d:n7",
+          "kind": "decision",
+          "label": "n >= 1000",
+          "location": {
+            "path": "bytescape-frontend/src/utils/formatSource.ts",
+            "start_line": 33,
+            "end_line": 33
+          },
+          "evidence": "VERIFIED",
+          "detail": "n >= 1000",
+          "metadata": {
+            "condition": "n >= 1000",
+            "domain": "",
+            "values": [],
+            "subject": "n >= 1000",
+            "operator": "",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "returns",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-ca707dbd04eb495d:n8",
+          "kind": "call",
+          "label": "Call (n / 1000).toFixed()",
+          "location": {
+            "path": "bytescape-frontend/src/utils/formatSource.ts",
+            "start_line": 33,
+            "end_line": 33
+          },
+          "evidence": "VERIFIED",
+          "detail": "return `${(n / 1000).toFixed(1)}K`;",
+          "metadata": {
+            "calls": [
+              "(n / 1000).toFixed"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.utils.formatSource:(n / 1000).toFixed"
+            ]
+          }
+        },
+        {
+          "id": "flow-ca707dbd04eb495d:n9",
+          "kind": "terminal",
+          "label": "Return `${(n / 1000).toFixed(1)}K`",
+          "location": {
+            "path": "bytescape-frontend/src/utils/formatSource.ts",
+            "start_line": 33,
+            "end_line": 33
+          },
+          "evidence": "VERIFIED",
+          "detail": "return `${(n / 1000).toFixed(1)}K`;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-ca707dbd04eb495d:n10",
+          "kind": "call",
+          "label": "Call n.toString()",
+          "location": {
+            "path": "bytescape-frontend/src/utils/formatSource.ts",
+            "start_line": 34,
+            "end_line": 34
+          },
+          "evidence": "VERIFIED",
+          "detail": "return n.toString();",
+          "metadata": {
+            "calls": [
+              "n.toString"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.utils.formatSource:n.toString"
+            ]
+          }
+        },
+        {
+          "id": "flow-ca707dbd04eb495d:n11",
+          "kind": "terminal",
+          "label": "Return n.toString()",
+          "location": {
+            "path": "bytescape-frontend/src/utils/formatSource.ts",
+            "start_line": 34,
+            "end_line": 34
+          },
+          "evidence": "VERIFIED",
+          "detail": "return n.toString();",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-ca707dbd04eb495d:e1",
+          "source": "flow-ca707dbd04eb495d:n1",
+          "target": "flow-ca707dbd04eb495d:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ca707dbd04eb495d:e2",
+          "source": "flow-ca707dbd04eb495d:n2",
+          "target": "flow-ca707dbd04eb495d:n3",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ca707dbd04eb495d:e3",
+          "source": "flow-ca707dbd04eb495d:n2",
+          "target": "flow-ca707dbd04eb495d:n4",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ca707dbd04eb495d:e4",
+          "source": "flow-ca707dbd04eb495d:n4",
+          "target": "flow-ca707dbd04eb495d:n5",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ca707dbd04eb495d:e5",
+          "source": "flow-ca707dbd04eb495d:n5",
+          "target": "flow-ca707dbd04eb495d:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ca707dbd04eb495d:e6",
+          "source": "flow-ca707dbd04eb495d:n4",
+          "target": "flow-ca707dbd04eb495d:n7",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ca707dbd04eb495d:e7",
+          "source": "flow-ca707dbd04eb495d:n7",
+          "target": "flow-ca707dbd04eb495d:n8",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ca707dbd04eb495d:e8",
+          "source": "flow-ca707dbd04eb495d:n8",
+          "target": "flow-ca707dbd04eb495d:n9",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ca707dbd04eb495d:e9",
+          "source": "flow-ca707dbd04eb495d:n7",
+          "target": "flow-ca707dbd04eb495d:n10",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ca707dbd04eb495d:e10",
+          "source": "flow-ca707dbd04eb495d:n10",
+          "target": "flow-ca707dbd04eb495d:n11",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": true,
+        "default_export": false,
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-ecb069632c73424a",
+      "name": "formatSourceBadgeLabel",
+      "symbol": "bytescape-frontend.src.utils.formatSource:formatSourceBadgeLabel",
+      "language": "typescript",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-frontend/src/utils/formatSource.ts",
+        "start_line": 37,
+        "end_line": 39
+      },
+      "nodes": [
+        {
+          "id": "flow-ecb069632c73424a:n1",
+          "kind": "entry",
+          "label": "formatSourceBadgeLabel",
+          "location": {
+            "path": "bytescape-frontend/src/utils/formatSource.ts",
+            "start_line": 37,
+            "end_line": 39
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-frontend.src.utils.formatSource:formatSourceBadgeLabel",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-ecb069632c73424a:n2",
+          "kind": "call",
+          "label": "Call sourceEmoji()",
+          "location": {
+            "path": "bytescape-frontend/src/utils/formatSource.ts",
+            "start_line": 38,
+            "end_line": 38
+          },
+          "evidence": "VERIFIED",
+          "detail": "return `${sourceEmoji(source)} ${formatSource(source)}`;",
+          "metadata": {
+            "calls": [
+              "sourceEmoji",
+              "formatSource"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.utils.formatSource:sourceEmoji",
+              "bytescape-frontend.src.utils.formatSource:formatSource"
+            ]
+          }
+        },
+        {
+          "id": "flow-ecb069632c73424a:n3",
+          "kind": "terminal",
+          "label": "Return `${sourceEmoji(source)} ${formatSource(source)}`",
+          "location": {
+            "path": "bytescape-frontend/src/utils/formatSource.ts",
+            "start_line": 38,
+            "end_line": 38
+          },
+          "evidence": "VERIFIED",
+          "detail": "return `${sourceEmoji(source)} ${formatSource(source)}`;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-ecb069632c73424a:e1",
+          "source": "flow-ecb069632c73424a:n1",
+          "target": "flow-ecb069632c73424a:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ecb069632c73424a:e2",
+          "source": "flow-ecb069632c73424a:n2",
+          "target": "flow-ecb069632c73424a:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": true,
+        "default_export": false,
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-552b64b37ddd6895",
+      "name": "isImported",
+      "symbol": "bytescape-frontend.src.utils.formatSource:isImported",
+      "language": "typescript",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-frontend/src/utils/formatSource.ts",
+        "start_line": 41,
+        "end_line": 44
+      },
+      "nodes": [
+        {
+          "id": "flow-552b64b37ddd6895:n1",
+          "kind": "entry",
+          "label": "isImported",
+          "location": {
+            "path": "bytescape-frontend/src/utils/formatSource.ts",
+            "start_line": 41,
+            "end_line": 44
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-frontend.src.utils.formatSource:isImported",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-552b64b37ddd6895:n2",
+          "kind": "call",
+          "label": "Call source.toLowerCase()",
+          "location": {
+            "path": "bytescape-frontend/src/utils/formatSource.ts",
+            "start_line": 42,
+            "end_line": 42
+          },
+          "evidence": "VERIFIED",
+          "detail": "const s = source.toLowerCase();",
+          "metadata": {
+            "calls": [
+              "source.toLowerCase"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.utils.formatSource:source.toLowerCase"
+            ]
+          }
+        },
+        {
+          "id": "flow-552b64b37ddd6895:n3",
+          "kind": "call",
+          "label": "Call ['facebook', 'instagram', 'threads', 'google', 'fb', 'ig'].some()",
+          "location": {
+            "path": "bytescape-frontend/src/utils/formatSource.ts",
+            "start_line": 43,
+            "end_line": 43
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ['facebook', 'instagram', 'threads', 'google', 'fb', 'ig'].some(p => s.startsWith(p));",
+          "metadata": {
+            "calls": [
+              "['facebook', 'instagram', 'threads', 'google', 'fb', 'ig'].some"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.utils.formatSource:['facebook', 'instagram', 'threads', 'google', 'fb', 'ig'].some"
+            ]
+          }
+        },
+        {
+          "id": "flow-552b64b37ddd6895:n4",
+          "kind": "terminal",
+          "label": "Return ['facebook', 'instagram', 'threads', 'google', 'fb', 'ig'].some(p => s.startsWith(p))",
+          "location": {
+            "path": "bytescape-frontend/src/utils/formatSource.ts",
+            "start_line": 43,
+            "end_line": 43
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ['facebook', 'instagram', 'threads', 'google', 'fb', 'ig'].some(p => s.startsWith(p));",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-552b64b37ddd6895:e1",
+          "source": "flow-552b64b37ddd6895:n1",
+          "target": "flow-552b64b37ddd6895:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-552b64b37ddd6895:e2",
+          "source": "flow-552b64b37ddd6895:n2",
+          "target": "flow-552b64b37ddd6895:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-552b64b37ddd6895:e3",
+          "source": "flow-552b64b37ddd6895:n3",
+          "target": "flow-552b64b37ddd6895:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": true,
+        "default_export": false,
+        "test": false,
+        "performs_auth_check": false
+      }
+    }
+  ],
+  "enums": {},
+  "constants": {},
+  "dependencies": []
+}

@@ -1,0 +1,1206 @@
+{
+  "path": "bytescape-server/src/db/follows.rs",
+  "language": "rust",
+  "sha256": "d32f9b52231ea88ed3d973caa5871cdc44ff910bedb713a31088e6c40521251e",
+  "flows": [
+    {
+      "id": "flow-afd60163174b8a7b",
+      "name": "FollowRow.create",
+      "symbol": "bytescape-server.src.db:FollowRow.create",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/follows.rs",
+        "start_line": 21,
+        "end_line": 43
+      },
+      "nodes": [
+        {
+          "id": "flow-afd60163174b8a7b:n1",
+          "kind": "entry",
+          "label": "FollowRow.create",
+          "location": {
+            "path": "bytescape-server/src/db/follows.rs",
+            "start_line": 21,
+            "end_line": 43
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:FollowRow.create",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-afd60163174b8a7b:n2",
+          "kind": "call",
+          "label": "Call sqlx::query_as( r#\" INSERT INTO follows (follower_id, followed_actor, follow_type, label) VALUES ($1, $2, $3, $4)...",
+          "location": {
+            "path": "bytescape-server/src/db/follows.rs",
+            "start_line": 28,
+            "end_line": 42
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query_as( r#\" INSERT INTO follows (follower_id, followed_actor, follow_type, label) VALUES ($1, $2, $3, $4) ON CONFLICT (follower_id, followed_actor) DO UPDATE SET status = 'pending', follow_type = $3, label = $4 RETURNING * \"#, ) .bind(follower_id) .bind(followed_actor) .bind(follow_type) .bind(label) .fetch_one(pool) .await",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as( r#\" INSERT INTO follows (follower_id, followed_actor, follow_type, label) VALUES ($1, $2, $3, $4) ON CONFLICT (follower_id, followed_actor) DO UPDATE SET status = 'pending', follow_type = $3, label = $4 RETURNING * \"#, ) .bind(follower_id) .bind(followed_actor) .bind(follow_type) .bind(label) .fetch_one",
+              "sqlx::query_as( r#\" INSERT INTO follows (follower_id, followed_actor, follow_type, label) VALUES ($1, $2, $3, $4) ON CONFLICT (follower_id, followed_actor) DO UPDATE SET status = 'pending', follow_type = $3, label = $4 RETURNING * \"#, ) .bind(follower_id) .bind(followed_actor) .bind(follow_type) .bind",
+              "sqlx::query_as( r#\" INSERT INTO follows (follower_id, followed_actor, follow_type, label) VALUES ($1, $2, $3, $4) ON CONFLICT (follower_id, followed_actor) DO UPDATE SET status = 'pending', follow_type = $3, label = $4 RETURNING * \"#, ) .bind(follower_id) .bind(followed_actor) .bind",
+              "sqlx::query_as( r#\" INSERT INTO follows (follower_id, followed_actor, follow_type, label) VALUES ($1, $2, $3, $4) ON CONFLICT (follower_id, followed_actor) DO UPDATE SET status = 'pending', follow_type = $3, label = $4 RETURNING * \"#, ) .bind(follower_id) .bind",
+              "sqlx::query_as( r#\" INSERT INTO follows (follower_id, followed_actor, follow_type, label) VALUES ($1, $2, $3, $4) ON CONFLICT (follower_id, followed_actor) DO UPDATE SET status = 'pending', follow_type = $3, label = $4 RETURNING * \"#, ) .bind",
+              "sqlx::query_as"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query_as( r#\" INSERT INTO follows (follower_id, followed_actor, follow_type, label) VALUES ($1, $2, $3, $4) ON CONFLICT (follower_id, followed_actor) DO UPDATE SET status = 'pending', follow_type = $3, label = $4 RETURNING * \"#, ) .bind(follower_id) .bind(followed_actor) .bind(follow_type) .bind(label) .fetch_one",
+              "bytescape-server.src.db:sqlx::query_as( r#\" INSERT INTO follows (follower_id, followed_actor, follow_type, label) VALUES ($1, $2, $3, $4) ON CONFLICT (follower_id, followed_actor) DO UPDATE SET status = 'pending', follow_type = $3, label = $4 RETURNING * \"#, ) .bind(follower_id) .bind(followed_actor) .bind(follow_type) .bind",
+              "bytescape-server.src.db:sqlx::query_as( r#\" INSERT INTO follows (follower_id, followed_actor, follow_type, label) VALUES ($1, $2, $3, $4) ON CONFLICT (follower_id, followed_actor) DO UPDATE SET status = 'pending', follow_type = $3, label = $4 RETURNING * \"#, ) .bind(follower_id) .bind(followed_actor) .bind",
+              "bytescape-server.src.db:sqlx::query_as( r#\" INSERT INTO follows (follower_id, followed_actor, follow_type, label) VALUES ($1, $2, $3, $4) ON CONFLICT (follower_id, followed_actor) DO UPDATE SET status = 'pending', follow_type = $3, label = $4 RETURNING * \"#, ) .bind(follower_id) .bind",
+              "bytescape-server.src.db:sqlx::query_as( r#\" INSERT INTO follows (follower_id, followed_actor, follow_type, label) VALUES ($1, $2, $3, $4) ON CONFLICT (follower_id, followed_actor) DO UPDATE SET status = 'pending', follow_type = $3, label = $4 RETURNING * \"#, ) .bind",
+              "bytescape-server.src.db:sqlx::query_as"
+            ]
+          }
+        },
+        {
+          "id": "flow-afd60163174b8a7b:n3",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/follows.rs",
+            "start_line": 21,
+            "end_line": 43
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-afd60163174b8a7b:e1",
+          "source": "flow-afd60163174b8a7b:n1",
+          "target": "flow-afd60163174b8a7b:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-afd60163174b8a7b:e2",
+          "source": "flow-afd60163174b8a7b:n2",
+          "target": "flow-afd60163174b8a7b:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-144601d4c8179e6f",
+      "name": "FollowRow.set_accepted",
+      "symbol": "bytescape-server.src.db:FollowRow.set_accepted",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/follows.rs",
+        "start_line": 45,
+        "end_line": 52
+      },
+      "nodes": [
+        {
+          "id": "flow-144601d4c8179e6f:n1",
+          "kind": "entry",
+          "label": "FollowRow.set_accepted",
+          "location": {
+            "path": "bytescape-server/src/db/follows.rs",
+            "start_line": 45,
+            "end_line": 52
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:FollowRow.set_accepted",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-144601d4c8179e6f:n2",
+          "kind": "call",
+          "label": "Call sqlx::query(\"UPDATE follows SET status = 'accepted' WHERE follower_id = $1 AND followed_actor = $2\") .bind(followe...",
+          "location": {
+            "path": "bytescape-server/src/db/follows.rs",
+            "start_line": 46,
+            "end_line": 50
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query(\"UPDATE follows SET status = 'accepted' WHERE follower_id = $1 AND followed_actor = $2\") .bind(follower_id) .bind(followed_actor) .execute(pool) .await?",
+          "metadata": {
+            "calls": [
+              "sqlx::query(\"UPDATE follows SET status = 'accepted' WHERE follower_id = $1 AND followed_actor = $2\") .bind(follower_id) .bind(followed_actor) .execute",
+              "sqlx::query(\"UPDATE follows SET status = 'accepted' WHERE follower_id = $1 AND followed_actor = $2\") .bind(follower_id) .bind",
+              "sqlx::query(\"UPDATE follows SET status = 'accepted' WHERE follower_id = $1 AND followed_actor = $2\") .bind",
+              "sqlx::query"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query(\"UPDATE follows SET status = 'accepted' WHERE follower_id = $1 AND followed_actor = $2\") .bind(follower_id) .bind(followed_actor) .execute",
+              "bytescape-server.src.db:sqlx::query(\"UPDATE follows SET status = 'accepted' WHERE follower_id = $1 AND followed_actor = $2\") .bind(follower_id) .bind",
+              "bytescape-server.src.db:sqlx::query(\"UPDATE follows SET status = 'accepted' WHERE follower_id = $1 AND followed_actor = $2\") .bind",
+              "bytescape-server.src.db:sqlx::query"
+            ]
+          }
+        },
+        {
+          "id": "flow-144601d4c8179e6f:n3",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/db/follows.rs",
+            "start_line": 51,
+            "end_line": 51
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(())",
+          "metadata": {
+            "calls": [
+              "Ok"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:Ok"
+            ]
+          }
+        },
+        {
+          "id": "flow-144601d4c8179e6f:n4",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/follows.rs",
+            "start_line": 45,
+            "end_line": 52
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-144601d4c8179e6f:e1",
+          "source": "flow-144601d4c8179e6f:n1",
+          "target": "flow-144601d4c8179e6f:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-144601d4c8179e6f:e2",
+          "source": "flow-144601d4c8179e6f:n2",
+          "target": "flow-144601d4c8179e6f:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-144601d4c8179e6f:e3",
+          "source": "flow-144601d4c8179e6f:n3",
+          "target": "flow-144601d4c8179e6f:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-abc0c0c6b7189a90",
+      "name": "FollowRow.set_identity",
+      "symbol": "bytescape-server.src.db:FollowRow.set_identity",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/follows.rs",
+        "start_line": 58,
+        "end_line": 73
+      },
+      "nodes": [
+        {
+          "id": "flow-abc0c0c6b7189a90:n1",
+          "kind": "entry",
+          "label": "FollowRow.set_identity",
+          "location": {
+            "path": "bytescape-server/src/db/follows.rs",
+            "start_line": 58,
+            "end_line": 73
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:FollowRow.set_identity",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-abc0c0c6b7189a90:n2",
+          "kind": "call",
+          "label": "Call sqlx::query( \"UPDATE follows SET source_platform = $3 WHERE follower_id = $1 AND followed_actor = $2\", ) .bind(fol...",
+          "location": {
+            "path": "bytescape-server/src/db/follows.rs",
+            "start_line": 64,
+            "end_line": 71
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query( \"UPDATE follows SET source_platform = $3 WHERE follower_id = $1 AND followed_actor = $2\", ) .bind(follower_id) .bind(followed_actor) .bind(identity_used) .execute(pool) .await?",
+          "metadata": {
+            "calls": [
+              "sqlx::query( \"UPDATE follows SET source_platform = $3 WHERE follower_id = $1 AND followed_actor = $2\", ) .bind(follower_id) .bind(followed_actor) .bind(identity_used) .execute",
+              "sqlx::query( \"UPDATE follows SET source_platform = $3 WHERE follower_id = $1 AND followed_actor = $2\", ) .bind(follower_id) .bind(followed_actor) .bind",
+              "sqlx::query( \"UPDATE follows SET source_platform = $3 WHERE follower_id = $1 AND followed_actor = $2\", ) .bind(follower_id) .bind",
+              "sqlx::query( \"UPDATE follows SET source_platform = $3 WHERE follower_id = $1 AND followed_actor = $2\", ) .bind",
+              "sqlx::query"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query( \"UPDATE follows SET source_platform = $3 WHERE follower_id = $1 AND followed_actor = $2\", ) .bind(follower_id) .bind(followed_actor) .bind(identity_used) .execute",
+              "bytescape-server.src.db:sqlx::query( \"UPDATE follows SET source_platform = $3 WHERE follower_id = $1 AND followed_actor = $2\", ) .bind(follower_id) .bind(followed_actor) .bind",
+              "bytescape-server.src.db:sqlx::query( \"UPDATE follows SET source_platform = $3 WHERE follower_id = $1 AND followed_actor = $2\", ) .bind(follower_id) .bind",
+              "bytescape-server.src.db:sqlx::query( \"UPDATE follows SET source_platform = $3 WHERE follower_id = $1 AND followed_actor = $2\", ) .bind",
+              "bytescape-server.src.db:sqlx::query"
+            ]
+          }
+        },
+        {
+          "id": "flow-abc0c0c6b7189a90:n3",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/db/follows.rs",
+            "start_line": 72,
+            "end_line": 72
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(())",
+          "metadata": {
+            "calls": [
+              "Ok"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:Ok"
+            ]
+          }
+        },
+        {
+          "id": "flow-abc0c0c6b7189a90:n4",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/follows.rs",
+            "start_line": 58,
+            "end_line": 73
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-abc0c0c6b7189a90:e1",
+          "source": "flow-abc0c0c6b7189a90:n1",
+          "target": "flow-abc0c0c6b7189a90:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-abc0c0c6b7189a90:e2",
+          "source": "flow-abc0c0c6b7189a90:n2",
+          "target": "flow-abc0c0c6b7189a90:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-abc0c0c6b7189a90:e3",
+          "source": "flow-abc0c0c6b7189a90:n3",
+          "target": "flow-abc0c0c6b7189a90:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-f560264647f1096f",
+      "name": "FollowRow.list_by_user",
+      "symbol": "bytescape-server.src.db:FollowRow.list_by_user",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/follows.rs",
+        "start_line": 75,
+        "end_line": 80
+      },
+      "nodes": [
+        {
+          "id": "flow-f560264647f1096f:n1",
+          "kind": "entry",
+          "label": "FollowRow.list_by_user",
+          "location": {
+            "path": "bytescape-server/src/db/follows.rs",
+            "start_line": 75,
+            "end_line": 80
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:FollowRow.list_by_user",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-f560264647f1096f:n2",
+          "kind": "call",
+          "label": "Call sqlx::query_as(\"SELECT * FROM follows WHERE follower_id = $1 ORDER BY created_at DESC\") .bind(user_id) .fetch_all()",
+          "location": {
+            "path": "bytescape-server/src/db/follows.rs",
+            "start_line": 76,
+            "end_line": 79
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query_as(\"SELECT * FROM follows WHERE follower_id = $1 ORDER BY created_at DESC\") .bind(user_id) .fetch_all(pool) .await",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as(\"SELECT * FROM follows WHERE follower_id = $1 ORDER BY created_at DESC\") .bind(user_id) .fetch_all",
+              "sqlx::query_as(\"SELECT * FROM follows WHERE follower_id = $1 ORDER BY created_at DESC\") .bind",
+              "sqlx::query_as"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query_as(\"SELECT * FROM follows WHERE follower_id = $1 ORDER BY created_at DESC\") .bind(user_id) .fetch_all",
+              "bytescape-server.src.db:sqlx::query_as(\"SELECT * FROM follows WHERE follower_id = $1 ORDER BY created_at DESC\") .bind",
+              "bytescape-server.src.db:sqlx::query_as"
+            ]
+          }
+        },
+        {
+          "id": "flow-f560264647f1096f:n3",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/follows.rs",
+            "start_line": 75,
+            "end_line": 80
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-f560264647f1096f:e1",
+          "source": "flow-f560264647f1096f:n1",
+          "target": "flow-f560264647f1096f:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-f560264647f1096f:e2",
+          "source": "flow-f560264647f1096f:n2",
+          "target": "flow-f560264647f1096f:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-c186e1ee85a8e986",
+      "name": "FollowRow.delete",
+      "symbol": "bytescape-server.src.db:FollowRow.delete",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/follows.rs",
+        "start_line": 82,
+        "end_line": 93
+      },
+      "nodes": [
+        {
+          "id": "flow-c186e1ee85a8e986:n1",
+          "kind": "entry",
+          "label": "FollowRow.delete",
+          "location": {
+            "path": "bytescape-server/src/db/follows.rs",
+            "start_line": 82,
+            "end_line": 93
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:FollowRow.delete",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-c186e1ee85a8e986:n2",
+          "kind": "call",
+          "label": "Call sqlx::query(\"DELETE FROM follows WHERE id = $1 AND follower_id = $2\") .bind(id) .bind(follower_id) .execute()",
+          "location": {
+            "path": "bytescape-server/src/db/follows.rs",
+            "start_line": 87,
+            "end_line": 91
+          },
+          "evidence": "VERIFIED",
+          "detail": "let r = sqlx::query(\"DELETE FROM follows WHERE id = $1 AND follower_id = $2\") .bind(id) .bind(follower_id) .execute(pool) .await?;",
+          "metadata": {
+            "calls": [
+              "sqlx::query(\"DELETE FROM follows WHERE id = $1 AND follower_id = $2\") .bind(id) .bind(follower_id) .execute",
+              "sqlx::query(\"DELETE FROM follows WHERE id = $1 AND follower_id = $2\") .bind(id) .bind",
+              "sqlx::query(\"DELETE FROM follows WHERE id = $1 AND follower_id = $2\") .bind",
+              "sqlx::query"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query(\"DELETE FROM follows WHERE id = $1 AND follower_id = $2\") .bind(id) .bind(follower_id) .execute",
+              "bytescape-server.src.db:sqlx::query(\"DELETE FROM follows WHERE id = $1 AND follower_id = $2\") .bind(id) .bind",
+              "bytescape-server.src.db:sqlx::query(\"DELETE FROM follows WHERE id = $1 AND follower_id = $2\") .bind",
+              "bytescape-server.src.db:sqlx::query"
+            ]
+          }
+        },
+        {
+          "id": "flow-c186e1ee85a8e986:n3",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/db/follows.rs",
+            "start_line": 92,
+            "end_line": 92
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(r.rows_affected() > 0)",
+          "metadata": {
+            "calls": [
+              "Ok",
+              "r.rows_affected"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:Ok",
+              "bytescape-server.src.db:r.rows_affected"
+            ]
+          }
+        },
+        {
+          "id": "flow-c186e1ee85a8e986:n4",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/follows.rs",
+            "start_line": 82,
+            "end_line": 93
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-c186e1ee85a8e986:e1",
+          "source": "flow-c186e1ee85a8e986:n1",
+          "target": "flow-c186e1ee85a8e986:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-c186e1ee85a8e986:e2",
+          "source": "flow-c186e1ee85a8e986:n2",
+          "target": "flow-c186e1ee85a8e986:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-c186e1ee85a8e986:e3",
+          "source": "flow-c186e1ee85a8e986:n3",
+          "target": "flow-c186e1ee85a8e986:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-c054b326266a9f81",
+      "name": "FollowRow.set_status",
+      "symbol": "bytescape-server.src.db:FollowRow.set_status",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/follows.rs",
+        "start_line": 95,
+        "end_line": 106
+      },
+      "nodes": [
+        {
+          "id": "flow-c054b326266a9f81:n1",
+          "kind": "entry",
+          "label": "FollowRow.set_status",
+          "location": {
+            "path": "bytescape-server/src/db/follows.rs",
+            "start_line": 95,
+            "end_line": 106
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:FollowRow.set_status",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-c054b326266a9f81:n2",
+          "kind": "call",
+          "label": "Call sqlx::query(\"UPDATE follows SET status = $1 WHERE id = $2\") .bind(status) .bind(id) .execute()",
+          "location": {
+            "path": "bytescape-server/src/db/follows.rs",
+            "start_line": 100,
+            "end_line": 104
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query(\"UPDATE follows SET status = $1 WHERE id = $2\") .bind(status) .bind(id) .execute(pool) .await?",
+          "metadata": {
+            "calls": [
+              "sqlx::query(\"UPDATE follows SET status = $1 WHERE id = $2\") .bind(status) .bind(id) .execute",
+              "sqlx::query(\"UPDATE follows SET status = $1 WHERE id = $2\") .bind(status) .bind",
+              "sqlx::query(\"UPDATE follows SET status = $1 WHERE id = $2\") .bind",
+              "sqlx::query"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query(\"UPDATE follows SET status = $1 WHERE id = $2\") .bind(status) .bind(id) .execute",
+              "bytescape-server.src.db:sqlx::query(\"UPDATE follows SET status = $1 WHERE id = $2\") .bind(status) .bind",
+              "bytescape-server.src.db:sqlx::query(\"UPDATE follows SET status = $1 WHERE id = $2\") .bind",
+              "bytescape-server.src.db:sqlx::query"
+            ]
+          }
+        },
+        {
+          "id": "flow-c054b326266a9f81:n3",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/db/follows.rs",
+            "start_line": 105,
+            "end_line": 105
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(())",
+          "metadata": {
+            "calls": [
+              "Ok"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:Ok"
+            ]
+          }
+        },
+        {
+          "id": "flow-c054b326266a9f81:n4",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/follows.rs",
+            "start_line": 95,
+            "end_line": 106
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-c054b326266a9f81:e1",
+          "source": "flow-c054b326266a9f81:n1",
+          "target": "flow-c054b326266a9f81:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-c054b326266a9f81:e2",
+          "source": "flow-c054b326266a9f81:n2",
+          "target": "flow-c054b326266a9f81:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-c054b326266a9f81:e3",
+          "source": "flow-c054b326266a9f81:n3",
+          "target": "flow-c054b326266a9f81:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-4b95bf62094b3fe7",
+      "name": "FollowRow.find_by_follower_and_actor",
+      "symbol": "bytescape-server.src.db:FollowRow.find_by_follower_and_actor",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/follows.rs",
+        "start_line": 108,
+        "end_line": 120
+      },
+      "nodes": [
+        {
+          "id": "flow-4b95bf62094b3fe7:n1",
+          "kind": "entry",
+          "label": "FollowRow.find_by_follower_and_actor",
+          "location": {
+            "path": "bytescape-server/src/db/follows.rs",
+            "start_line": 108,
+            "end_line": 120
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:FollowRow.find_by_follower_and_actor",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-4b95bf62094b3fe7:n2",
+          "kind": "call",
+          "label": "Call sqlx::query_as( \"SELECT * FROM follows WHERE follower_id = $1 AND followed_actor = $2\", ) .bind(follower_id) .bind...",
+          "location": {
+            "path": "bytescape-server/src/db/follows.rs",
+            "start_line": 113,
+            "end_line": 119
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query_as( \"SELECT * FROM follows WHERE follower_id = $1 AND followed_actor = $2\", ) .bind(follower_id) .bind(followed_actor) .fetch_optional(pool) .await",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as( \"SELECT * FROM follows WHERE follower_id = $1 AND followed_actor = $2\", ) .bind(follower_id) .bind(followed_actor) .fetch_optional",
+              "sqlx::query_as( \"SELECT * FROM follows WHERE follower_id = $1 AND followed_actor = $2\", ) .bind(follower_id) .bind",
+              "sqlx::query_as( \"SELECT * FROM follows WHERE follower_id = $1 AND followed_actor = $2\", ) .bind",
+              "sqlx::query_as"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query_as( \"SELECT * FROM follows WHERE follower_id = $1 AND followed_actor = $2\", ) .bind(follower_id) .bind(followed_actor) .fetch_optional",
+              "bytescape-server.src.db:sqlx::query_as( \"SELECT * FROM follows WHERE follower_id = $1 AND followed_actor = $2\", ) .bind(follower_id) .bind",
+              "bytescape-server.src.db:sqlx::query_as( \"SELECT * FROM follows WHERE follower_id = $1 AND followed_actor = $2\", ) .bind",
+              "bytescape-server.src.db:sqlx::query_as"
+            ]
+          }
+        },
+        {
+          "id": "flow-4b95bf62094b3fe7:n3",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/follows.rs",
+            "start_line": 108,
+            "end_line": 120
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-4b95bf62094b3fe7:e1",
+          "source": "flow-4b95bf62094b3fe7:n1",
+          "target": "flow-4b95bf62094b3fe7:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4b95bf62094b3fe7:e2",
+          "source": "flow-4b95bf62094b3fe7:n2",
+          "target": "flow-4b95bf62094b3fe7:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-35e8de8d62f1c93b",
+      "name": "FollowRow.delete_by_actor",
+      "symbol": "bytescape-server.src.db:FollowRow.delete_by_actor",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/follows.rs",
+        "start_line": 122,
+        "end_line": 135
+      },
+      "nodes": [
+        {
+          "id": "flow-35e8de8d62f1c93b:n1",
+          "kind": "entry",
+          "label": "FollowRow.delete_by_actor",
+          "location": {
+            "path": "bytescape-server/src/db/follows.rs",
+            "start_line": 122,
+            "end_line": 135
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:FollowRow.delete_by_actor",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-35e8de8d62f1c93b:n2",
+          "kind": "call",
+          "label": "Call sqlx::query( \"DELETE FROM follows WHERE follower_id = $1 AND followed_actor = $2\", ) .bind(follower_id) .bind(foll...",
+          "location": {
+            "path": "bytescape-server/src/db/follows.rs",
+            "start_line": 127,
+            "end_line": 133
+          },
+          "evidence": "VERIFIED",
+          "detail": "let r = sqlx::query( \"DELETE FROM follows WHERE follower_id = $1 AND followed_actor = $2\", ) .bind(follower_id) .bind(followed_actor) .execute(pool) .await?;",
+          "metadata": {
+            "calls": [
+              "sqlx::query( \"DELETE FROM follows WHERE follower_id = $1 AND followed_actor = $2\", ) .bind(follower_id) .bind(followed_actor) .execute",
+              "sqlx::query( \"DELETE FROM follows WHERE follower_id = $1 AND followed_actor = $2\", ) .bind(follower_id) .bind",
+              "sqlx::query( \"DELETE FROM follows WHERE follower_id = $1 AND followed_actor = $2\", ) .bind",
+              "sqlx::query"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query( \"DELETE FROM follows WHERE follower_id = $1 AND followed_actor = $2\", ) .bind(follower_id) .bind(followed_actor) .execute",
+              "bytescape-server.src.db:sqlx::query( \"DELETE FROM follows WHERE follower_id = $1 AND followed_actor = $2\", ) .bind(follower_id) .bind",
+              "bytescape-server.src.db:sqlx::query( \"DELETE FROM follows WHERE follower_id = $1 AND followed_actor = $2\", ) .bind",
+              "bytescape-server.src.db:sqlx::query"
+            ]
+          }
+        },
+        {
+          "id": "flow-35e8de8d62f1c93b:n3",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/db/follows.rs",
+            "start_line": 134,
+            "end_line": 134
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(r.rows_affected() > 0)",
+          "metadata": {
+            "calls": [
+              "Ok",
+              "r.rows_affected"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:Ok",
+              "bytescape-server.src.db:r.rows_affected"
+            ]
+          }
+        },
+        {
+          "id": "flow-35e8de8d62f1c93b:n4",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/follows.rs",
+            "start_line": 122,
+            "end_line": 135
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-35e8de8d62f1c93b:e1",
+          "source": "flow-35e8de8d62f1c93b:n1",
+          "target": "flow-35e8de8d62f1c93b:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-35e8de8d62f1c93b:e2",
+          "source": "flow-35e8de8d62f1c93b:n2",
+          "target": "flow-35e8de8d62f1c93b:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-35e8de8d62f1c93b:e3",
+          "source": "flow-35e8de8d62f1c93b:n3",
+          "target": "flow-35e8de8d62f1c93b:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-0e3d128a1431eb22",
+      "name": "FollowRow.find_followed_actors",
+      "symbol": "bytescape-server.src.db:FollowRow.find_followed_actors",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/follows.rs",
+        "start_line": 137,
+        "end_line": 153
+      },
+      "nodes": [
+        {
+          "id": "flow-0e3d128a1431eb22:n1",
+          "kind": "entry",
+          "label": "FollowRow.find_followed_actors",
+          "location": {
+            "path": "bytescape-server/src/db/follows.rs",
+            "start_line": 137,
+            "end_line": 153
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:FollowRow.find_followed_actors",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-0e3d128a1431eb22:n2",
+          "kind": "decision",
+          "label": "actor_urls.is_empty()",
+          "location": {
+            "path": "bytescape-server/src/db/follows.rs",
+            "start_line": 142,
+            "end_line": 142
+          },
+          "evidence": "VERIFIED",
+          "detail": "actor_urls.is_empty()",
+          "metadata": {
+            "condition": "actor_urls.is_empty()",
+            "domain": "",
+            "values": [],
+            "subject": "actor_urls.is_empty()",
+            "operator": "",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "falls_through",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-0e3d128a1431eb22:n3",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/db/follows.rs",
+            "start_line": 143,
+            "end_line": 143
+          },
+          "evidence": "VERIFIED",
+          "detail": "return Ok(Vec::new())",
+          "metadata": {
+            "calls": [
+              "Ok",
+              "Vec::new"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:Ok",
+              "bytescape-server.src.db:Vec::new"
+            ]
+          }
+        },
+        {
+          "id": "flow-0e3d128a1431eb22:n4",
+          "kind": "terminal",
+          "label": "Return Ok(Vec::new())",
+          "location": {
+            "path": "bytescape-server/src/db/follows.rs",
+            "start_line": 143,
+            "end_line": 143
+          },
+          "evidence": "VERIFIED",
+          "detail": "return Ok(Vec::new())",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-0e3d128a1431eb22:n5",
+          "kind": "call",
+          "label": "Call sqlx::query_as( \"SELECT followed_actor FROM follows WHERE follower_id = $1 AND followed_actor = ANY($2)\", ) .bind(...",
+          "location": {
+            "path": "bytescape-server/src/db/follows.rs",
+            "start_line": 145,
+            "end_line": 151
+          },
+          "evidence": "VERIFIED",
+          "detail": "let rows: Vec<(String,)> = sqlx::query_as( \"SELECT followed_actor FROM follows WHERE follower_id = $1 AND followed_actor = ANY($2)\", ) .bind(follower_id) .bind(actor_urls) .fetch_all(pool) .await?;",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as( \"SELECT followed_actor FROM follows WHERE follower_id = $1 AND followed_actor = ANY($2)\", ) .bind(follower_id) .bind(actor_urls) .fetch_all",
+              "sqlx::query_as( \"SELECT followed_actor FROM follows WHERE follower_id = $1 AND followed_actor = ANY($2)\", ) .bind(follower_id) .bind",
+              "sqlx::query_as( \"SELECT followed_actor FROM follows WHERE follower_id = $1 AND followed_actor = ANY($2)\", ) .bind",
+              "sqlx::query_as"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query_as( \"SELECT followed_actor FROM follows WHERE follower_id = $1 AND followed_actor = ANY($2)\", ) .bind(follower_id) .bind(actor_urls) .fetch_all",
+              "bytescape-server.src.db:sqlx::query_as( \"SELECT followed_actor FROM follows WHERE follower_id = $1 AND followed_actor = ANY($2)\", ) .bind(follower_id) .bind",
+              "bytescape-server.src.db:sqlx::query_as( \"SELECT followed_actor FROM follows WHERE follower_id = $1 AND followed_actor = ANY($2)\", ) .bind",
+              "bytescape-server.src.db:sqlx::query_as"
+            ]
+          }
+        },
+        {
+          "id": "flow-0e3d128a1431eb22:n6",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/db/follows.rs",
+            "start_line": 152,
+            "end_line": 152
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(rows.into_iter().map(|r| r.0).collect())",
+          "metadata": {
+            "calls": [
+              "Ok",
+              "rows.into_iter().map(|r| r.0).collect",
+              "rows.into_iter().map",
+              "rows.into_iter"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:Ok",
+              "bytescape-server.src.db:rows.into_iter().map(|r| r.0).collect",
+              "bytescape-server.src.db:rows.into_iter().map",
+              "bytescape-server.src.db:rows.into_iter"
+            ]
+          }
+        },
+        {
+          "id": "flow-0e3d128a1431eb22:n7",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/follows.rs",
+            "start_line": 137,
+            "end_line": 153
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-0e3d128a1431eb22:e1",
+          "source": "flow-0e3d128a1431eb22:n1",
+          "target": "flow-0e3d128a1431eb22:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-0e3d128a1431eb22:e2",
+          "source": "flow-0e3d128a1431eb22:n2",
+          "target": "flow-0e3d128a1431eb22:n3",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-0e3d128a1431eb22:e3",
+          "source": "flow-0e3d128a1431eb22:n3",
+          "target": "flow-0e3d128a1431eb22:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-0e3d128a1431eb22:e4",
+          "source": "flow-0e3d128a1431eb22:n2",
+          "target": "flow-0e3d128a1431eb22:n5",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-0e3d128a1431eb22:e5",
+          "source": "flow-0e3d128a1431eb22:n5",
+          "target": "flow-0e3d128a1431eb22:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-0e3d128a1431eb22:e6",
+          "source": "flow-0e3d128a1431eb22:n6",
+          "target": "flow-0e3d128a1431eb22:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    }
+  ],
+  "enums": {},
+  "constants": {},
+  "dependencies": []
+}

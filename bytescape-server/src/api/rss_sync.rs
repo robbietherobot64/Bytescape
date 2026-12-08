@@ -6,12 +6,15 @@ use uuid::Uuid;
 use crate::AppState;
 
 pub fn start_rss_sync(state: AppState) {
-    tokio::spawn(async move {
-        let mut interval = tokio::time::interval(Duration::from_secs(300));
-        loop {
-            interval.tick().await;
-            if let Err(e) = poll_all_rss_feeds(&state.db).await {
-                tracing::warn!("RSS sync error: {}", e);
+    crate::worker::spawn_supervised("rss-sync", move || {
+        let state = state.clone();
+        async move {
+            let mut interval = tokio::time::interval(Duration::from_secs(300));
+            loop {
+                interval.tick().await;
+                if let Err(e) = poll_all_rss_feeds(&state.db).await {
+                    tracing::warn!("RSS sync error: {}", e);
+                }
             }
         }
     });
@@ -50,14 +53,32 @@ async fn poll_all_rss_feeds(pool: &PgPool) -> Result<(), String> {
     Ok(())
 }
 
+const MAX_FEED_BYTES: usize = 2 * 1024 * 1024;
+
 async fn sync_one_feed(pool: &PgPool, subscription_id: Uuid, user_id: Uuid, url: &str) -> Result<(), String> {
-    let resp = reqwest::get(url)
+    // Subscription URLs are user-supplied: same SSRF policy and redirect
+    // re-checks as the ActivityPub fetchers, plus a bounded body.
+    crate::ap::remote::guard_url(url)?;
+    let client = crate::ap::remote::guarded_client()?;
+    let resp = client
+        .get(url)
+        .send()
         .await
         .map_err(|e| format!("HTTP error: {}", e))?;
-
-    let body = resp.bytes()
-        .await
-        .map_err(|e| format!("Read error: {}", e))?;
+    if !resp.status().is_success() {
+        return Err(format!("HTTP {}", resp.status()));
+    }
+    if resp.content_length().map(|n| n as usize > MAX_FEED_BYTES).unwrap_or(false) {
+        return Err("feed exceeds 2 MB".into());
+    }
+    let mut body = Vec::new();
+    let mut resp = resp;
+    while let Some(chunk) = resp.chunk().await.map_err(|e| format!("Read error: {}", e))? {
+        if body.len() + chunk.len() > MAX_FEED_BYTES {
+            return Err("feed exceeds 2 MB".into());
+        }
+        body.extend_from_slice(&chunk);
+    }
 
     // Try RSS first
     if let Ok(channel) = rss::Channel::read_from(body.as_ref()) {

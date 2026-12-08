@@ -1,0 +1,14 @@
+{
+  "version": 2,
+  "plugins": {
+    "compound-engineering@compound-engineering-plugin": [
+      {
+        "scope": "project",
+        "installPath": "/home/korendian/.omp/plugins/cache/plugins/compound-engineering-plugin___compound-engineering___3.30.5",
+        "version": "3.30.5",
+        "installedAt": "2026-10-15T22:43:35.137Z",
+        "lastUpdated": "2026-10-15T22:43:35.137Z"
+      }
+    ]
+  }
+}

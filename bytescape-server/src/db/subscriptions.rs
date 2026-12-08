@@ -11,6 +11,7 @@ pub struct SubscriptionRow {
     pub icon: String,
     pub category: String,
     pub enabled: bool,
+    pub pinned: bool,
     #[allow(dead_code)]
     pub created_at: chrono::DateTime<chrono::Utc>,
 }
@@ -103,6 +104,34 @@ impl SubscriptionRow {
         .await
     }
 
+    pub async fn find_by_id(
+        pool: &PgPool,
+        id: Uuid,
+        user_id: Uuid,
+    ) -> Result<Option<Self>, sqlx::Error> {
+        sqlx::query_as("SELECT * FROM subscriptions WHERE id = $1 AND user_id = $2")
+            .bind(id)
+            .bind(user_id)
+            .fetch_optional(pool)
+            .await
+    }
+
+    pub async fn set_pinned(
+        pool: &PgPool,
+        id: Uuid,
+        user_id: Uuid,
+        pinned: bool,
+    ) -> Result<Option<Self>, sqlx::Error> {
+        sqlx::query_as(
+            "UPDATE subscriptions SET pinned = $1 WHERE id = $2 AND user_id = $3 RETURNING *",
+        )
+        .bind(pinned)
+        .bind(id)
+        .bind(user_id)
+        .fetch_optional(pool)
+        .await
+    }
+
     pub async fn toggle(
         pool: &PgPool,
         id: Uuid,
@@ -150,21 +179,11 @@ impl SubscriptionRow {
         Ok(result.rows_affected())
     }
 
-    pub async fn delete_mastodon_hashtags(pool: &PgPool, user_id: Uuid) -> Result<u64, sqlx::Error> {
-        let result = sqlx::query(
-            "DELETE FROM subscriptions WHERE user_id = $1 AND source = 'hashtag' AND source_id LIKE 'mastodon:%'"
-        )
-        .bind(user_id)
-        .execute(pool)
-        .await?;
-        Ok(result.rows_affected())
-    }
-
     pub async fn delete_bootstrap_subscriptions(pool: &PgPool, user_id: Uuid) -> Result<u64, sqlx::Error> {
         let result = sqlx::query(
             r#"DELETE FROM subscriptions
                WHERE user_id = $1
-                 AND source IN ('bootstrap_hashtag', 'bluesky_search', 'bluesky_feed')"#
+                 AND source IN ('bootstrap_hashtag', 'bluesky_search', 'bootstrap_feed')"#
         )
         .bind(user_id)
         .execute(pool)

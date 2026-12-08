@@ -1,0 +1,2435 @@
+{
+  "path": "apps/web/src/components/FeedColumn.tsx",
+  "language": "typescript",
+  "sha256": "fa5d52829d3ea3b3f512b93244efe3195cfbc063c77bb3f1424f7ba6b4477688",
+  "flows": [
+    {
+      "id": "flow-73c44d9fe0c7b59a",
+      "name": "loadCachedInterests",
+      "symbol": "apps.web.src.components.FeedColumn:loadCachedInterests",
+      "language": "typescript",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": true,
+      "location": {
+        "path": "apps/web/src/components/FeedColumn.tsx",
+        "start_line": 39,
+        "end_line": 44
+      },
+      "nodes": [
+        {
+          "id": "flow-73c44d9fe0c7b59a:n1",
+          "kind": "entry",
+          "label": "loadCachedInterests",
+          "location": {
+            "path": "apps/web/src/components/FeedColumn.tsx",
+            "start_line": 39,
+            "end_line": 44
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "apps.web.src.components.FeedColumn:loadCachedInterests",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-73c44d9fe0c7b59a:n2",
+          "kind": "decision",
+          "label": "Operation succeeds?",
+          "location": {
+            "path": "apps/web/src/components/FeedColumn.tsx",
+            "start_line": 40,
+            "end_line": 43
+          },
+          "evidence": "INFERRED",
+          "detail": "try { const raw = localStorage.getItem('bytescape_interests'); return raw ? JSON.parse(raw) : []; } catch { return []; }",
+          "metadata": {
+            "condition": "exception boundary",
+            "domain": "error",
+            "values": [],
+            "subject": "exception",
+            "operator": "",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Success",
+                "outcome": "returns",
+                "implicit": false
+              },
+              {
+                "label": "Error",
+                "outcome": "returns",
+                "implicit": false
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-73c44d9fe0c7b59a:n3",
+          "kind": "call",
+          "label": "Call localStorage.getItem()",
+          "location": {
+            "path": "apps/web/src/components/FeedColumn.tsx",
+            "start_line": 41,
+            "end_line": 41
+          },
+          "evidence": "VERIFIED",
+          "detail": "const raw = localStorage.getItem('bytescape_interests');",
+          "metadata": {
+            "calls": [
+              "localStorage.getItem"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.FeedColumn:localStorage.getItem"
+            ]
+          }
+        },
+        {
+          "id": "flow-73c44d9fe0c7b59a:n4",
+          "kind": "call",
+          "label": "Call JSON.parse()",
+          "location": {
+            "path": "apps/web/src/components/FeedColumn.tsx",
+            "start_line": 42,
+            "end_line": 42
+          },
+          "evidence": "VERIFIED",
+          "detail": "return raw ? JSON.parse(raw) : [];",
+          "metadata": {
+            "calls": [
+              "JSON.parse"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.FeedColumn:JSON.parse"
+            ]
+          }
+        },
+        {
+          "id": "flow-73c44d9fe0c7b59a:n5",
+          "kind": "terminal",
+          "label": "Return raw ? JSON.parse(raw) : []",
+          "location": {
+            "path": "apps/web/src/components/FeedColumn.tsx",
+            "start_line": 42,
+            "end_line": 42
+          },
+          "evidence": "VERIFIED",
+          "detail": "return raw ? JSON.parse(raw) : [];",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-73c44d9fe0c7b59a:n6",
+          "kind": "terminal",
+          "label": "Return []",
+          "location": {
+            "path": "apps/web/src/components/FeedColumn.tsx",
+            "start_line": 43,
+            "end_line": 43
+          },
+          "evidence": "VERIFIED",
+          "detail": "return [];",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-73c44d9fe0c7b59a:e1",
+          "source": "flow-73c44d9fe0c7b59a:n1",
+          "target": "flow-73c44d9fe0c7b59a:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-73c44d9fe0c7b59a:e2",
+          "source": "flow-73c44d9fe0c7b59a:n2",
+          "target": "flow-73c44d9fe0c7b59a:n3",
+          "label": "Success",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-73c44d9fe0c7b59a:e3",
+          "source": "flow-73c44d9fe0c7b59a:n3",
+          "target": "flow-73c44d9fe0c7b59a:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-73c44d9fe0c7b59a:e4",
+          "source": "flow-73c44d9fe0c7b59a:n4",
+          "target": "flow-73c44d9fe0c7b59a:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-73c44d9fe0c7b59a:e5",
+          "source": "flow-73c44d9fe0c7b59a:n2",
+          "target": "flow-73c44d9fe0c7b59a:n6",
+          "label": "Error",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": true,
+        "default_export": false,
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-b254e6701ec04d17",
+      "name": "fetchProfileMe",
+      "symbol": "apps.web.src.components.FeedColumn:fetchProfileMe",
+      "language": "typescript",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": false,
+      "location": {
+        "path": "apps/web/src/components/FeedColumn.tsx",
+        "start_line": 59,
+        "end_line": 87
+      },
+      "nodes": [
+        {
+          "id": "flow-b254e6701ec04d17:n1",
+          "kind": "entry",
+          "label": "fetchProfileMe",
+          "location": {
+            "path": "apps/web/src/components/FeedColumn.tsx",
+            "start_line": 59,
+            "end_line": 87
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "apps.web.src.components.FeedColumn:fetchProfileMe",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b254e6701ec04d17:n2",
+          "kind": "decision",
+          "label": "profileMeCache && Date.now() - profileMeCachedAt < PROFILE_ME_TTL_MS",
+          "location": {
+            "path": "apps/web/src/components/FeedColumn.tsx",
+            "start_line": 60,
+            "end_line": 60
+          },
+          "evidence": "VERIFIED",
+          "detail": "profileMeCache && Date.now() - profileMeCachedAt < PROFILE_ME_TTL_MS",
+          "metadata": {
+            "condition": "profileMeCache && Date.now() - profileMeCachedAt < PROFILE_ME_TTL_MS",
+            "domain": "",
+            "values": [],
+            "subject": "profileMeCache && Date.now() - profileMeCachedAt < PROFILE_ME_TTL_MS",
+            "operator": "",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "returns",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b254e6701ec04d17:n3",
+          "kind": "call",
+          "label": "Call Promise.resolve()",
+          "location": {
+            "path": "apps/web/src/components/FeedColumn.tsx",
+            "start_line": 61,
+            "end_line": 61
+          },
+          "evidence": "VERIFIED",
+          "detail": "return Promise.resolve(profileMeCache);",
+          "metadata": {
+            "calls": [
+              "Promise.resolve"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.FeedColumn:Promise.resolve"
+            ]
+          }
+        },
+        {
+          "id": "flow-b254e6701ec04d17:n4",
+          "kind": "terminal",
+          "label": "Return Promise.resolve(profileMeCache)",
+          "location": {
+            "path": "apps/web/src/components/FeedColumn.tsx",
+            "start_line": 61,
+            "end_line": 61
+          },
+          "evidence": "VERIFIED",
+          "detail": "return Promise.resolve(profileMeCache);",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b254e6701ec04d17:n5",
+          "kind": "decision",
+          "label": "profileMeInflight",
+          "location": {
+            "path": "apps/web/src/components/FeedColumn.tsx",
+            "start_line": 63,
+            "end_line": 63
+          },
+          "evidence": "VERIFIED",
+          "detail": "profileMeInflight",
+          "metadata": {
+            "condition": "profileMeInflight",
+            "domain": "",
+            "values": [],
+            "subject": "profileMeInflight",
+            "operator": "",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "returns",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b254e6701ec04d17:n6",
+          "kind": "terminal",
+          "label": "Return profileMeInflight",
+          "location": {
+            "path": "apps/web/src/components/FeedColumn.tsx",
+            "start_line": 63,
+            "end_line": 63
+          },
+          "evidence": "VERIFIED",
+          "detail": "return profileMeInflight;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b254e6701ec04d17:n7",
+          "kind": "call",
+          "label": "Call (async (): Promise<ProfileMe | null> => { try { const token = localStorage.getItem('bytescape_token') || ''; const...",
+          "location": {
+            "path": "apps/web/src/components/FeedColumn.tsx",
+            "start_line": 64,
+            "end_line": 84
+          },
+          "evidence": "VERIFIED",
+          "detail": "const p = (async (): Promise<ProfileMe | null> => { try { const token = localStorage.getItem('bytescape_token') || ''; const res = await fetch('/api/profile/me', { headers: token ? { 'Authorization': `Bearer ${token}` } : {}, }); if (!res.ok) throw new Error(`HTTP ${res.status}`); const profile = await res.json(); const me: ProfileMe = { interests: profile.interests || [], onboarded: profile.onboarded === true, }; profileMeCache = me; profileMeCachedAt = Date.now(); return me; } catch { return....",
+          "metadata": {
+            "calls": [
+              "(async (): Promise<ProfileMe | null> => { try { const token = localStorage.getItem('bytescape_token') || ''; const res = await fetch('/api/profile/me', { headers: token ? { 'Authorization': `Bearer ${token}` } : {}, }); if (!res.ok) throw new Error(`HTTP ${res.status}`); const profile = await res.json(); const me: ProfileMe = { interests: profile.interests || [], onboarded: profile.onboarded === true, }; profileMeCache = me; profileMeCachedAt = Date.now(); return me; } catch { return null; } fi..."
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.FeedColumn:(async (): Promise<ProfileMe | null> => { try { const token = localStorage.getItem('bytescape_token') || ''; const res = await fetch('/api/profile/me', { headers: token ? { 'Authorization': `Bearer ${token}` } : {}, }); if (!res.ok) throw new Error(`HTTP ${res.status}`); const profile = await res.json(); const me: ProfileMe = { interests: profile.interests || [], onboarded: profile.onboarded === true, }; profileMeCache = me; profileMeCachedAt = Date.now(); return me; } catch { return null; } fi..."
+            ]
+          }
+        },
+        {
+          "id": "flow-b254e6701ec04d17:n8",
+          "kind": "action",
+          "label": "profileMeInflight = p",
+          "location": {
+            "path": "apps/web/src/components/FeedColumn.tsx",
+            "start_line": 85,
+            "end_line": 85
+          },
+          "evidence": "VERIFIED",
+          "detail": "profileMeInflight = p;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b254e6701ec04d17:n9",
+          "kind": "terminal",
+          "label": "Return p",
+          "location": {
+            "path": "apps/web/src/components/FeedColumn.tsx",
+            "start_line": 86,
+            "end_line": 86
+          },
+          "evidence": "VERIFIED",
+          "detail": "return p;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-b254e6701ec04d17:e1",
+          "source": "flow-b254e6701ec04d17:n1",
+          "target": "flow-b254e6701ec04d17:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b254e6701ec04d17:e2",
+          "source": "flow-b254e6701ec04d17:n2",
+          "target": "flow-b254e6701ec04d17:n3",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b254e6701ec04d17:e3",
+          "source": "flow-b254e6701ec04d17:n3",
+          "target": "flow-b254e6701ec04d17:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b254e6701ec04d17:e4",
+          "source": "flow-b254e6701ec04d17:n2",
+          "target": "flow-b254e6701ec04d17:n5",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b254e6701ec04d17:e5",
+          "source": "flow-b254e6701ec04d17:n5",
+          "target": "flow-b254e6701ec04d17:n6",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b254e6701ec04d17:e6",
+          "source": "flow-b254e6701ec04d17:n5",
+          "target": "flow-b254e6701ec04d17:n7",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b254e6701ec04d17:e7",
+          "source": "flow-b254e6701ec04d17:n7",
+          "target": "flow-b254e6701ec04d17:n8",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b254e6701ec04d17:e8",
+          "source": "flow-b254e6701ec04d17:n8",
+          "target": "flow-b254e6701ec04d17:n9",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": false,
+        "default_export": false,
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-30ac2d1abfdd1fd5",
+      "name": "cacheInterests",
+      "symbol": "apps.web.src.components.FeedColumn:cacheInterests",
+      "language": "typescript",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": true,
+      "location": {
+        "path": "apps/web/src/components/FeedColumn.tsx",
+        "start_line": 90,
+        "end_line": 97
+      },
+      "nodes": [
+        {
+          "id": "flow-30ac2d1abfdd1fd5:n1",
+          "kind": "entry",
+          "label": "cacheInterests",
+          "location": {
+            "path": "apps/web/src/components/FeedColumn.tsx",
+            "start_line": 90,
+            "end_line": 97
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "apps.web.src.components.FeedColumn:cacheInterests",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-30ac2d1abfdd1fd5:n2",
+          "kind": "call",
+          "label": "Call localStorage.setItem()",
+          "location": {
+            "path": "apps/web/src/components/FeedColumn.tsx",
+            "start_line": 91,
+            "end_line": 91
+          },
+          "evidence": "VERIFIED",
+          "detail": "localStorage.setItem('bytescape_interests', JSON.stringify(ids));",
+          "metadata": {
+            "calls": [
+              "localStorage.setItem",
+              "JSON.stringify"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.FeedColumn:localStorage.setItem",
+              "apps.web.src.components.FeedColumn:JSON.stringify"
+            ]
+          }
+        },
+        {
+          "id": "flow-30ac2d1abfdd1fd5:n3",
+          "kind": "call",
+          "label": "Call localStorage.setItem()",
+          "location": {
+            "path": "apps/web/src/components/FeedColumn.tsx",
+            "start_line": 92,
+            "end_line": 92
+          },
+          "evidence": "VERIFIED",
+          "detail": "localStorage.setItem('bytescape_interests_configured', 'true');",
+          "metadata": {
+            "calls": [
+              "localStorage.setItem"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.FeedColumn:localStorage.setItem"
+            ]
+          }
+        },
+        {
+          "id": "flow-30ac2d1abfdd1fd5:n4",
+          "kind": "action",
+          "label": "Handle internal condition: profileMeCache",
+          "location": {
+            "path": "apps/web/src/components/FeedColumn.tsx",
+            "start_line": 93,
+            "end_line": 96
+          },
+          "evidence": "INFERRED",
+          "detail": "if (profileMeCache) { profileMeCache = { ...profileMeCache, interests: ids }; profileMeCachedAt = Date.now(); }",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-30ac2d1abfdd1fd5:n5",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "apps/web/src/components/FeedColumn.tsx",
+            "start_line": 90,
+            "end_line": 97
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-30ac2d1abfdd1fd5:e1",
+          "source": "flow-30ac2d1abfdd1fd5:n1",
+          "target": "flow-30ac2d1abfdd1fd5:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-30ac2d1abfdd1fd5:e2",
+          "source": "flow-30ac2d1abfdd1fd5:n2",
+          "target": "flow-30ac2d1abfdd1fd5:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-30ac2d1abfdd1fd5:e3",
+          "source": "flow-30ac2d1abfdd1fd5:n3",
+          "target": "flow-30ac2d1abfdd1fd5:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-30ac2d1abfdd1fd5:e4",
+          "source": "flow-30ac2d1abfdd1fd5:n4",
+          "target": "flow-30ac2d1abfdd1fd5:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": true,
+        "default_export": false,
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-3d598836cd987a69",
+      "name": "loadSavedInterests",
+      "symbol": "apps.web.src.components.FeedColumn:loadSavedInterests",
+      "language": "typescript",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": true,
+      "location": {
+        "path": "apps/web/src/components/FeedColumn.tsx",
+        "start_line": 100,
+        "end_line": 105
+      },
+      "nodes": [
+        {
+          "id": "flow-3d598836cd987a69:n1",
+          "kind": "entry",
+          "label": "loadSavedInterests",
+          "location": {
+            "path": "apps/web/src/components/FeedColumn.tsx",
+            "start_line": 100,
+            "end_line": 105
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "apps.web.src.components.FeedColumn:loadSavedInterests",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-3d598836cd987a69:n2",
+          "kind": "call",
+          "label": "Call fetchProfileMe()",
+          "location": {
+            "path": "apps/web/src/components/FeedColumn.tsx",
+            "start_line": 101,
+            "end_line": 101
+          },
+          "evidence": "VERIFIED",
+          "detail": "const me = await fetchProfileMe();",
+          "metadata": {
+            "calls": [
+              "fetchProfileMe"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "apps.web.src.components.FeedColumn:fetchProfileMe"
+            ]
+          }
+        },
+        {
+          "id": "flow-3d598836cd987a69:n3",
+          "kind": "decision",
+          "label": "!me",
+          "location": {
+            "path": "apps/web/src/components/FeedColumn.tsx",
+            "start_line": 102,
+            "end_line": 102
+          },
+          "evidence": "VERIFIED",
+          "detail": "!me",
+          "metadata": {
+            "condition": "!me",
+            "domain": "",
+            "values": [],
+            "subject": "me",
+            "operator": "",
+            "negation": true,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "returns",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-3d598836cd987a69:n4",
+          "kind": "call",
+          "label": "Call loadCachedInterests()",
+          "location": {
+            "path": "apps/web/src/components/FeedColumn.tsx",
+            "start_line": 102,
+            "end_line": 102
+          },
+          "evidence": "VERIFIED",
+          "detail": "return loadCachedInterests();",
+          "metadata": {
+            "calls": [
+              "loadCachedInterests"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "apps.web.src.components.FeedColumn:loadCachedInterests"
+            ]
+          }
+        },
+        {
+          "id": "flow-3d598836cd987a69:n5",
+          "kind": "terminal",
+          "label": "Return loadCachedInterests()",
+          "location": {
+            "path": "apps/web/src/components/FeedColumn.tsx",
+            "start_line": 102,
+            "end_line": 102
+          },
+          "evidence": "VERIFIED",
+          "detail": "return loadCachedInterests();",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-3d598836cd987a69:n6",
+          "kind": "call",
+          "label": "Call cacheInterests()",
+          "location": {
+            "path": "apps/web/src/components/FeedColumn.tsx",
+            "start_line": 103,
+            "end_line": 103
+          },
+          "evidence": "VERIFIED",
+          "detail": "cacheInterests(me.interests);",
+          "metadata": {
+            "calls": [
+              "cacheInterests"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.FeedColumn:cacheInterests"
+            ]
+          }
+        },
+        {
+          "id": "flow-3d598836cd987a69:n7",
+          "kind": "terminal",
+          "label": "Return me.interests",
+          "location": {
+            "path": "apps/web/src/components/FeedColumn.tsx",
+            "start_line": 104,
+            "end_line": 104
+          },
+          "evidence": "VERIFIED",
+          "detail": "return me.interests;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-3d598836cd987a69:e1",
+          "source": "flow-3d598836cd987a69:n1",
+          "target": "flow-3d598836cd987a69:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-3d598836cd987a69:e2",
+          "source": "flow-3d598836cd987a69:n2",
+          "target": "flow-3d598836cd987a69:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-3d598836cd987a69:e3",
+          "source": "flow-3d598836cd987a69:n3",
+          "target": "flow-3d598836cd987a69:n4",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-3d598836cd987a69:e4",
+          "source": "flow-3d598836cd987a69:n4",
+          "target": "flow-3d598836cd987a69:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-3d598836cd987a69:e5",
+          "source": "flow-3d598836cd987a69:n3",
+          "target": "flow-3d598836cd987a69:n6",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-3d598836cd987a69:e6",
+          "source": "flow-3d598836cd987a69:n6",
+          "target": "flow-3d598836cd987a69:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": true,
+        "default_export": false,
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-e05337384a84b0b2",
+      "name": "isOnboarded",
+      "symbol": "apps.web.src.components.FeedColumn:isOnboarded",
+      "language": "typescript",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": true,
+      "location": {
+        "path": "apps/web/src/components/FeedColumn.tsx",
+        "start_line": 115,
+        "end_line": 119
+      },
+      "nodes": [
+        {
+          "id": "flow-e05337384a84b0b2:n1",
+          "kind": "entry",
+          "label": "isOnboarded",
+          "location": {
+            "path": "apps/web/src/components/FeedColumn.tsx",
+            "start_line": 115,
+            "end_line": 119
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "apps.web.src.components.FeedColumn:isOnboarded",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-e05337384a84b0b2:n2",
+          "kind": "call",
+          "label": "Call fetchProfileMe()",
+          "location": {
+            "path": "apps/web/src/components/FeedColumn.tsx",
+            "start_line": 116,
+            "end_line": 116
+          },
+          "evidence": "VERIFIED",
+          "detail": "const me = await fetchProfileMe();",
+          "metadata": {
+            "calls": [
+              "fetchProfileMe"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "apps.web.src.components.FeedColumn:fetchProfileMe"
+            ]
+          }
+        },
+        {
+          "id": "flow-e05337384a84b0b2:n3",
+          "kind": "decision",
+          "label": "!me",
+          "location": {
+            "path": "apps/web/src/components/FeedColumn.tsx",
+            "start_line": 117,
+            "end_line": 117
+          },
+          "evidence": "VERIFIED",
+          "detail": "!me",
+          "metadata": {
+            "condition": "!me",
+            "domain": "",
+            "values": [],
+            "subject": "me",
+            "operator": "",
+            "negation": true,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "returns",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-e05337384a84b0b2:n4",
+          "kind": "call",
+          "label": "Call localStorage.getItem()",
+          "location": {
+            "path": "apps/web/src/components/FeedColumn.tsx",
+            "start_line": 117,
+            "end_line": 117
+          },
+          "evidence": "VERIFIED",
+          "detail": "return localStorage.getItem('bytescape_interests_configured') === 'true';",
+          "metadata": {
+            "calls": [
+              "localStorage.getItem"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.FeedColumn:localStorage.getItem"
+            ]
+          }
+        },
+        {
+          "id": "flow-e05337384a84b0b2:n5",
+          "kind": "terminal",
+          "label": "Return localStorage.getItem('bytescape_interests_configured') === 'true'",
+          "location": {
+            "path": "apps/web/src/components/FeedColumn.tsx",
+            "start_line": 117,
+            "end_line": 117
+          },
+          "evidence": "VERIFIED",
+          "detail": "return localStorage.getItem('bytescape_interests_configured') === 'true';",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-e05337384a84b0b2:n6",
+          "kind": "terminal",
+          "label": "Return me.onboarded",
+          "location": {
+            "path": "apps/web/src/components/FeedColumn.tsx",
+            "start_line": 118,
+            "end_line": 118
+          },
+          "evidence": "VERIFIED",
+          "detail": "return me.onboarded;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-e05337384a84b0b2:e1",
+          "source": "flow-e05337384a84b0b2:n1",
+          "target": "flow-e05337384a84b0b2:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-e05337384a84b0b2:e2",
+          "source": "flow-e05337384a84b0b2:n2",
+          "target": "flow-e05337384a84b0b2:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-e05337384a84b0b2:e3",
+          "source": "flow-e05337384a84b0b2:n3",
+          "target": "flow-e05337384a84b0b2:n4",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-e05337384a84b0b2:e4",
+          "source": "flow-e05337384a84b0b2:n4",
+          "target": "flow-e05337384a84b0b2:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-e05337384a84b0b2:e5",
+          "source": "flow-e05337384a84b0b2:n3",
+          "target": "flow-e05337384a84b0b2:n6",
+          "label": "No",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": true,
+        "default_export": false,
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-04bf10d75fa47f59",
+      "name": "hasConfiguredInterests",
+      "symbol": "apps.web.src.components.FeedColumn:hasConfiguredInterests",
+      "language": "typescript",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": true,
+      "location": {
+        "path": "apps/web/src/components/FeedColumn.tsx",
+        "start_line": 121,
+        "end_line": 123
+      },
+      "nodes": [
+        {
+          "id": "flow-04bf10d75fa47f59:n1",
+          "kind": "entry",
+          "label": "hasConfiguredInterests",
+          "location": {
+            "path": "apps/web/src/components/FeedColumn.tsx",
+            "start_line": 121,
+            "end_line": 123
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "apps.web.src.components.FeedColumn:hasConfiguredInterests",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-04bf10d75fa47f59:n2",
+          "kind": "call",
+          "label": "Call localStorage.getItem()",
+          "location": {
+            "path": "apps/web/src/components/FeedColumn.tsx",
+            "start_line": 122,
+            "end_line": 122
+          },
+          "evidence": "VERIFIED",
+          "detail": "return localStorage.getItem('bytescape_interests_configured') === 'true';",
+          "metadata": {
+            "calls": [
+              "localStorage.getItem"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.FeedColumn:localStorage.getItem"
+            ]
+          }
+        },
+        {
+          "id": "flow-04bf10d75fa47f59:n3",
+          "kind": "terminal",
+          "label": "Return localStorage.getItem('bytescape_interests_configured') === 'true'",
+          "location": {
+            "path": "apps/web/src/components/FeedColumn.tsx",
+            "start_line": 122,
+            "end_line": 122
+          },
+          "evidence": "VERIFIED",
+          "detail": "return localStorage.getItem('bytescape_interests_configured') === 'true';",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-04bf10d75fa47f59:e1",
+          "source": "flow-04bf10d75fa47f59:n1",
+          "target": "flow-04bf10d75fa47f59:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-04bf10d75fa47f59:e2",
+          "source": "flow-04bf10d75fa47f59:n2",
+          "target": "flow-04bf10d75fa47f59:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": true,
+        "default_export": false,
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-18bf42f846a6fa44",
+      "name": "saveInterests",
+      "symbol": "apps.web.src.components.FeedColumn:saveInterests",
+      "language": "typescript",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": true,
+      "location": {
+        "path": "apps/web/src/components/FeedColumn.tsx",
+        "start_line": 131,
+        "end_line": 138
+      },
+      "nodes": [
+        {
+          "id": "flow-18bf42f846a6fa44:n1",
+          "kind": "entry",
+          "label": "saveInterests",
+          "location": {
+            "path": "apps/web/src/components/FeedColumn.tsx",
+            "start_line": 131,
+            "end_line": 138
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "apps.web.src.components.FeedColumn:saveInterests",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-18bf42f846a6fa44:n2",
+          "kind": "call",
+          "label": "Call cacheInterests()",
+          "location": {
+            "path": "apps/web/src/components/FeedColumn.tsx",
+            "start_line": 132,
+            "end_line": 132
+          },
+          "evidence": "VERIFIED",
+          "detail": "cacheInterests(ids);",
+          "metadata": {
+            "calls": [
+              "cacheInterests"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.FeedColumn:cacheInterests"
+            ]
+          }
+        },
+        {
+          "id": "flow-18bf42f846a6fa44:n3",
+          "kind": "decision",
+          "label": "Operation succeeds?",
+          "location": {
+            "path": "apps/web/src/components/FeedColumn.tsx",
+            "start_line": 133,
+            "end_line": 137
+          },
+          "evidence": "INFERRED",
+          "detail": "try { await subscriptionApi.bootstrap(ids); } catch (e) { console.warn('Failed to persist interests to backend:', e); }",
+          "metadata": {
+            "condition": "exception boundary",
+            "domain": "error",
+            "values": [],
+            "subject": "exception",
+            "operator": "",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Success",
+                "outcome": "falls_through",
+                "implicit": false
+              },
+              {
+                "label": "Error",
+                "outcome": "falls_through",
+                "implicit": false
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-18bf42f846a6fa44:n4",
+          "kind": "call",
+          "label": "Call subscriptionApi.bootstrap()",
+          "location": {
+            "path": "apps/web/src/components/FeedColumn.tsx",
+            "start_line": 134,
+            "end_line": 134
+          },
+          "evidence": "VERIFIED",
+          "detail": "await subscriptionApi.bootstrap(ids);",
+          "metadata": {
+            "calls": [
+              "subscriptionApi.bootstrap"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.utils.api:subscriptionApi.bootstrap"
+            ]
+          }
+        },
+        {
+          "id": "flow-18bf42f846a6fa44:n5",
+          "kind": "call",
+          "label": "Call console.warn()",
+          "location": {
+            "path": "apps/web/src/components/FeedColumn.tsx",
+            "start_line": 136,
+            "end_line": 136
+          },
+          "evidence": "VERIFIED",
+          "detail": "console.warn('Failed to persist interests to backend:', e);",
+          "metadata": {
+            "calls": [
+              "console.warn"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "log"
+            ],
+            "qualified_calls": [
+              "apps.web.src.components.FeedColumn:console.warn"
+            ]
+          }
+        },
+        {
+          "id": "flow-18bf42f846a6fa44:n6",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "apps/web/src/components/FeedColumn.tsx",
+            "start_line": 131,
+            "end_line": 138
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-18bf42f846a6fa44:e1",
+          "source": "flow-18bf42f846a6fa44:n1",
+          "target": "flow-18bf42f846a6fa44:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-18bf42f846a6fa44:e2",
+          "source": "flow-18bf42f846a6fa44:n2",
+          "target": "flow-18bf42f846a6fa44:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-18bf42f846a6fa44:e3",
+          "source": "flow-18bf42f846a6fa44:n3",
+          "target": "flow-18bf42f846a6fa44:n4",
+          "label": "Success",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-18bf42f846a6fa44:e4",
+          "source": "flow-18bf42f846a6fa44:n3",
+          "target": "flow-18bf42f846a6fa44:n5",
+          "label": "Error",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-18bf42f846a6fa44:e5",
+          "source": "flow-18bf42f846a6fa44:n4",
+          "target": "flow-18bf42f846a6fa44:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-18bf42f846a6fa44:e6",
+          "source": "flow-18bf42f846a6fa44:n5",
+          "target": "flow-18bf42f846a6fa44:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": true,
+        "default_export": false,
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-ecdaada28ffc4922",
+      "name": "FeedColumn",
+      "symbol": "apps.web.src.components.FeedColumn:FeedColumn",
+      "language": "typescript",
+      "framework": "react",
+      "entry_kind": "component",
+      "is_entrypoint": true,
+      "location": {
+        "path": "apps/web/src/components/FeedColumn.tsx",
+        "start_line": 159,
+        "end_line": 491
+      },
+      "nodes": [
+        {
+          "id": "flow-ecdaada28ffc4922:n1",
+          "kind": "entry",
+          "label": "Component: FeedColumn",
+          "location": {
+            "path": "apps/web/src/components/FeedColumn.tsx",
+            "start_line": 159,
+            "end_line": 491
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "apps.web.src.components.FeedColumn:FeedColumn",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-ecdaada28ffc4922:n2",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "apps/web/src/components/FeedColumn.tsx",
+            "start_line": 160,
+            "end_line": 160
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [configured] = useState(hasConfiguredInterests);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.FeedColumn:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-ecdaada28ffc4922:n3",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "apps/web/src/components/FeedColumn.tsx",
+            "start_line": 161,
+            "end_line": 161
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [savedIds, setSavedIds] = useState<string[]>(loadCachedInterests);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.FeedColumn:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-ecdaada28ffc4922:n4",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "apps/web/src/components/FeedColumn.tsx",
+            "start_line": 162,
+            "end_line": 162
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [expandedCat, setExpandedCat] = useState<string | null>(INTEREST_CATEGORIES[0]?.id || null);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.FeedColumn:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-ecdaada28ffc4922:n5",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "apps/web/src/components/FeedColumn.tsx",
+            "start_line": 163,
+            "end_line": 163
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [draftIds, setDraftIds] = useState<string[]>(savedIds);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.FeedColumn:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-ecdaada28ffc4922:n6",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "apps/web/src/components/FeedColumn.tsx",
+            "start_line": 164,
+            "end_line": 164
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [bootstrapping, setBootstrapping] = useState(false);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.FeedColumn:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-ecdaada28ffc4922:n7",
+          "kind": "action",
+          "label": "// Mobile toolbar state. The platform selection itself is server-driven",
+          "location": {
+            "path": "apps/web/src/components/FeedColumn.tsx",
+            "start_line": 166,
+            "end_line": 166
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Mobile toolbar state. The platform selection itself is server-driven",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-ecdaada28ffc4922:n8",
+          "kind": "action",
+          "label": "// (FeedLayout owns it and sends `platform=` on the feed query); this",
+          "location": {
+            "path": "apps/web/src/components/FeedColumn.tsx",
+            "start_line": 167,
+            "end_line": 167
+          },
+          "evidence": "VERIFIED",
+          "detail": "// (FeedLayout owns it and sends `platform=` on the feed query); this",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-ecdaada28ffc4922:n9",
+          "kind": "action",
+          "label": "// component only renders the dropdown.",
+          "location": {
+            "path": "apps/web/src/components/FeedColumn.tsx",
+            "start_line": 168,
+            "end_line": 168
+          },
+          "evidence": "VERIFIED",
+          "detail": "// component only renders the dropdown.",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-ecdaada28ffc4922:n10",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "apps/web/src/components/FeedColumn.tsx",
+            "start_line": 169,
+            "end_line": 169
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [openDropdown, setOpenDropdown] = useState<'platforms' | null>(null);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.FeedColumn:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-ecdaada28ffc4922:n11",
+          "kind": "call",
+          "label": "Call useRef()",
+          "location": {
+            "path": "apps/web/src/components/FeedColumn.tsx",
+            "start_line": 170,
+            "end_line": 170
+          },
+          "evidence": "VERIFIED",
+          "detail": "const toolbarRef = useRef<HTMLDivElement>(null);",
+          "metadata": {
+            "calls": [
+              "useRef"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.FeedColumn:useRef"
+            ]
+          }
+        },
+        {
+          "id": "flow-ecdaada28ffc4922:n12",
+          "kind": "action",
+          "label": "// Close dropdown on click outside",
+          "location": {
+            "path": "apps/web/src/components/FeedColumn.tsx",
+            "start_line": 172,
+            "end_line": 172
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Close dropdown on click outside",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-ecdaada28ffc4922:n13",
+          "kind": "call",
+          "label": "Call useEffect()",
+          "location": {
+            "path": "apps/web/src/components/FeedColumn.tsx",
+            "start_line": 173,
+            "end_line": 182
+          },
+          "evidence": "VERIFIED",
+          "detail": "useEffect(() => { if (!openDropdown) return; const handler = (e: MouseEvent) => { if (toolbarRef.current && !toolbarRef.current.contains(e.target as Node)) { setOpenDropdown(null); } }; document.addEventListener('mousedown', handler); return () => document.removeEventListener('mousedown', handler); }, [openDropdown]);",
+          "metadata": {
+            "calls": [
+              "useEffect"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.FeedColumn:useEffect"
+            ]
+          }
+        },
+        {
+          "id": "flow-ecdaada28ffc4922:n14",
+          "kind": "action",
+          "label": "Set selectedPlatform",
+          "location": {
+            "path": "apps/web/src/components/FeedColumn.tsx",
+            "start_line": 184,
+            "end_line": 184
+          },
+          "evidence": "VERIFIED",
+          "detail": "const selectedPlatform = platform || 'all';",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-ecdaada28ffc4922:n15",
+          "kind": "action",
+          "label": "Set platformLabel",
+          "location": {
+            "path": "apps/web/src/components/FeedColumn.tsx",
+            "start_line": 185,
+            "end_line": 185
+          },
+          "evidence": "VERIFIED",
+          "detail": "const platformLabel = PLATFORM_SHORT[selectedPlatform] || 'Platforms';",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-ecdaada28ffc4922:n16",
+          "kind": "call",
+          "label": "Call Object.values(platformCounts).reduce()",
+          "location": {
+            "path": "apps/web/src/components/FeedColumn.tsx",
+            "start_line": 186,
+            "end_line": 188
+          },
+          "evidence": "VERIFIED",
+          "detail": "const totalPlatformPosts = platformCounts ? Object.values(platformCounts).reduce((sum, n) => sum + n, 0) : undefined;",
+          "metadata": {
+            "calls": [
+              "Object.values(platformCounts).reduce",
+              "Object.values"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.FeedColumn:Object.values(platformCounts).reduce",
+              "apps.web.src.components.FeedColumn:Object.values"
+            ]
+          }
+        },
+        {
+          "id": "flow-ecdaada28ffc4922:n17",
+          "kind": "action",
+          "label": "// The picker opens only from explicit user actions (gear / nav) — never",
+          "location": {
+            "path": "apps/web/src/components/FeedColumn.tsx",
+            "start_line": 190,
+            "end_line": 190
+          },
+          "evidence": "VERIFIED",
+          "detail": "// The picker opens only from explicit user actions (gear / nav) — never",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-ecdaada28ffc4922:n18",
+          "kind": "action",
+          "label": "// automatically on load, regardless of cached interests or linked accounts.",
+          "location": {
+            "path": "apps/web/src/components/FeedColumn.tsx",
+            "start_line": 191,
+            "end_line": 191
+          },
+          "evidence": "VERIFIED",
+          "detail": "// automatically on load, regardless of cached interests or linked accounts.",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-ecdaada28ffc4922:n19",
+          "kind": "action",
+          "label": "Set showInterestsPicker",
+          "location": {
+            "path": "apps/web/src/components/FeedColumn.tsx",
+            "start_line": 192,
+            "end_line": 192
+          },
+          "evidence": "VERIFIED",
+          "detail": "const showInterestsPicker = viewMode === 'interests';",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-ecdaada28ffc4922:n20",
+          "kind": "action",
+          "label": "// Loading states (initial load, filter refetch, post-interests bootstrap)",
+          "location": {
+            "path": "apps/web/src/components/FeedColumn.tsx",
+            "start_line": 194,
+            "end_line": 194
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Loading states (initial load, filter refetch, post-interests bootstrap)",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-ecdaada28ffc4922:n21",
+          "kind": "action",
+          "label": "// no longer early-return into a bare interstitial: they fall through to the",
+          "location": {
+            "path": "apps/web/src/components/FeedColumn.tsx",
+            "start_line": 195,
+            "end_line": 195
+          },
+          "evidence": "VERIFIED",
+          "detail": "// no longer early-return into a bare interstitial: they fall through to the",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-ecdaada28ffc4922:n22",
+          "kind": "action",
+          "label": "// normal render so the feed chrome (mobile toolbar, filter bar) paints",
+          "location": {
+            "path": "apps/web/src/components/FeedColumn.tsx",
+            "start_line": 196,
+            "end_line": 196
+          },
+          "evidence": "VERIFIED",
+          "detail": "// normal render so the feed chrome (mobile toolbar, filter bar) paints",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-ecdaada28ffc4922:n23",
+          "kind": "action",
+          "label": "// immediately and the scroll area fills with the terminal log + skeleton",
+          "location": {
+            "path": "apps/web/src/components/FeedColumn.tsx",
+            "start_line": 197,
+            "end_line": 197
+          },
+          "evidence": "VERIFIED",
+          "detail": "// immediately and the scroll area fills with the terminal log + skeleton",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-ecdaada28ffc4922:n24",
+          "kind": "action",
+          "label": "// cards instead of nothing (owner QA 2026-11-17 — no stall/null states).",
+          "location": {
+            "path": "apps/web/src/components/FeedColumn.tsx",
+            "start_line": 198,
+            "end_line": 198
+          },
+          "evidence": "VERIFIED",
+          "detail": "// cards instead of nothing (owner QA 2026-11-17 — no stall/null states).",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-ecdaada28ffc4922:n25",
+          "kind": "action",
+          "label": "// Precedence below preserves the old ordering: bootstrapping > loading >",
+          "location": {
+            "path": "apps/web/src/components/FeedColumn.tsx",
+            "start_line": 199,
+            "end_line": 199
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Precedence below preserves the old ordering: bootstrapping > loading >",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-ecdaada28ffc4922:n26",
+          "kind": "action",
+          "label": "// error > picker; the scroll content switch mirrors it.",
+          "location": {
+            "path": "apps/web/src/components/FeedColumn.tsx",
+            "start_line": 200,
+            "end_line": 200
+          },
+          "evidence": "VERIFIED",
+          "detail": "// error > picker; the scroll content switch mirrors it.",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-ecdaada28ffc4922:n27",
+          "kind": "decision",
+          "label": "error && !bootstrapping",
+          "location": {
+            "path": "apps/web/src/components/FeedColumn.tsx",
+            "start_line": 201,
+            "end_line": 201
+          },
+          "evidence": "VERIFIED",
+          "detail": "error && !bootstrapping",
+          "metadata": {
+            "condition": "error && !bootstrapping",
+            "domain": "",
+            "values": [],
+            "subject": "error && !bootstrapping",
+            "operator": "",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "returns",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-ecdaada28ffc4922:n28",
+          "kind": "terminal",
+          "label": "Return ( <div className=\"feed-column\"> <div className=\"feed-column-header\"><h1>FEED</h1><p>Connection error</p></div> <...",
+          "location": {
+            "path": "apps/web/src/components/FeedColumn.tsx",
+            "start_line": 202,
+            "end_line": 212
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <div className=\"feed-column\"> <div className=\"feed-column-header\"><h1>FEED</h1><p>Connection error</p></div> <div className=\"feed-column-scroll\"> <div className=\"empty-feed\"> <h2>CONNECTION ERROR</h2><p>{error}</p> <button className=\"btn\" onClick={onRetry} style={{ marginTop: 12 }}>{'>'} RETRY</button> </div> </div> </div> );",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-ecdaada28ffc4922:n29",
+          "kind": "action",
+          "label": "// Interest picker (initial onboarding or explicit edit mode)",
+          "location": {
+            "path": "apps/web/src/components/FeedColumn.tsx",
+            "start_line": 215,
+            "end_line": 215
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Interest picker (initial onboarding or explicit edit mode)",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-ecdaada28ffc4922:n30",
+          "kind": "decision",
+          "label": "showInterestsPicker && !bootstrapping",
+          "location": {
+            "path": "apps/web/src/components/FeedColumn.tsx",
+            "start_line": 216,
+            "end_line": 216
+          },
+          "evidence": "VERIFIED",
+          "detail": "showInterestsPicker && !bootstrapping",
+          "metadata": {
+            "condition": "showInterestsPicker && !bootstrapping",
+            "domain": "",
+            "values": [],
+            "subject": "showInterestsPicker && !bootstrapping",
+            "operator": "",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "returns",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-ecdaada28ffc4922:n31",
+          "kind": "action",
+          "label": "Set editing",
+          "location": {
+            "path": "apps/web/src/components/FeedColumn.tsx",
+            "start_line": 217,
+            "end_line": 217
+          },
+          "evidence": "VERIFIED",
+          "detail": "const editing = configured;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-ecdaada28ffc4922:n32",
+          "kind": "call",
+          "label": "Call INTEREST_CATEGORIES.map()",
+          "location": {
+            "path": "apps/web/src/components/FeedColumn.tsx",
+            "start_line": 218,
+            "end_line": 303
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <div className=\"feed-column\"> <div className=\"feed-column-header\"> <h1>{editing ? 'EDIT INTERESTS' : 'WELCOME'}</h1> <p>{editing ? 'Modify your interests to change your feed.' : 'Pick some interests to populate your feed. You can change these anytime.'}</p> </div> <div className=\"feed-column-scroll\"> <div className=\"inline-interest-picker\"> {INTEREST_CATEGORIES.map(cat => ( <div key={cat.id} className=\"onboarding-cat\"> <div className={`onboarding-cat-header ${expandedCat === cat.id ? '...",
+          "metadata": {
+            "calls": [
+              "INTEREST_CATEGORIES.map",
+              "getTotalInterestCount"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.utils.interests:INTEREST_CATEGORIES.map",
+              "apps.web.src.utils.interests:getTotalInterestCount"
+            ]
+          }
+        },
+        {
+          "id": "flow-ecdaada28ffc4922:n33",
+          "kind": "terminal",
+          "label": "Return ( <div className=\"feed-column\"> <div className=\"feed-column-header\"> <h1>{editing ? 'EDIT INTERESTS' : 'WELCOME'...",
+          "location": {
+            "path": "apps/web/src/components/FeedColumn.tsx",
+            "start_line": 218,
+            "end_line": 303
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <div className=\"feed-column\"> <div className=\"feed-column-header\"> <h1>{editing ? 'EDIT INTERESTS' : 'WELCOME'}</h1> <p>{editing ? 'Modify your interests to change your feed.' : 'Pick some interests to populate your feed. You can change these anytime.'}</p> </div> <div className=\"feed-column-scroll\"> <div className=\"inline-interest-picker\"> {INTEREST_CATEGORIES.map(cat => ( <div key={cat.id} className=\"onboarding-cat\"> <div className={`onboarding-cat-header ${expandedCat === cat.id ? '...",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-ecdaada28ffc4922:n34",
+          "kind": "action",
+          "label": "// Empty-feed copy. Kept on the normal render path (not an early return) so",
+          "location": {
+            "path": "apps/web/src/components/FeedColumn.tsx",
+            "start_line": 306,
+            "end_line": 306
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Empty-feed copy. Kept on the normal render path (not an early return) so",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-ecdaada28ffc4922:n35",
+          "kind": "action",
+          "label": "// the mobile toolbar survives an empty result — a platform bucket with 0",
+          "location": {
+            "path": "apps/web/src/components/FeedColumn.tsx",
+            "start_line": 307,
+            "end_line": 307
+          },
+          "evidence": "VERIFIED",
+          "detail": "// the mobile toolbar survives an empty result — a platform bucket with 0",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-ecdaada28ffc4922:n36",
+          "kind": "action",
+          "label": "// posts must stay switchable back to All.",
+          "location": {
+            "path": "apps/web/src/components/FeedColumn.tsx",
+            "start_line": 308,
+            "end_line": 308
+          },
+          "evidence": "VERIFIED",
+          "detail": "// posts must stay switchable back to All.",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-ecdaada28ffc4922:n37",
+          "kind": "action",
+          "label": "// A type filter with no matches is not a sources problem — say so instead",
+          "location": {
+            "path": "apps/web/src/components/FeedColumn.tsx",
+            "start_line": 309,
+            "end_line": 309
+          },
+          "evidence": "VERIFIED",
+          "detail": "// A type filter with no matches is not a sources problem — say so instead",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-ecdaada28ffc4922:n38",
+          "kind": "action",
+          "label": "// of pointing at accounts/interests.",
+          "location": {
+            "path": "apps/web/src/components/FeedColumn.tsx",
+            "start_line": 310,
+            "end_line": 310
+          },
+          "evidence": "VERIFIED",
+          "detail": "// of pointing at accounts/interests.",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-ecdaada28ffc4922:n39",
+          "kind": "action",
+          "label": "Set emptyMsg",
+          "location": {
+            "path": "apps/web/src/components/FeedColumn.tsx",
+            "start_line": 311,
+            "end_line": 319
+          },
+          "evidence": "VERIFIED",
+          "detail": "const emptyMsg = selectedPlatform !== 'all' ? `No ${PLATFORM_LABELS[selectedPlatform] || selectedPlatform} posts in this feed yet \\u{2014} try Platforms: All.` : typeFilter && typeFilter.length > 0 ? 'No content of the selected type in your feed yet \\u{2014} try \\u{2728} All content.' : feedMode === 'rss' ? 'No RSS items yet. Add RSS feeds from Accounts.' : feedMode === 'combined' ? 'Connect more accounts or add interests to populate your feed.' : 'Content matching your interests will appear he...",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-ecdaada28ffc4922:n40",
+          "kind": "call",
+          "label": "Call PLATFORM_ORDER.map()",
+          "location": {
+            "path": "apps/web/src/components/FeedColumn.tsx",
+            "start_line": 321,
+            "end_line": 490
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <div className=\"feed-column\"> <div className=\"feed-column-header feed-chrome-mobile\"> <div className=\"feed-toolbar\" ref={toolbarRef}> {/* Interests gear and sort moved to the action bar (2026-10-14) */} {/* ── Mobile toolbar (shown only at ≤550px) ── */} <div className=\"feed-mobile-toolbar\"> {/* Platforms dropdown — mix counts + single-select bucket filter */} <div className=\"feed-dropdown-wrapper\"> <button className={`feed-dropdown-btn${openDropdown === 'platforms' ? ' open' : ''}${se...",
+          "metadata": {
+            "calls": [
+              "PLATFORM_ORDER.map",
+              "WINDOW_OPTIONS.map",
+              "Array.from(activeFilters).map",
+              "Array.from",
+              "posts.map"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.FeedColumn:PLATFORM_ORDER.map",
+              "apps.web.src.utils.feedWindow:WINDOW_OPTIONS.map",
+              "apps.web.src.components.FeedColumn:Array.from(activeFilters).map",
+              "apps.web.src.components.FeedColumn:Array.from",
+              "apps.web.src.components.FeedColumn:posts.map"
+            ]
+          }
+        },
+        {
+          "id": "flow-ecdaada28ffc4922:n41",
+          "kind": "terminal",
+          "label": "Return ( <div className=\"feed-column\"> <div className=\"feed-column-header feed-chrome-mobile\"> <div className=\"feed-too...",
+          "location": {
+            "path": "apps/web/src/components/FeedColumn.tsx",
+            "start_line": 321,
+            "end_line": 490
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <div className=\"feed-column\"> <div className=\"feed-column-header feed-chrome-mobile\"> <div className=\"feed-toolbar\" ref={toolbarRef}> {/* Interests gear and sort moved to the action bar (2026-10-14) */} {/* ── Mobile toolbar (shown only at ≤550px) ── */} <div className=\"feed-mobile-toolbar\"> {/* Platforms dropdown — mix counts + single-select bucket filter */} <div className=\"feed-dropdown-wrapper\"> <button className={`feed-dropdown-btn${openDropdown === 'platforms' ? ' open' : ''}${se...",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-ecdaada28ffc4922:e1",
+          "source": "flow-ecdaada28ffc4922:n1",
+          "target": "flow-ecdaada28ffc4922:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ecdaada28ffc4922:e2",
+          "source": "flow-ecdaada28ffc4922:n2",
+          "target": "flow-ecdaada28ffc4922:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ecdaada28ffc4922:e3",
+          "source": "flow-ecdaada28ffc4922:n3",
+          "target": "flow-ecdaada28ffc4922:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ecdaada28ffc4922:e4",
+          "source": "flow-ecdaada28ffc4922:n4",
+          "target": "flow-ecdaada28ffc4922:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ecdaada28ffc4922:e5",
+          "source": "flow-ecdaada28ffc4922:n5",
+          "target": "flow-ecdaada28ffc4922:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ecdaada28ffc4922:e6",
+          "source": "flow-ecdaada28ffc4922:n6",
+          "target": "flow-ecdaada28ffc4922:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ecdaada28ffc4922:e7",
+          "source": "flow-ecdaada28ffc4922:n7",
+          "target": "flow-ecdaada28ffc4922:n8",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ecdaada28ffc4922:e8",
+          "source": "flow-ecdaada28ffc4922:n8",
+          "target": "flow-ecdaada28ffc4922:n9",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ecdaada28ffc4922:e9",
+          "source": "flow-ecdaada28ffc4922:n9",
+          "target": "flow-ecdaada28ffc4922:n10",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ecdaada28ffc4922:e10",
+          "source": "flow-ecdaada28ffc4922:n10",
+          "target": "flow-ecdaada28ffc4922:n11",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ecdaada28ffc4922:e11",
+          "source": "flow-ecdaada28ffc4922:n11",
+          "target": "flow-ecdaada28ffc4922:n12",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ecdaada28ffc4922:e12",
+          "source": "flow-ecdaada28ffc4922:n12",
+          "target": "flow-ecdaada28ffc4922:n13",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ecdaada28ffc4922:e13",
+          "source": "flow-ecdaada28ffc4922:n13",
+          "target": "flow-ecdaada28ffc4922:n14",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ecdaada28ffc4922:e14",
+          "source": "flow-ecdaada28ffc4922:n14",
+          "target": "flow-ecdaada28ffc4922:n15",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ecdaada28ffc4922:e15",
+          "source": "flow-ecdaada28ffc4922:n15",
+          "target": "flow-ecdaada28ffc4922:n16",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ecdaada28ffc4922:e16",
+          "source": "flow-ecdaada28ffc4922:n16",
+          "target": "flow-ecdaada28ffc4922:n17",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ecdaada28ffc4922:e17",
+          "source": "flow-ecdaada28ffc4922:n17",
+          "target": "flow-ecdaada28ffc4922:n18",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ecdaada28ffc4922:e18",
+          "source": "flow-ecdaada28ffc4922:n18",
+          "target": "flow-ecdaada28ffc4922:n19",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ecdaada28ffc4922:e19",
+          "source": "flow-ecdaada28ffc4922:n19",
+          "target": "flow-ecdaada28ffc4922:n20",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ecdaada28ffc4922:e20",
+          "source": "flow-ecdaada28ffc4922:n20",
+          "target": "flow-ecdaada28ffc4922:n21",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ecdaada28ffc4922:e21",
+          "source": "flow-ecdaada28ffc4922:n21",
+          "target": "flow-ecdaada28ffc4922:n22",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ecdaada28ffc4922:e22",
+          "source": "flow-ecdaada28ffc4922:n22",
+          "target": "flow-ecdaada28ffc4922:n23",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ecdaada28ffc4922:e23",
+          "source": "flow-ecdaada28ffc4922:n23",
+          "target": "flow-ecdaada28ffc4922:n24",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ecdaada28ffc4922:e24",
+          "source": "flow-ecdaada28ffc4922:n24",
+          "target": "flow-ecdaada28ffc4922:n25",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ecdaada28ffc4922:e25",
+          "source": "flow-ecdaada28ffc4922:n25",
+          "target": "flow-ecdaada28ffc4922:n26",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ecdaada28ffc4922:e26",
+          "source": "flow-ecdaada28ffc4922:n26",
+          "target": "flow-ecdaada28ffc4922:n27",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ecdaada28ffc4922:e27",
+          "source": "flow-ecdaada28ffc4922:n27",
+          "target": "flow-ecdaada28ffc4922:n28",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ecdaada28ffc4922:e28",
+          "source": "flow-ecdaada28ffc4922:n27",
+          "target": "flow-ecdaada28ffc4922:n29",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ecdaada28ffc4922:e29",
+          "source": "flow-ecdaada28ffc4922:n29",
+          "target": "flow-ecdaada28ffc4922:n30",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ecdaada28ffc4922:e30",
+          "source": "flow-ecdaada28ffc4922:n30",
+          "target": "flow-ecdaada28ffc4922:n31",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ecdaada28ffc4922:e31",
+          "source": "flow-ecdaada28ffc4922:n31",
+          "target": "flow-ecdaada28ffc4922:n32",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ecdaada28ffc4922:e32",
+          "source": "flow-ecdaada28ffc4922:n32",
+          "target": "flow-ecdaada28ffc4922:n33",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ecdaada28ffc4922:e33",
+          "source": "flow-ecdaada28ffc4922:n30",
+          "target": "flow-ecdaada28ffc4922:n34",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ecdaada28ffc4922:e34",
+          "source": "flow-ecdaada28ffc4922:n34",
+          "target": "flow-ecdaada28ffc4922:n35",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ecdaada28ffc4922:e35",
+          "source": "flow-ecdaada28ffc4922:n35",
+          "target": "flow-ecdaada28ffc4922:n36",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ecdaada28ffc4922:e36",
+          "source": "flow-ecdaada28ffc4922:n36",
+          "target": "flow-ecdaada28ffc4922:n37",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ecdaada28ffc4922:e37",
+          "source": "flow-ecdaada28ffc4922:n37",
+          "target": "flow-ecdaada28ffc4922:n38",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ecdaada28ffc4922:e38",
+          "source": "flow-ecdaada28ffc4922:n38",
+          "target": "flow-ecdaada28ffc4922:n39",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ecdaada28ffc4922:e39",
+          "source": "flow-ecdaada28ffc4922:n39",
+          "target": "flow-ecdaada28ffc4922:n40",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ecdaada28ffc4922:e40",
+          "source": "flow-ecdaada28ffc4922:n40",
+          "target": "flow-ecdaada28ffc4922:n41",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": true,
+        "default_export": true,
+        "test": false,
+        "performs_auth_check": false
+      }
+    }
+  ],
+  "enums": {},
+  "constants": {},
+  "dependencies": [
+    "apps/web/src/components/PostCard.tsx",
+    "apps/web/src/components/TerminalLoader.tsx",
+    "apps/web/src/components/FeedSkeleton.tsx",
+    "apps/web/src/utils/interests.ts",
+    "apps/web/src/utils/api.ts",
+    "apps/web/src/utils/feedWindow.ts"
+  ]
+}

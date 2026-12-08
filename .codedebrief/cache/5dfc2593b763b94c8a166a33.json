@@ -1,0 +1,2170 @@
+{
+  "path": "bytescape-frontend/src/components/feed/ComposerModal.tsx",
+  "language": "typescript",
+  "sha256": "1c905cc07a262ed6eddfc994ce25cbd9e11fd2d7360ab296ddac3c8a825d8457",
+  "flows": [
+    {
+      "id": "flow-194801bcb7e53cbd",
+      "name": "utf8ByteLength",
+      "symbol": "bytescape-frontend.src.components.feed.ComposerModal:utf8ByteLength",
+      "language": "typescript",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-frontend/src/components/feed/ComposerModal.tsx",
+        "start_line": 52,
+        "end_line": 54
+      },
+      "nodes": [
+        {
+          "id": "flow-194801bcb7e53cbd:n1",
+          "kind": "entry",
+          "label": "utf8ByteLength",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/ComposerModal.tsx",
+            "start_line": 52,
+            "end_line": 54
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-frontend.src.components.feed.ComposerModal:utf8ByteLength",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-194801bcb7e53cbd:n2",
+          "kind": "call",
+          "label": "Call new TextEncoder().encode()",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/ComposerModal.tsx",
+            "start_line": 53,
+            "end_line": 53
+          },
+          "evidence": "VERIFIED",
+          "detail": "return new TextEncoder().encode(s).length;",
+          "metadata": {
+            "calls": [
+              "new TextEncoder().encode"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.feed.ComposerModal:new TextEncoder().encode"
+            ]
+          }
+        },
+        {
+          "id": "flow-194801bcb7e53cbd:n3",
+          "kind": "terminal",
+          "label": "Return new TextEncoder().encode(s).length",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/ComposerModal.tsx",
+            "start_line": 53,
+            "end_line": 53
+          },
+          "evidence": "VERIFIED",
+          "detail": "return new TextEncoder().encode(s).length;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-194801bcb7e53cbd:e1",
+          "source": "flow-194801bcb7e53cbd:n1",
+          "target": "flow-194801bcb7e53cbd:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-194801bcb7e53cbd:e2",
+          "source": "flow-194801bcb7e53cbd:n2",
+          "target": "flow-194801bcb7e53cbd:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": true,
+        "default_export": false,
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-89617e34572acb12",
+      "name": "rebuildMentions",
+      "symbol": "bytescape-frontend.src.components.feed.ComposerModal:rebuildMentions",
+      "language": "typescript",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-frontend/src/components/feed/ComposerModal.tsx",
+        "start_line": 61,
+        "end_line": 87
+      },
+      "nodes": [
+        {
+          "id": "flow-89617e34572acb12:n1",
+          "kind": "entry",
+          "label": "rebuildMentions",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/ComposerModal.tsx",
+            "start_line": 61,
+            "end_line": 87
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-frontend.src.components.feed.ComposerModal:rebuildMentions",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-89617e34572acb12:n2",
+          "kind": "action",
+          "label": "Set out",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/ComposerModal.tsx",
+            "start_line": 62,
+            "end_line": 62
+          },
+          "evidence": "VERIFIED",
+          "detail": "const out: Mention[] = [];",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-89617e34572acb12:n3",
+          "kind": "action",
+          "label": "Set taken",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/ComposerModal.tsx",
+            "start_line": 63,
+            "end_line": 63
+          },
+          "evidence": "VERIFIED",
+          "detail": "const taken = new Set<number>();",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-89617e34572acb12:n4",
+          "kind": "action",
+          "label": "Repeat: for (const m of mentions)",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/ComposerModal.tsx",
+            "start_line": 64,
+            "end_line": 85
+          },
+          "evidence": "INFERRED",
+          "detail": "for (const m of mentions) { const needle = `@${m.handle.replace(/^@/, \"\")}`; let searchFrom = 0; let found = -1; while (true) { const idx = text.indexOf(needle, searchFrom); if (idx === -1) break; if (!taken.has(idx)) { found = idx; break; } searchFrom = idx + 1; } if (found === -1) continue; taken.add(found); out.push({ handle: m.handle, did: m.did, start: utf8ByteLength(text.slice(0, found)), end: utf8ByteLength(text.slice(0, found + needle.length)), }); }",
+          "metadata": {
+            "loop": true,
+            "body_outcome": "falls_through",
+            "has_else": false,
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-89617e34572acb12:n5",
+          "kind": "call",
+          "label": "Call m.handle.replace()",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/ComposerModal.tsx",
+            "start_line": 65,
+            "end_line": 65
+          },
+          "evidence": "VERIFIED",
+          "detail": "const needle = `@${m.handle.replace(/^@/, \"\")}`;",
+          "metadata": {
+            "calls": [
+              "m.handle.replace"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.feed.ComposerModal:m.handle.replace"
+            ]
+          }
+        },
+        {
+          "id": "flow-89617e34572acb12:n6",
+          "kind": "action",
+          "label": "Set searchFrom",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/ComposerModal.tsx",
+            "start_line": 66,
+            "end_line": 66
+          },
+          "evidence": "VERIFIED",
+          "detail": "let searchFrom = 0;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-89617e34572acb12:n7",
+          "kind": "action",
+          "label": "Set found",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/ComposerModal.tsx",
+            "start_line": 67,
+            "end_line": 67
+          },
+          "evidence": "VERIFIED",
+          "detail": "let found = -1;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-89617e34572acb12:n8",
+          "kind": "action",
+          "label": "Repeat: while (true)",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/ComposerModal.tsx",
+            "start_line": 68,
+            "end_line": 76
+          },
+          "evidence": "INFERRED",
+          "detail": "while (true) { const idx = text.indexOf(needle, searchFrom); if (idx === -1) break; if (!taken.has(idx)) { found = idx; break; } searchFrom = idx + 1; }",
+          "metadata": {
+            "loop": true,
+            "body_outcome": "falls_through",
+            "has_else": false,
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-89617e34572acb12:n9",
+          "kind": "call",
+          "label": "Call text.indexOf()",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/ComposerModal.tsx",
+            "start_line": 69,
+            "end_line": 69
+          },
+          "evidence": "VERIFIED",
+          "detail": "const idx = text.indexOf(needle, searchFrom);",
+          "metadata": {
+            "calls": [
+              "text.indexOf"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.feed.ComposerModal:text.indexOf"
+            ]
+          }
+        },
+        {
+          "id": "flow-89617e34572acb12:n10",
+          "kind": "action",
+          "label": "Handle internal condition: idx === -1",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/ComposerModal.tsx",
+            "start_line": 70,
+            "end_line": 70
+          },
+          "evidence": "INFERRED",
+          "detail": "if (idx === -1) break;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-89617e34572acb12:n11",
+          "kind": "action",
+          "label": "Handle internal condition: !taken.has(idx)",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/ComposerModal.tsx",
+            "start_line": 71,
+            "end_line": 74
+          },
+          "evidence": "INFERRED",
+          "detail": "if (!taken.has(idx)) { found = idx; break; }",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-89617e34572acb12:n12",
+          "kind": "action",
+          "label": "searchFrom = idx + 1",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/ComposerModal.tsx",
+            "start_line": 75,
+            "end_line": 75
+          },
+          "evidence": "VERIFIED",
+          "detail": "searchFrom = idx + 1;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-89617e34572acb12:n13",
+          "kind": "action",
+          "label": "Handle internal condition: found === -1",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/ComposerModal.tsx",
+            "start_line": 77,
+            "end_line": 77
+          },
+          "evidence": "INFERRED",
+          "detail": "if (found === -1) continue;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-89617e34572acb12:n14",
+          "kind": "call",
+          "label": "Call taken.add()",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/ComposerModal.tsx",
+            "start_line": 78,
+            "end_line": 78
+          },
+          "evidence": "VERIFIED",
+          "detail": "taken.add(found);",
+          "metadata": {
+            "calls": [
+              "taken.add"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.feed.ComposerModal:taken.add"
+            ]
+          }
+        },
+        {
+          "id": "flow-89617e34572acb12:n15",
+          "kind": "call",
+          "label": "Call out.push()",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/ComposerModal.tsx",
+            "start_line": 79,
+            "end_line": 84
+          },
+          "evidence": "VERIFIED",
+          "detail": "out.push({ handle: m.handle, did: m.did, start: utf8ByteLength(text.slice(0, found)), end: utf8ByteLength(text.slice(0, found + needle.length)), });",
+          "metadata": {
+            "calls": [
+              "out.push",
+              "utf8ByteLength",
+              "text.slice",
+              "utf8ByteLength",
+              "text.slice"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.feed.ComposerModal:out.push",
+              "bytescape-frontend.src.components.feed.ComposerModal:utf8ByteLength",
+              "bytescape-frontend.src.components.feed.ComposerModal:text.slice",
+              "bytescape-frontend.src.components.feed.ComposerModal:utf8ByteLength",
+              "bytescape-frontend.src.components.feed.ComposerModal:text.slice"
+            ]
+          }
+        },
+        {
+          "id": "flow-89617e34572acb12:n16",
+          "kind": "terminal",
+          "label": "Return out",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/ComposerModal.tsx",
+            "start_line": 86,
+            "end_line": 86
+          },
+          "evidence": "VERIFIED",
+          "detail": "return out;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-89617e34572acb12:e1",
+          "source": "flow-89617e34572acb12:n1",
+          "target": "flow-89617e34572acb12:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-89617e34572acb12:e2",
+          "source": "flow-89617e34572acb12:n2",
+          "target": "flow-89617e34572acb12:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-89617e34572acb12:e3",
+          "source": "flow-89617e34572acb12:n3",
+          "target": "flow-89617e34572acb12:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-89617e34572acb12:e4",
+          "source": "flow-89617e34572acb12:n4",
+          "target": "flow-89617e34572acb12:n5",
+          "label": "Iteration",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-89617e34572acb12:e5",
+          "source": "flow-89617e34572acb12:n5",
+          "target": "flow-89617e34572acb12:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-89617e34572acb12:e6",
+          "source": "flow-89617e34572acb12:n6",
+          "target": "flow-89617e34572acb12:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-89617e34572acb12:e7",
+          "source": "flow-89617e34572acb12:n7",
+          "target": "flow-89617e34572acb12:n8",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-89617e34572acb12:e8",
+          "source": "flow-89617e34572acb12:n8",
+          "target": "flow-89617e34572acb12:n9",
+          "label": "Iteration",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-89617e34572acb12:e9",
+          "source": "flow-89617e34572acb12:n9",
+          "target": "flow-89617e34572acb12:n10",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-89617e34572acb12:e10",
+          "source": "flow-89617e34572acb12:n10",
+          "target": "flow-89617e34572acb12:n11",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-89617e34572acb12:e11",
+          "source": "flow-89617e34572acb12:n11",
+          "target": "flow-89617e34572acb12:n12",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-89617e34572acb12:e12",
+          "source": "flow-89617e34572acb12:n8",
+          "target": "flow-89617e34572acb12:n13",
+          "label": "Done",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-89617e34572acb12:e13",
+          "source": "flow-89617e34572acb12:n12",
+          "target": "flow-89617e34572acb12:n13",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-89617e34572acb12:e14",
+          "source": "flow-89617e34572acb12:n13",
+          "target": "flow-89617e34572acb12:n14",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-89617e34572acb12:e15",
+          "source": "flow-89617e34572acb12:n14",
+          "target": "flow-89617e34572acb12:n15",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-89617e34572acb12:e16",
+          "source": "flow-89617e34572acb12:n4",
+          "target": "flow-89617e34572acb12:n16",
+          "label": "Done",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-89617e34572acb12:e17",
+          "source": "flow-89617e34572acb12:n15",
+          "target": "flow-89617e34572acb12:n16",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": true,
+        "default_export": false,
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-7f7c127c71bedc61",
+      "name": "matchMentionToken",
+      "symbol": "bytescape-frontend.src.components.feed.ComposerModal:matchMentionToken",
+      "language": "typescript",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-frontend/src/components/feed/ComposerModal.tsx",
+        "start_line": 90,
+        "end_line": 95
+      },
+      "nodes": [
+        {
+          "id": "flow-7f7c127c71bedc61:n1",
+          "kind": "entry",
+          "label": "matchMentionToken",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/ComposerModal.tsx",
+            "start_line": 90,
+            "end_line": 95
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-frontend.src.components.feed.ComposerModal:matchMentionToken",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-7f7c127c71bedc61:n2",
+          "kind": "call",
+          "label": "Call text.slice()",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/ComposerModal.tsx",
+            "start_line": 91,
+            "end_line": 91
+          },
+          "evidence": "VERIFIED",
+          "detail": "const before = text.slice(0, cursor);",
+          "metadata": {
+            "calls": [
+              "text.slice"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.feed.ComposerModal:text.slice"
+            ]
+          }
+        },
+        {
+          "id": "flow-7f7c127c71bedc61:n3",
+          "kind": "call",
+          "label": "Call before.match()",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/ComposerModal.tsx",
+            "start_line": 92,
+            "end_line": 92
+          },
+          "evidence": "VERIFIED",
+          "detail": "const m = before.match(/(?:^|\\s)@([A-Za-z0-9._-]*)$/);",
+          "metadata": {
+            "calls": [
+              "before.match"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.feed.ComposerModal:before.match"
+            ]
+          }
+        },
+        {
+          "id": "flow-7f7c127c71bedc61:n4",
+          "kind": "decision",
+          "label": "!m",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/ComposerModal.tsx",
+            "start_line": 93,
+            "end_line": 93
+          },
+          "evidence": "VERIFIED",
+          "detail": "!m",
+          "metadata": {
+            "condition": "!m",
+            "domain": "",
+            "values": [],
+            "subject": "m",
+            "operator": "",
+            "negation": true,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "returns",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-7f7c127c71bedc61:n5",
+          "kind": "terminal",
+          "label": "Return null",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/ComposerModal.tsx",
+            "start_line": 93,
+            "end_line": 93
+          },
+          "evidence": "VERIFIED",
+          "detail": "return null;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-7f7c127c71bedc61:n6",
+          "kind": "terminal",
+          "label": "Return { start: cursor - m[0].length, end: cursor, query: m[1] ?? \"\" }",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/ComposerModal.tsx",
+            "start_line": 94,
+            "end_line": 94
+          },
+          "evidence": "VERIFIED",
+          "detail": "return { start: cursor - m[0].length, end: cursor, query: m[1] ?? \"\" };",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-7f7c127c71bedc61:e1",
+          "source": "flow-7f7c127c71bedc61:n1",
+          "target": "flow-7f7c127c71bedc61:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-7f7c127c71bedc61:e2",
+          "source": "flow-7f7c127c71bedc61:n2",
+          "target": "flow-7f7c127c71bedc61:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-7f7c127c71bedc61:e3",
+          "source": "flow-7f7c127c71bedc61:n3",
+          "target": "flow-7f7c127c71bedc61:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-7f7c127c71bedc61:e4",
+          "source": "flow-7f7c127c71bedc61:n4",
+          "target": "flow-7f7c127c71bedc61:n5",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-7f7c127c71bedc61:e5",
+          "source": "flow-7f7c127c71bedc61:n4",
+          "target": "flow-7f7c127c71bedc61:n6",
+          "label": "No",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": true,
+        "default_export": false,
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-221730e2b8916568",
+      "name": "ComposerModal",
+      "symbol": "bytescape-frontend.src.components.feed.ComposerModal:ComposerModal",
+      "language": "typescript",
+      "framework": "react",
+      "entry_kind": "component",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-frontend/src/components/feed/ComposerModal.tsx",
+        "start_line": 103,
+        "end_line": 656
+      },
+      "nodes": [
+        {
+          "id": "flow-221730e2b8916568:n1",
+          "kind": "entry",
+          "label": "Component: ComposerModal",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/ComposerModal.tsx",
+            "start_line": 103,
+            "end_line": 656
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-frontend.src.components.feed.ComposerModal:ComposerModal",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-221730e2b8916568:n2",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/ComposerModal.tsx",
+            "start_line": 104,
+            "end_line": 104
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [text, setText] = useState(\"\");",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.feed.ComposerModal:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-221730e2b8916568:n3",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/ComposerModal.tsx",
+            "start_line": 105,
+            "end_line": 105
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [crosspost, setCrosspost] = useState(false);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.feed.ComposerModal:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-221730e2b8916568:n4",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/ComposerModal.tsx",
+            "start_line": 106,
+            "end_line": 106
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [submitting, setSubmitting] = useState(false);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.feed.ComposerModal:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-221730e2b8916568:n5",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/ComposerModal.tsx",
+            "start_line": 107,
+            "end_line": 107
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [error, setError] = useState<string | null>(null);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.feed.ComposerModal:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-221730e2b8916568:n6",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/ComposerModal.tsx",
+            "start_line": 108,
+            "end_line": 108
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [attachments, setAttachments] = useState<Attachment[]>([]);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.feed.ComposerModal:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-221730e2b8916568:n7",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/ComposerModal.tsx",
+            "start_line": 109,
+            "end_line": 109
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [mentions, setMentions] = useState<Mention[]>([]);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.feed.ComposerModal:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-221730e2b8916568:n8",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/ComposerModal.tsx",
+            "start_line": 110,
+            "end_line": 110
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [mood, setMood] = useState<string | null>(null);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.feed.ComposerModal:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-221730e2b8916568:n9",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/ComposerModal.tsx",
+            "start_line": 111,
+            "end_line": 111
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [checkIn, setCheckIn] = useState<{ name: string; lat?: number; lon?: number } | null>(null);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.feed.ComposerModal:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-221730e2b8916568:n10",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/ComposerModal.tsx",
+            "start_line": 112,
+            "end_line": 112
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [link, setLink] = useState<string | null>(null);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.feed.ComposerModal:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-221730e2b8916568:n11",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/ComposerModal.tsx",
+            "start_line": 113,
+            "end_line": 113
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [results, setResults] = useState<CrossPostResult[] | null>(null);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.feed.ComposerModal:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-221730e2b8916568:n12",
+          "kind": "action",
+          "label": "// Mention autocomplete",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/ComposerModal.tsx",
+            "start_line": 115,
+            "end_line": 115
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Mention autocomplete",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-221730e2b8916568:n13",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/ComposerModal.tsx",
+            "start_line": 116,
+            "end_line": 116
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [mentionMenu, setMentionMenu] = useState<{ start: number; end: number } | null>(null);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.feed.ComposerModal:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-221730e2b8916568:n14",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/ComposerModal.tsx",
+            "start_line": 117,
+            "end_line": 117
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [mentionResults, setMentionResults] = useState<SearchResult[]>([]);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.feed.ComposerModal:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-221730e2b8916568:n15",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/ComposerModal.tsx",
+            "start_line": 118,
+            "end_line": 118
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [mentionSearching, setMentionSearching] = useState(false);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.feed.ComposerModal:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-221730e2b8916568:n16",
+          "kind": "action",
+          "label": "// Check-in / link inline editors",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/ComposerModal.tsx",
+            "start_line": 120,
+            "end_line": 120
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Check-in / link inline editors",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-221730e2b8916568:n17",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/ComposerModal.tsx",
+            "start_line": 121,
+            "end_line": 121
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [editingCheckIn, setEditingCheckIn] = useState(false);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.feed.ComposerModal:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-221730e2b8916568:n18",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/ComposerModal.tsx",
+            "start_line": 122,
+            "end_line": 122
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [checkInDraft, setCheckInDraft] = useState(\"\");",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.feed.ComposerModal:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-221730e2b8916568:n19",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/ComposerModal.tsx",
+            "start_line": 123,
+            "end_line": 123
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [editingLink, setEditingLink] = useState(false);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.feed.ComposerModal:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-221730e2b8916568:n20",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/ComposerModal.tsx",
+            "start_line": 124,
+            "end_line": 124
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [linkDraft, setLinkDraft] = useState(\"\");",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.feed.ComposerModal:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-221730e2b8916568:n21",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/ComposerModal.tsx",
+            "start_line": 125,
+            "end_line": 125
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [moodOpen, setMoodOpen] = useState(false);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.feed.ComposerModal:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-221730e2b8916568:n22",
+          "kind": "action",
+          "label": "// Cross-post availability (FR-14): needs a linked Bluesky OAuth account.",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/ComposerModal.tsx",
+            "start_line": 127,
+            "end_line": 127
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Cross-post availability (FR-14): needs a linked Bluesky OAuth account.",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-221730e2b8916568:n23",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/ComposerModal.tsx",
+            "start_line": 128,
+            "end_line": 128
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [blueskyLinked, setBlueskyLinked] = useState(false);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.feed.ComposerModal:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-221730e2b8916568:n24",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/ComposerModal.tsx",
+            "start_line": 129,
+            "end_line": 129
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [linkingBluesky, setLinkingBluesky] = useState(false);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.feed.ComposerModal:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-221730e2b8916568:n25",
+          "kind": "call",
+          "label": "Call useRef()",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/ComposerModal.tsx",
+            "start_line": 131,
+            "end_line": 131
+          },
+          "evidence": "VERIFIED",
+          "detail": "const textareaRef = useRef<HTMLTextAreaElement>(null);",
+          "metadata": {
+            "calls": [
+              "useRef"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.feed.ComposerModal:useRef"
+            ]
+          }
+        },
+        {
+          "id": "flow-221730e2b8916568:n26",
+          "kind": "call",
+          "label": "Call useRef()",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/ComposerModal.tsx",
+            "start_line": 132,
+            "end_line": 132
+          },
+          "evidence": "VERIFIED",
+          "detail": "const fileInputRef = useRef<HTMLInputElement>(null);",
+          "metadata": {
+            "calls": [
+              "useRef"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.feed.ComposerModal:useRef"
+            ]
+          }
+        },
+        {
+          "id": "flow-221730e2b8916568:n27",
+          "kind": "call",
+          "label": "Call useRef()",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/ComposerModal.tsx",
+            "start_line": 133,
+            "end_line": 133
+          },
+          "evidence": "VERIFIED",
+          "detail": "const menuRef = useRef<HTMLDivElement>(null);",
+          "metadata": {
+            "calls": [
+              "useRef"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.feed.ComposerModal:useRef"
+            ]
+          }
+        },
+        {
+          "id": "flow-221730e2b8916568:n28",
+          "kind": "call",
+          "label": "Call countGraphemes()",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/ComposerModal.tsx",
+            "start_line": 135,
+            "end_line": 135
+          },
+          "evidence": "VERIFIED",
+          "detail": "const graphemes = countGraphemes(text);",
+          "metadata": {
+            "calls": [
+              "countGraphemes"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.lib.feed-api:countGraphemes"
+            ]
+          }
+        },
+        {
+          "id": "flow-221730e2b8916568:n29",
+          "kind": "action",
+          "label": "Set overLimit",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/ComposerModal.tsx",
+            "start_line": 136,
+            "end_line": 136
+          },
+          "evidence": "VERIFIED",
+          "detail": "const overLimit = graphemes > MAX_GRAPHEMES;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-221730e2b8916568:n30",
+          "kind": "call",
+          "label": "Call text.trim()",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/ComposerModal.tsx",
+            "start_line": 137,
+            "end_line": 137
+          },
+          "evidence": "VERIFIED",
+          "detail": "const hasContent = text.trim().length > 0 || attachments.length > 0 || !!link;",
+          "metadata": {
+            "calls": [
+              "text.trim"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.feed.ComposerModal:text.trim"
+            ]
+          }
+        },
+        {
+          "id": "flow-221730e2b8916568:n31",
+          "kind": "call",
+          "label": "Call useCallback()",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/ComposerModal.tsx",
+            "start_line": 139,
+            "end_line": 149
+          },
+          "evidence": "VERIFIED",
+          "detail": "const refreshBlueskyLink = useCallback(async () => { try { const info = await fetchAccountInfo(); const linked = info.linked_accounts.some( (a: LinkedAccountInfo) => a.provider === \"bluesky\" && a.can_crosspost, ); setBlueskyLinked(linked); } catch { setBlueskyLinked(false); } }, []);",
+          "metadata": {
+            "calls": [
+              "useCallback"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.feed.ComposerModal:useCallback"
+            ]
+          }
+        },
+        {
+          "id": "flow-221730e2b8916568:n32",
+          "kind": "call",
+          "label": "Call useEffect()",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/ComposerModal.tsx",
+            "start_line": 151,
+            "end_line": 169
+          },
+          "evidence": "VERIFIED",
+          "detail": "useEffect(() => { if (open) { setText(\"\"); setError(null); setCrosspost(false); setAttachments([]); setMentions([]); setMood(null); setCheckIn(null); setLink(null); setResults(null); setMentionMenu(null); setEditingCheckIn(false); setEditingLink(false); setMoodOpen(false); void refreshBlueskyLink(); setTimeout(() => textareaRef.current?.focus(), 100); } }, [open, refreshBlueskyLink]);",
+          "metadata": {
+            "calls": [
+              "useEffect"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.feed.ComposerModal:useEffect"
+            ]
+          }
+        },
+        {
+          "id": "flow-221730e2b8916568:n33",
+          "kind": "action",
+          "label": "// Re-check cross-post availability when an account gets linked.",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/ComposerModal.tsx",
+            "start_line": 171,
+            "end_line": 171
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Re-check cross-post availability when an account gets linked.",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-221730e2b8916568:n34",
+          "kind": "call",
+          "label": "Call useEffect()",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/ComposerModal.tsx",
+            "start_line": 172,
+            "end_line": 176
+          },
+          "evidence": "VERIFIED",
+          "detail": "useEffect(() => { const handler = () => void refreshBlueskyLink(); document.addEventListener(\"bytescape:accountLinked\", handler); return () => document.removeEventListener(\"bytescape:accountLinked\", handler); }, [refreshBlueskyLink]);",
+          "metadata": {
+            "calls": [
+              "useEffect"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.feed.ComposerModal:useEffect"
+            ]
+          }
+        },
+        {
+          "id": "flow-221730e2b8916568:n35",
+          "kind": "call",
+          "label": "Call useEffect()",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/ComposerModal.tsx",
+            "start_line": 178,
+            "end_line": 191
+          },
+          "evidence": "VERIFIED",
+          "detail": "useEffect(() => { if (!open) return; const onKey = (e: KeyboardEvent) => { if (e.key === \"Escape\") { if (mentionMenu) { setMentionMenu(null); return; } onClose(); } }; document.addEventListener(\"keydown\", onKey); return () => document.removeEventListener(\"keydown\", onKey); }, [open, onClose, mentionMenu]);",
+          "metadata": {
+            "calls": [
+              "useEffect"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.feed.ComposerModal:useEffect"
+            ]
+          }
+        },
+        {
+          "id": "flow-221730e2b8916568:n36",
+          "kind": "action",
+          "label": "// Mention autocomplete: watch the token ending at the caret.",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/ComposerModal.tsx",
+            "start_line": 193,
+            "end_line": 193
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Mention autocomplete: watch the token ending at the caret.",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-221730e2b8916568:n37",
+          "kind": "action",
+          "label": "Set handleTextChange",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/ComposerModal.tsx",
+            "start_line": 194,
+            "end_line": 215
+          },
+          "evidence": "VERIFIED",
+          "detail": "const handleTextChange = (value: string) => { setText(value); setMentions((prev) => rebuildMentions(value, prev)); const sel = textareaRef.current; const cursor = sel?.selectionStart ?? value.length; const tok = matchMentionToken(value, cursor); if (tok && (tok.query.length > 0 || value.slice(0, cursor).endsWith(\"@\"))) { if (tok.query.length === 0) { setMentionResults([]); setMentionMenu({ start: tok.start, end: tok.end }); return; } setMentionMenu({ start: tok.start, end: tok.end }); setMentio...",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-221730e2b8916568:n38",
+          "kind": "action",
+          "label": "Set pickMention",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/ComposerModal.tsx",
+            "start_line": 217,
+            "end_line": 240
+          },
+          "evidence": "VERIFIED",
+          "detail": "const pickMention = (s: SearchResult) => { if (!mentionMenu) return; const handle = s.handle.replace(/^@/, \"\"); const mentionText = `@${handle}`; const replacement = `${mentionText} `; const newText = text.slice(0, mentionMenu.start) + replacement + text.slice(mentionMenu.end); setText(newText); setMentions((prev) => { const merged = rebuildMentions(newText, [ ...prev, { handle, did: s.did, start: 0, end: 0 }, ]); return merged; }); setMentionMenu(null); requestAnimationFrame(() => { const el =...",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-221730e2b8916568:n39",
+          "kind": "action",
+          "label": "// Media attachments: upload immediately, keep the CID for the post.",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/ComposerModal.tsx",
+            "start_line": 242,
+            "end_line": 242
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Media attachments: upload immediately, keep the CID for the post.",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-221730e2b8916568:n40",
+          "kind": "action",
+          "label": "Set handleFiles",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/ComposerModal.tsx",
+            "start_line": 243,
+            "end_line": 286
+          },
+          "evidence": "VERIFIED",
+          "detail": "const handleFiles = async (files: FileList | null) => { if (!files || files.length === 0) return; const room = MAX_IMAGES - attachments.length; const picked = Array.from(files).slice(0, Math.max(room, 0)); for (const file of picked) { const localUrl = URL.createObjectURL(file); setAttachments((prev) => [ ...prev, { cid: \"\", url: localUrl, alt: \"\", mime_type: file.type, uploading: true }, ]); try { const up = await uploadMedia(file); // Resolve dimensions for the aspect-ratio hint (embeds render...",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-221730e2b8916568:n41",
+          "kind": "action",
+          "label": "Set removeAttachment",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/ComposerModal.tsx",
+            "start_line": 288,
+            "end_line": 290
+          },
+          "evidence": "VERIFIED",
+          "detail": "const removeAttachment = (url: string) => { setAttachments((prev) => prev.filter((a) => a.url !== url)); };",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-221730e2b8916568:n42",
+          "kind": "action",
+          "label": "Set setAttachmentAlt",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/ComposerModal.tsx",
+            "start_line": 292,
+            "end_line": 294
+          },
+          "evidence": "VERIFIED",
+          "detail": "const setAttachmentAlt = (url: string, alt: string) => { setAttachments((prev) => prev.map((a) => (a.url === url ? { ...a, alt } : a))); };",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-221730e2b8916568:n43",
+          "kind": "action",
+          "label": "// Check-in: free-text place name (+ browser location when permitted).",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/ComposerModal.tsx",
+            "start_line": 296,
+            "end_line": 296
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Check-in: free-text place name (+ browser location when permitted).",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-221730e2b8916568:n44",
+          "kind": "action",
+          "label": "Set applyCheckIn",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/ComposerModal.tsx",
+            "start_line": 297,
+            "end_line": 302
+          },
+          "evidence": "VERIFIED",
+          "detail": "const applyCheckIn = () => { const name = checkInDraft.trim(); if (name) setCheckIn((prev) => ({ name, lat: prev?.lat, lon: prev?.lon })); setEditingCheckIn(false); setCheckInDraft(\"\"); };",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-221730e2b8916568:n45",
+          "kind": "action",
+          "label": "Set geolocateCheckIn",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/ComposerModal.tsx",
+            "start_line": 304,
+            "end_line": 319
+          },
+          "evidence": "VERIFIED",
+          "detail": "const geolocateCheckIn = () => { if (!(\"geolocation\" in navigator)) { showToast(\"Geolocation is not available\", \"error\"); return; } navigator.geolocation.getCurrentPosition( (pos) => { const name = checkInDraft.trim() || \"My location\"; setCheckIn({ name, lat: pos.coords.latitude, lon: pos.coords.longitude }); setEditingCheckIn(false); setCheckInDraft(\"\"); }, () => showToast(\"Could not determine your location\", \"error\"), { timeout: 8000 }, ); };",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-221730e2b8916568:n46",
+          "kind": "action",
+          "label": "Set applyLink",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/ComposerModal.tsx",
+            "start_line": 321,
+            "end_line": 331
+          },
+          "evidence": "VERIFIED",
+          "detail": "const applyLink = () => { const raw = linkDraft.trim(); try { const u = new URL(raw.startsWith(\"http\") ? raw : `https://${raw}`); setLink(u.href); setEditingLink(false); setLinkDraft(\"\"); } catch { showToast(\"Enter a valid URL\", \"error\"); } };",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-221730e2b8916568:n47",
+          "kind": "action",
+          "label": "Set connectBluesky",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/ComposerModal.tsx",
+            "start_line": 333,
+            "end_line": 342
+          },
+          "evidence": "VERIFIED",
+          "detail": "const connectBluesky = async () => { setLinkingBluesky(true); try { const { authorization_url } = await startBlueskyAuth(); window.location.href = authorization_url; } catch (err) { showToast(err instanceof Error ? err.message : \"Could not start Bluesky linking\", \"error\"); setLinkingBluesky(false); } };",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-221730e2b8916568:n48",
+          "kind": "decision",
+          "label": "!open",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/ComposerModal.tsx",
+            "start_line": 344,
+            "end_line": 344
+          },
+          "evidence": "VERIFIED",
+          "detail": "!open",
+          "metadata": {
+            "condition": "!open",
+            "domain": "",
+            "values": [],
+            "subject": "open",
+            "operator": "",
+            "negation": true,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "returns",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-221730e2b8916568:n49",
+          "kind": "terminal",
+          "label": "Return null",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/ComposerModal.tsx",
+            "start_line": 344,
+            "end_line": 344
+          },
+          "evidence": "VERIFIED",
+          "detail": "return null;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-221730e2b8916568:n50",
+          "kind": "action",
+          "label": "Set handleSubmit",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/ComposerModal.tsx",
+            "start_line": 346,
+            "end_line": 393
+          },
+          "evidence": "VERIFIED",
+          "detail": "const handleSubmit = async () => { if (!hasContent || overLimit || submitting) return; setSubmitting(true); setError(null); setResults(null); try { const res = await createPost({ text: text.trim(), mentions: rebuildMentions(text, mentions), check_in: checkIn ?? undefined, mood: mood ?? undefined, link: link ?? undefined, images: attachments .filter((a) => !a.uploading && a.cid) .map((a) => ({ cid: a.cid, alt: a.alt, mime_type: a.mime_type, width: a.width, height: a.height, })), crosspost, }); c...",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-221730e2b8916568:n51",
+          "kind": "call",
+          "label": "Call mentionResults.map()",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/ComposerModal.tsx",
+            "start_line": 395,
+            "end_line": 655
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <div className=\"composer-overlay\" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}> <div className=\"composer-modal\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Compose post\"> <div className=\"composer-header\"> <span className=\"ch-title\">New Post</span> <button className=\"ch-close\" onClick={onClose} aria-label=\"Close\">✕</button> </div> <div className=\"composer-body\"> <div className=\"composer-textarea-wrap\"> <textarea ref={textareaRef} className=\"composer-textarea\" value=...",
+          "metadata": {
+            "calls": [
+              "mentionResults.map",
+              "attachments.map",
+              "checkIn.lat.toFixed",
+              "checkIn.lon.toFixed",
+              "MOODS.map",
+              "results.map",
+              "attachments.some"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.feed.ComposerModal:mentionResults.map",
+              "bytescape-frontend.src.components.feed.ComposerModal:attachments.map",
+              "bytescape-frontend.src.components.feed.ComposerModal:checkIn.lat.toFixed",
+              "bytescape-frontend.src.components.feed.ComposerModal:checkIn.lon.toFixed",
+              "bytescape-frontend.src.components.feed.ComposerModal:MOODS.map",
+              "bytescape-frontend.src.components.feed.ComposerModal:results.map",
+              "bytescape-frontend.src.components.feed.ComposerModal:attachments.some"
+            ]
+          }
+        },
+        {
+          "id": "flow-221730e2b8916568:n52",
+          "kind": "terminal",
+          "label": "Return ( <div className=\"composer-overlay\" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}> <div clas...",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/ComposerModal.tsx",
+            "start_line": 395,
+            "end_line": 655
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <div className=\"composer-overlay\" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}> <div className=\"composer-modal\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Compose post\"> <div className=\"composer-header\"> <span className=\"ch-title\">New Post</span> <button className=\"ch-close\" onClick={onClose} aria-label=\"Close\">✕</button> </div> <div className=\"composer-body\"> <div className=\"composer-textarea-wrap\"> <textarea ref={textareaRef} className=\"composer-textarea\" value=...",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-221730e2b8916568:e1",
+          "source": "flow-221730e2b8916568:n1",
+          "target": "flow-221730e2b8916568:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-221730e2b8916568:e2",
+          "source": "flow-221730e2b8916568:n2",
+          "target": "flow-221730e2b8916568:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-221730e2b8916568:e3",
+          "source": "flow-221730e2b8916568:n3",
+          "target": "flow-221730e2b8916568:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-221730e2b8916568:e4",
+          "source": "flow-221730e2b8916568:n4",
+          "target": "flow-221730e2b8916568:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-221730e2b8916568:e5",
+          "source": "flow-221730e2b8916568:n5",
+          "target": "flow-221730e2b8916568:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-221730e2b8916568:e6",
+          "source": "flow-221730e2b8916568:n6",
+          "target": "flow-221730e2b8916568:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-221730e2b8916568:e7",
+          "source": "flow-221730e2b8916568:n7",
+          "target": "flow-221730e2b8916568:n8",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-221730e2b8916568:e8",
+          "source": "flow-221730e2b8916568:n8",
+          "target": "flow-221730e2b8916568:n9",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-221730e2b8916568:e9",
+          "source": "flow-221730e2b8916568:n9",
+          "target": "flow-221730e2b8916568:n10",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-221730e2b8916568:e10",
+          "source": "flow-221730e2b8916568:n10",
+          "target": "flow-221730e2b8916568:n11",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-221730e2b8916568:e11",
+          "source": "flow-221730e2b8916568:n11",
+          "target": "flow-221730e2b8916568:n12",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-221730e2b8916568:e12",
+          "source": "flow-221730e2b8916568:n12",
+          "target": "flow-221730e2b8916568:n13",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-221730e2b8916568:e13",
+          "source": "flow-221730e2b8916568:n13",
+          "target": "flow-221730e2b8916568:n14",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-221730e2b8916568:e14",
+          "source": "flow-221730e2b8916568:n14",
+          "target": "flow-221730e2b8916568:n15",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-221730e2b8916568:e15",
+          "source": "flow-221730e2b8916568:n15",
+          "target": "flow-221730e2b8916568:n16",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-221730e2b8916568:e16",
+          "source": "flow-221730e2b8916568:n16",
+          "target": "flow-221730e2b8916568:n17",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-221730e2b8916568:e17",
+          "source": "flow-221730e2b8916568:n17",
+          "target": "flow-221730e2b8916568:n18",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-221730e2b8916568:e18",
+          "source": "flow-221730e2b8916568:n18",
+          "target": "flow-221730e2b8916568:n19",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-221730e2b8916568:e19",
+          "source": "flow-221730e2b8916568:n19",
+          "target": "flow-221730e2b8916568:n20",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-221730e2b8916568:e20",
+          "source": "flow-221730e2b8916568:n20",
+          "target": "flow-221730e2b8916568:n21",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-221730e2b8916568:e21",
+          "source": "flow-221730e2b8916568:n21",
+          "target": "flow-221730e2b8916568:n22",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-221730e2b8916568:e22",
+          "source": "flow-221730e2b8916568:n22",
+          "target": "flow-221730e2b8916568:n23",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-221730e2b8916568:e23",
+          "source": "flow-221730e2b8916568:n23",
+          "target": "flow-221730e2b8916568:n24",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-221730e2b8916568:e24",
+          "source": "flow-221730e2b8916568:n24",
+          "target": "flow-221730e2b8916568:n25",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-221730e2b8916568:e25",
+          "source": "flow-221730e2b8916568:n25",
+          "target": "flow-221730e2b8916568:n26",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-221730e2b8916568:e26",
+          "source": "flow-221730e2b8916568:n26",
+          "target": "flow-221730e2b8916568:n27",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-221730e2b8916568:e27",
+          "source": "flow-221730e2b8916568:n27",
+          "target": "flow-221730e2b8916568:n28",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-221730e2b8916568:e28",
+          "source": "flow-221730e2b8916568:n28",
+          "target": "flow-221730e2b8916568:n29",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-221730e2b8916568:e29",
+          "source": "flow-221730e2b8916568:n29",
+          "target": "flow-221730e2b8916568:n30",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-221730e2b8916568:e30",
+          "source": "flow-221730e2b8916568:n30",
+          "target": "flow-221730e2b8916568:n31",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-221730e2b8916568:e31",
+          "source": "flow-221730e2b8916568:n31",
+          "target": "flow-221730e2b8916568:n32",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-221730e2b8916568:e32",
+          "source": "flow-221730e2b8916568:n32",
+          "target": "flow-221730e2b8916568:n33",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-221730e2b8916568:e33",
+          "source": "flow-221730e2b8916568:n33",
+          "target": "flow-221730e2b8916568:n34",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-221730e2b8916568:e34",
+          "source": "flow-221730e2b8916568:n34",
+          "target": "flow-221730e2b8916568:n35",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-221730e2b8916568:e35",
+          "source": "flow-221730e2b8916568:n35",
+          "target": "flow-221730e2b8916568:n36",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-221730e2b8916568:e36",
+          "source": "flow-221730e2b8916568:n36",
+          "target": "flow-221730e2b8916568:n37",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-221730e2b8916568:e37",
+          "source": "flow-221730e2b8916568:n37",
+          "target": "flow-221730e2b8916568:n38",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-221730e2b8916568:e38",
+          "source": "flow-221730e2b8916568:n38",
+          "target": "flow-221730e2b8916568:n39",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-221730e2b8916568:e39",
+          "source": "flow-221730e2b8916568:n39",
+          "target": "flow-221730e2b8916568:n40",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-221730e2b8916568:e40",
+          "source": "flow-221730e2b8916568:n40",
+          "target": "flow-221730e2b8916568:n41",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-221730e2b8916568:e41",
+          "source": "flow-221730e2b8916568:n41",
+          "target": "flow-221730e2b8916568:n42",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-221730e2b8916568:e42",
+          "source": "flow-221730e2b8916568:n42",
+          "target": "flow-221730e2b8916568:n43",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-221730e2b8916568:e43",
+          "source": "flow-221730e2b8916568:n43",
+          "target": "flow-221730e2b8916568:n44",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-221730e2b8916568:e44",
+          "source": "flow-221730e2b8916568:n44",
+          "target": "flow-221730e2b8916568:n45",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-221730e2b8916568:e45",
+          "source": "flow-221730e2b8916568:n45",
+          "target": "flow-221730e2b8916568:n46",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-221730e2b8916568:e46",
+          "source": "flow-221730e2b8916568:n46",
+          "target": "flow-221730e2b8916568:n47",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-221730e2b8916568:e47",
+          "source": "flow-221730e2b8916568:n47",
+          "target": "flow-221730e2b8916568:n48",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-221730e2b8916568:e48",
+          "source": "flow-221730e2b8916568:n48",
+          "target": "flow-221730e2b8916568:n49",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-221730e2b8916568:e49",
+          "source": "flow-221730e2b8916568:n48",
+          "target": "flow-221730e2b8916568:n50",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-221730e2b8916568:e50",
+          "source": "flow-221730e2b8916568:n50",
+          "target": "flow-221730e2b8916568:n51",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-221730e2b8916568:e51",
+          "source": "flow-221730e2b8916568:n51",
+          "target": "flow-221730e2b8916568:n52",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": true,
+        "default_export": false,
+        "test": false,
+        "performs_auth_check": false
+      }
+    }
+  ],
+  "enums": {},
+  "constants": {},
+  "dependencies": [
+    "bytescape-frontend/src/lib/feed-api.ts",
+    "bytescape-frontend/src/lib/api.ts",
+    "bytescape-frontend/src/lib/types.ts",
+    "bytescape-frontend/src/components/shared/Toast.tsx"
+  ]
+}

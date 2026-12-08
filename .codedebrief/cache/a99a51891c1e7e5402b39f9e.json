@@ -1,0 +1,138 @@
+{
+  "path": "bytescape-frontend/src/components/profile/ProfilePosts.tsx",
+  "language": "typescript",
+  "sha256": "5bdc63c24e12f0adc37a111d62e97fc730fc10930d0b52aa5b6509e0a3c4a690",
+  "flows": [
+    {
+      "id": "flow-aa6b55c7de213873",
+      "name": "ProfilePosts",
+      "symbol": "bytescape-frontend.src.components.profile.ProfilePosts:ProfilePosts",
+      "language": "typescript",
+      "framework": "react",
+      "entry_kind": "component",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-frontend/src/components/profile/ProfilePosts.tsx",
+        "start_line": 12,
+        "end_line": 42
+      },
+      "nodes": [
+        {
+          "id": "flow-aa6b55c7de213873:n1",
+          "kind": "entry",
+          "label": "Component: ProfilePosts",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/ProfilePosts.tsx",
+            "start_line": 12,
+            "end_line": 42
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-frontend.src.components.profile.ProfilePosts:ProfilePosts",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-aa6b55c7de213873:n2",
+          "kind": "call",
+          "label": "Call currentUserHandle()",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/ProfilePosts.tsx",
+            "start_line": 13,
+            "end_line": 13
+          },
+          "evidence": "VERIFIED",
+          "detail": "const me = currentUserHandle();",
+          "metadata": {
+            "calls": [
+              "currentUserHandle"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.utils.api:currentUserHandle"
+            ]
+          }
+        },
+        {
+          "id": "flow-aa6b55c7de213873:n3",
+          "kind": "call",
+          "label": "Call posts.map()",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/ProfilePosts.tsx",
+            "start_line": 14,
+            "end_line": 41
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <div className=\"profile-posts\"> {loading && (!posts || posts.length === 0) ? ( <div className=\"profile-posts-loading\">Loading posts...</div> ) : !posts || posts.length === 0 ? ( <div className=\"profile-posts-empty\"> <div className=\"profile-posts-empty-icon\">📭</div> <div className=\"profile-posts-empty-title\">No posts yet</div> <div className=\"profile-posts-empty-desc\"> Posts you create or that are federated to your account will appear here. </div> </div> ) : ( <> <div className=\"post-li...",
+          "metadata": {
+            "calls": [
+              "posts.map"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.profile.ProfilePosts:posts.map"
+            ]
+          }
+        },
+        {
+          "id": "flow-aa6b55c7de213873:n4",
+          "kind": "terminal",
+          "label": "Return ( <div className=\"profile-posts\"> {loading && (!posts || posts.length === 0) ? ( <div className=\"profile-posts-l...",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/ProfilePosts.tsx",
+            "start_line": 14,
+            "end_line": 41
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <div className=\"profile-posts\"> {loading && (!posts || posts.length === 0) ? ( <div className=\"profile-posts-loading\">Loading posts...</div> ) : !posts || posts.length === 0 ? ( <div className=\"profile-posts-empty\"> <div className=\"profile-posts-empty-icon\">📭</div> <div className=\"profile-posts-empty-title\">No posts yet</div> <div className=\"profile-posts-empty-desc\"> Posts you create or that are federated to your account will appear here. </div> </div> ) : ( <> <div className=\"post-li...",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-aa6b55c7de213873:e1",
+          "source": "flow-aa6b55c7de213873:n1",
+          "target": "flow-aa6b55c7de213873:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-aa6b55c7de213873:e2",
+          "source": "flow-aa6b55c7de213873:n2",
+          "target": "flow-aa6b55c7de213873:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-aa6b55c7de213873:e3",
+          "source": "flow-aa6b55c7de213873:n3",
+          "target": "flow-aa6b55c7de213873:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": true,
+        "default_export": true,
+        "test": false,
+        "performs_auth_check": false
+      }
+    }
+  ],
+  "enums": {},
+  "constants": {},
+  "dependencies": [
+    "bytescape-frontend/src/components/PostCard.tsx",
+    "bytescape-frontend/src/utils/api.ts"
+  ]
+}

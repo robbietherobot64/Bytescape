@@ -1,0 +1,707 @@
+{
+  "path": "bytescape-server/src/db/invite_codes.rs",
+  "language": "rust",
+  "sha256": "a07604a74b08a6f6436b607f9ae30e9ce94e3e24794d994fc229ae96339951e0",
+  "flows": [
+    {
+      "id": "flow-d226bb99bcad5aa0",
+      "name": "InviteCodeRow.validate_and_consume",
+      "symbol": "bytescape-server.src.db:InviteCodeRow.validate_and_consume",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/invite_codes.rs",
+        "start_line": 14,
+        "end_line": 33
+      },
+      "nodes": [
+        {
+          "id": "flow-d226bb99bcad5aa0:n1",
+          "kind": "entry",
+          "label": "InviteCodeRow.validate_and_consume",
+          "location": {
+            "path": "bytescape-server/src/db/invite_codes.rs",
+            "start_line": 14,
+            "end_line": 33
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:InviteCodeRow.validate_and_consume",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-d226bb99bcad5aa0:n2",
+          "kind": "call",
+          "label": "Call sqlx::query( r#\"UPDATE invite_codes SET use_count = use_count + 1, used_at = CASE WHEN use_count + 1 >= max_uses T...",
+          "location": {
+            "path": "bytescape-server/src/db/invite_codes.rs",
+            "start_line": 15,
+            "end_line": 26
+          },
+          "evidence": "VERIFIED",
+          "detail": "let result = sqlx::query( r#\"UPDATE invite_codes SET use_count = use_count + 1, used_at = CASE WHEN use_count + 1 >= max_uses THEN now() ELSE used_at END, used_by = CASE WHEN use_count + 1 >= max_uses THEN $2 ELSE used_by END, is_active = CASE WHEN use_count + 1 >= max_uses THEN false ELSE is_active END WHERE code = $1 AND is_active = true AND use_count < max_uses\"#, ) .bind(code) .bind(user_id) .execute(pool) .await?;",
+          "metadata": {
+            "calls": [
+              "sqlx::query( r#\"UPDATE invite_codes SET use_count = use_count + 1, used_at = CASE WHEN use_count + 1 >= max_uses THEN now() ELSE used_at END, used_by = CASE WHEN use_count + 1 >= max_uses THEN $2 ELSE used_by END, is_active = CASE WHEN use_count + 1 >= max_uses THEN false ELSE is_active END WHERE code = $1 AND is_active = true AND use_count < max_uses\"#, ) .bind(code) .bind(user_id) .execute",
+              "sqlx::query( r#\"UPDATE invite_codes SET use_count = use_count + 1, used_at = CASE WHEN use_count + 1 >= max_uses THEN now() ELSE used_at END, used_by = CASE WHEN use_count + 1 >= max_uses THEN $2 ELSE used_by END, is_active = CASE WHEN use_count + 1 >= max_uses THEN false ELSE is_active END WHERE code = $1 AND is_active = true AND use_count < max_uses\"#, ) .bind(code) .bind",
+              "sqlx::query( r#\"UPDATE invite_codes SET use_count = use_count + 1, used_at = CASE WHEN use_count + 1 >= max_uses THEN now() ELSE used_at END, used_by = CASE WHEN use_count + 1 >= max_uses THEN $2 ELSE used_by END, is_active = CASE WHEN use_count + 1 >= max_uses THEN false ELSE is_active END WHERE code = $1 AND is_active = true AND use_count < max_uses\"#, ) .bind",
+              "sqlx::query"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query( r#\"UPDATE invite_codes SET use_count = use_count + 1, used_at = CASE WHEN use_count + 1 >= max_uses THEN now() ELSE used_at END, used_by = CASE WHEN use_count + 1 >= max_uses THEN $2 ELSE used_by END, is_active = CASE WHEN use_count + 1 >= max_uses THEN false ELSE is_active END WHERE code = $1 AND is_active = true AND use_count < max_uses\"#, ) .bind(code) .bind(user_id) .execute",
+              "bytescape-server.src.db:sqlx::query( r#\"UPDATE invite_codes SET use_count = use_count + 1, used_at = CASE WHEN use_count + 1 >= max_uses THEN now() ELSE used_at END, used_by = CASE WHEN use_count + 1 >= max_uses THEN $2 ELSE used_by END, is_active = CASE WHEN use_count + 1 >= max_uses THEN false ELSE is_active END WHERE code = $1 AND is_active = true AND use_count < max_uses\"#, ) .bind(code) .bind",
+              "bytescape-server.src.db:sqlx::query( r#\"UPDATE invite_codes SET use_count = use_count + 1, used_at = CASE WHEN use_count + 1 >= max_uses THEN now() ELSE used_at END, used_by = CASE WHEN use_count + 1 >= max_uses THEN $2 ELSE used_by END, is_active = CASE WHEN use_count + 1 >= max_uses THEN false ELSE is_active END WHERE code = $1 AND is_active = true AND use_count < max_uses\"#, ) .bind",
+              "bytescape-server.src.db:sqlx::query"
+            ]
+          }
+        },
+        {
+          "id": "flow-d226bb99bcad5aa0:n3",
+          "kind": "action",
+          "label": "Handle internal condition: result.rows_affected() > 0",
+          "location": {
+            "path": "bytescape-server/src/db/invite_codes.rs",
+            "start_line": 28,
+            "end_line": 32
+          },
+          "evidence": "INFERRED",
+          "detail": "if result.rows_affected() > 0 { Ok(()) } else { Err(sqlx::Error::RowNotFound) }",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-d226bb99bcad5aa0:n4",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/invite_codes.rs",
+            "start_line": 14,
+            "end_line": 33
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-d226bb99bcad5aa0:e1",
+          "source": "flow-d226bb99bcad5aa0:n1",
+          "target": "flow-d226bb99bcad5aa0:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-d226bb99bcad5aa0:e2",
+          "source": "flow-d226bb99bcad5aa0:n2",
+          "target": "flow-d226bb99bcad5aa0:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-d226bb99bcad5aa0:e3",
+          "source": "flow-d226bb99bcad5aa0:n3",
+          "target": "flow-d226bb99bcad5aa0:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-965f2971fc8ff605",
+      "name": "InviteCodeRow.is_valid",
+      "symbol": "bytescape-server.src.db:InviteCodeRow.is_valid",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/invite_codes.rs",
+        "start_line": 36,
+        "end_line": 44
+      },
+      "nodes": [
+        {
+          "id": "flow-965f2971fc8ff605:n1",
+          "kind": "entry",
+          "label": "InviteCodeRow.is_valid",
+          "location": {
+            "path": "bytescape-server/src/db/invite_codes.rs",
+            "start_line": 36,
+            "end_line": 44
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:InviteCodeRow.is_valid",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-965f2971fc8ff605:n2",
+          "kind": "call",
+          "label": "Call sqlx::query_as( r#\"SELECT EXISTS(SELECT 1 FROM invite_codes WHERE code = $1 AND is_active = true AND use_count < m...",
+          "location": {
+            "path": "bytescape-server/src/db/invite_codes.rs",
+            "start_line": 37,
+            "end_line": 42
+          },
+          "evidence": "VERIFIED",
+          "detail": "let row: (bool,) = sqlx::query_as( r#\"SELECT EXISTS(SELECT 1 FROM invite_codes WHERE code = $1 AND is_active = true AND use_count < max_uses)\"#, ) .bind(code) .fetch_one(pool) .await?;",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as( r#\"SELECT EXISTS(SELECT 1 FROM invite_codes WHERE code = $1 AND is_active = true AND use_count < max_uses)\"#, ) .bind(code) .fetch_one",
+              "sqlx::query_as( r#\"SELECT EXISTS(SELECT 1 FROM invite_codes WHERE code = $1 AND is_active = true AND use_count < max_uses)\"#, ) .bind",
+              "sqlx::query_as"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query_as( r#\"SELECT EXISTS(SELECT 1 FROM invite_codes WHERE code = $1 AND is_active = true AND use_count < max_uses)\"#, ) .bind(code) .fetch_one",
+              "bytescape-server.src.db:sqlx::query_as( r#\"SELECT EXISTS(SELECT 1 FROM invite_codes WHERE code = $1 AND is_active = true AND use_count < max_uses)\"#, ) .bind",
+              "bytescape-server.src.db:sqlx::query_as"
+            ]
+          }
+        },
+        {
+          "id": "flow-965f2971fc8ff605:n3",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/db/invite_codes.rs",
+            "start_line": 43,
+            "end_line": 43
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(row.0)",
+          "metadata": {
+            "calls": [
+              "Ok"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:Ok"
+            ]
+          }
+        },
+        {
+          "id": "flow-965f2971fc8ff605:n4",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/invite_codes.rs",
+            "start_line": 36,
+            "end_line": 44
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-965f2971fc8ff605:e1",
+          "source": "flow-965f2971fc8ff605:n1",
+          "target": "flow-965f2971fc8ff605:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-965f2971fc8ff605:e2",
+          "source": "flow-965f2971fc8ff605:n2",
+          "target": "flow-965f2971fc8ff605:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-965f2971fc8ff605:e3",
+          "source": "flow-965f2971fc8ff605:n3",
+          "target": "flow-965f2971fc8ff605:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-27c35883faf12c21",
+      "name": "InviteCodeRow.create",
+      "symbol": "bytescape-server.src.db:InviteCodeRow.create",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/invite_codes.rs",
+        "start_line": 47,
+        "end_line": 58
+      },
+      "nodes": [
+        {
+          "id": "flow-27c35883faf12c21:n1",
+          "kind": "entry",
+          "label": "InviteCodeRow.create",
+          "location": {
+            "path": "bytescape-server/src/db/invite_codes.rs",
+            "start_line": 47,
+            "end_line": 58
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:InviteCodeRow.create",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-27c35883faf12c21:n2",
+          "kind": "call",
+          "label": "Call generate_code()",
+          "location": {
+            "path": "bytescape-server/src/db/invite_codes.rs",
+            "start_line": 48,
+            "end_line": 48
+          },
+          "evidence": "VERIFIED",
+          "detail": "let code = generate_code();",
+          "metadata": {
+            "calls": [
+              "generate_code"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:generate_code"
+            ]
+          }
+        },
+        {
+          "id": "flow-27c35883faf12c21:n3",
+          "kind": "call",
+          "label": "Call sqlx::query( r#\"INSERT INTO invite_codes (code, created_by, max_uses) VALUES ($1, $2, $3)\"#, ) .bind(&code) .bind(...",
+          "location": {
+            "path": "bytescape-server/src/db/invite_codes.rs",
+            "start_line": 49,
+            "end_line": 56
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query( r#\"INSERT INTO invite_codes (code, created_by, max_uses) VALUES ($1, $2, $3)\"#, ) .bind(&code) .bind(created_by) .bind(max_uses) .execute(pool) .await?",
+          "metadata": {
+            "calls": [
+              "sqlx::query( r#\"INSERT INTO invite_codes (code, created_by, max_uses) VALUES ($1, $2, $3)\"#, ) .bind(&code) .bind(created_by) .bind(max_uses) .execute",
+              "sqlx::query( r#\"INSERT INTO invite_codes (code, created_by, max_uses) VALUES ($1, $2, $3)\"#, ) .bind(&code) .bind(created_by) .bind",
+              "sqlx::query( r#\"INSERT INTO invite_codes (code, created_by, max_uses) VALUES ($1, $2, $3)\"#, ) .bind(&code) .bind",
+              "sqlx::query( r#\"INSERT INTO invite_codes (code, created_by, max_uses) VALUES ($1, $2, $3)\"#, ) .bind",
+              "sqlx::query"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query( r#\"INSERT INTO invite_codes (code, created_by, max_uses) VALUES ($1, $2, $3)\"#, ) .bind(&code) .bind(created_by) .bind(max_uses) .execute",
+              "bytescape-server.src.db:sqlx::query( r#\"INSERT INTO invite_codes (code, created_by, max_uses) VALUES ($1, $2, $3)\"#, ) .bind(&code) .bind(created_by) .bind",
+              "bytescape-server.src.db:sqlx::query( r#\"INSERT INTO invite_codes (code, created_by, max_uses) VALUES ($1, $2, $3)\"#, ) .bind(&code) .bind",
+              "bytescape-server.src.db:sqlx::query( r#\"INSERT INTO invite_codes (code, created_by, max_uses) VALUES ($1, $2, $3)\"#, ) .bind",
+              "bytescape-server.src.db:sqlx::query"
+            ]
+          }
+        },
+        {
+          "id": "flow-27c35883faf12c21:n4",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/db/invite_codes.rs",
+            "start_line": 57,
+            "end_line": 57
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(code)",
+          "metadata": {
+            "calls": [
+              "Ok"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:Ok"
+            ]
+          }
+        },
+        {
+          "id": "flow-27c35883faf12c21:n5",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/invite_codes.rs",
+            "start_line": 47,
+            "end_line": 58
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-27c35883faf12c21:e1",
+          "source": "flow-27c35883faf12c21:n1",
+          "target": "flow-27c35883faf12c21:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-27c35883faf12c21:e2",
+          "source": "flow-27c35883faf12c21:n2",
+          "target": "flow-27c35883faf12c21:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-27c35883faf12c21:e3",
+          "source": "flow-27c35883faf12c21:n3",
+          "target": "flow-27c35883faf12c21:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-27c35883faf12c21:e4",
+          "source": "flow-27c35883faf12c21:n4",
+          "target": "flow-27c35883faf12c21:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-f3b13f566817ecd3",
+      "name": "InviteCodeRow.list",
+      "symbol": "bytescape-server.src.db:InviteCodeRow.list",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/invite_codes.rs",
+        "start_line": 61,
+        "end_line": 74
+      },
+      "nodes": [
+        {
+          "id": "flow-f3b13f566817ecd3:n1",
+          "kind": "entry",
+          "label": "InviteCodeRow.list",
+          "location": {
+            "path": "bytescape-server/src/db/invite_codes.rs",
+            "start_line": 61,
+            "end_line": 74
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:InviteCodeRow.list",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-f3b13f566817ecd3:n2",
+          "kind": "call",
+          "label": "Call sqlx::query_as::<_, (String, i32, i32, bool, Option<sqlx::types::chrono::DateTime<sqlx::types::chrono::Utc>>)>( r#...",
+          "location": {
+            "path": "bytescape-server/src/db/invite_codes.rs",
+            "start_line": 62,
+            "end_line": 66
+          },
+          "evidence": "VERIFIED",
+          "detail": "let rows = sqlx::query_as::<_, (String, i32, i32, bool, Option<sqlx::types::chrono::DateTime<sqlx::types::chrono::Utc>>)>( r#\"SELECT code, max_uses, use_count, is_active, used_at FROM invite_codes ORDER BY created_at DESC\"#, ) .fetch_all(pool) .await?;",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as::<_, (String, i32, i32, bool, Option<sqlx::types::chrono::DateTime<sqlx::types::chrono::Utc>>)>( r#\"SELECT code, max_uses, use_count, is_active, used_at FROM invite_codes ORDER BY created_at DESC\"#, ) .fetch_all",
+              "sqlx::query_as::<_, (String, i32, i32, bool, Option<sqlx::types::chrono::DateTime<sqlx::types::chrono::Utc>>)>"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query_as::<_, (String, i32, i32, bool, Option<sqlx::types::chrono::DateTime<sqlx::types::chrono::Utc>>)>( r#\"SELECT code, max_uses, use_count, is_active, used_at FROM invite_codes ORDER BY created_at DESC\"#, ) .fetch_all",
+              "bytescape-server.src.db:sqlx::query_as::<_, (String, i32, i32, bool, Option<sqlx::types::chrono::DateTime<sqlx::types::chrono::Utc>>)>"
+            ]
+          }
+        },
+        {
+          "id": "flow-f3b13f566817ecd3:n3",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/db/invite_codes.rs",
+            "start_line": 67,
+            "end_line": 73
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(rows.iter().map(|r| InviteCodeInfo { code: r.0.clone(), max_uses: r.1, use_count: r.2, is_active: r.3, used_at: r.4.map(|t| t.to_rfc3339()), }).collect())",
+          "metadata": {
+            "calls": [
+              "Ok",
+              "rows.iter().map(|r| InviteCodeInfo { code: r.0.clone(), max_uses: r.1, use_count: r.2, is_active: r.3, used_at: r.4.map(|t| t.to_rfc3339()), }).collect",
+              "rows.iter().map",
+              "rows.iter"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:Ok",
+              "bytescape-server.src.db:rows.iter().map(|r| InviteCodeInfo { code: r.0.clone(), max_uses: r.1, use_count: r.2, is_active: r.3, used_at: r.4.map(|t| t.to_rfc3339()), }).collect",
+              "bytescape-server.src.db:rows.iter().map",
+              "bytescape-server.src.db:rows.iter"
+            ]
+          }
+        },
+        {
+          "id": "flow-f3b13f566817ecd3:n4",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/invite_codes.rs",
+            "start_line": 61,
+            "end_line": 74
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-f3b13f566817ecd3:e1",
+          "source": "flow-f3b13f566817ecd3:n1",
+          "target": "flow-f3b13f566817ecd3:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-f3b13f566817ecd3:e2",
+          "source": "flow-f3b13f566817ecd3:n2",
+          "target": "flow-f3b13f566817ecd3:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-f3b13f566817ecd3:e3",
+          "source": "flow-f3b13f566817ecd3:n3",
+          "target": "flow-f3b13f566817ecd3:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-1e729591b6f5bc6b",
+      "name": "generate_code",
+      "symbol": "bytescape-server.src.db:generate_code",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": false,
+      "location": {
+        "path": "bytescape-server/src/db/invite_codes.rs",
+        "start_line": 85,
+        "end_line": 89
+      },
+      "nodes": [
+        {
+          "id": "flow-1e729591b6f5bc6b:n1",
+          "kind": "entry",
+          "label": "generate_code",
+          "location": {
+            "path": "bytescape-server/src/db/invite_codes.rs",
+            "start_line": 85,
+            "end_line": 89
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:generate_code",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-1e729591b6f5bc6b:n2",
+          "kind": "action",
+          "label": "use rand::Rng",
+          "location": {
+            "path": "bytescape-server/src/db/invite_codes.rs",
+            "start_line": 86,
+            "end_line": 86
+          },
+          "evidence": "VERIFIED",
+          "detail": "use rand::Rng;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-1e729591b6f5bc6b:n3",
+          "kind": "call",
+          "label": "Call \"ABCDEFGHJKLMNPQRSTUVWXYZ23456789\".chars().collect()",
+          "location": {
+            "path": "bytescape-server/src/db/invite_codes.rs",
+            "start_line": 87,
+            "end_line": 87
+          },
+          "evidence": "VERIFIED",
+          "detail": "let chars: Vec<char> = \"ABCDEFGHJKLMNPQRSTUVWXYZ23456789\".chars().collect();",
+          "metadata": {
+            "calls": [
+              "\"ABCDEFGHJKLMNPQRSTUVWXYZ23456789\".chars().collect",
+              "\"ABCDEFGHJKLMNPQRSTUVWXYZ23456789\".chars"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:\"ABCDEFGHJKLMNPQRSTUVWXYZ23456789\".chars().collect",
+              "bytescape-server.src.db:\"ABCDEFGHJKLMNPQRSTUVWXYZ23456789\".chars"
+            ]
+          }
+        },
+        {
+          "id": "flow-1e729591b6f5bc6b:n4",
+          "kind": "call",
+          "label": "Call (0..16).map(|_| chars[rand::thread_rng().gen_range(0..chars.len())]).collect()",
+          "location": {
+            "path": "bytescape-server/src/db/invite_codes.rs",
+            "start_line": 88,
+            "end_line": 88
+          },
+          "evidence": "VERIFIED",
+          "detail": "(0..16).map(|_| chars[rand::thread_rng().gen_range(0..chars.len())]).collect()",
+          "metadata": {
+            "calls": [
+              "(0..16).map(|_| chars[rand::thread_rng().gen_range(0..chars.len())]).collect",
+              "(0..16).map"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:(0..16).map(|_| chars[rand::thread_rng().gen_range(0..chars.len())]).collect",
+              "bytescape-server.src.db:(0..16).map"
+            ]
+          }
+        },
+        {
+          "id": "flow-1e729591b6f5bc6b:n5",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/invite_codes.rs",
+            "start_line": 85,
+            "end_line": 89
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-1e729591b6f5bc6b:e1",
+          "source": "flow-1e729591b6f5bc6b:n1",
+          "target": "flow-1e729591b6f5bc6b:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-1e729591b6f5bc6b:e2",
+          "source": "flow-1e729591b6f5bc6b:n2",
+          "target": "flow-1e729591b6f5bc6b:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-1e729591b6f5bc6b:e3",
+          "source": "flow-1e729591b6f5bc6b:n3",
+          "target": "flow-1e729591b6f5bc6b:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-1e729591b6f5bc6b:e4",
+          "source": "flow-1e729591b6f5bc6b:n4",
+          "target": "flow-1e729591b6f5bc6b:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    }
+  ],
+  "enums": {},
+  "constants": {},
+  "dependencies": []
+}

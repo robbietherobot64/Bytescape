@@ -1,0 +1,213 @@
+{
+  "path": "bytescape-server/src/appview/handle_resolver.rs",
+  "language": "rust",
+  "sha256": "285e8b4ec09432598b8db07f97122e9e4f39c0b20ad54e33b4ab386a36e7d88f",
+  "flows": [
+    {
+      "id": "flow-0b519fd1f1315133",
+      "name": "start_handle_resolver",
+      "symbol": "bytescape-server.src.appview:start_handle_resolver",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/appview/handle_resolver.rs",
+        "start_line": 10,
+        "end_line": 206
+      },
+      "nodes": [
+        {
+          "id": "flow-0b519fd1f1315133:n1",
+          "kind": "entry",
+          "label": "start_handle_resolver",
+          "location": {
+            "path": "bytescape-server/src/appview/handle_resolver.rs",
+            "start_line": 10,
+            "end_line": 206
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.appview:start_handle_resolver",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-0b519fd1f1315133:n2",
+          "kind": "call",
+          "label": "Call sqlx::query_scalar( \"SELECT DISTINCT author_did FROM ( \\ (SELECT author_did FROM appview_posts \\ WHERE author_hand...",
+          "location": {
+            "path": "bytescape-server/src/appview/handle_resolver.rs",
+            "start_line": 11,
+            "end_line": 205
+          },
+          "evidence": "VERIFIED",
+          "detail": "tokio::spawn(async move { tracing::info!(\"[HandleResolver] background worker started\"); loop { // 1. Fetch up to 5 distinct DIDs whose posts or events still lack // a handle. Events indexed from the firehose rarely have posts, // so without the calendar_events arm their authors never resolve // and the UI falls back to raw DIDs. // // Each arm is LIMIT-bounded before the UNION: the outer // DISTINCT-over-the-union forced Postgres to aggregate every // unresolved row first (2.8M rows, a 28s scan...",
+          "metadata": {
+            "calls": [
+              "tokio::spawn",
+              "sqlx::query_scalar( \"SELECT DISTINCT author_did FROM ( \\ (SELECT author_did FROM appview_posts \\ WHERE author_handle IS NULL AND author_did IS NOT NULL \\ LIMIT 5) \\ UNION ALL \\ (SELECT author_did FROM calendar_events \\ WHERE author_handle IS NULL AND author_did IS NOT NULL \\ LIMIT 5) \\ UNION ALL \\ (SELECT author_did FROM classified_listings \\ WHERE author_handle IS NULL AND author_did IS NOT NULL \\ LIMIT 5) \\ ) missing \\ LIMIT 5\", ) .fetch_all(&db) .await .unwrap_or_default",
+              "sqlx::query_scalar( \"SELECT DISTINCT author_did FROM ( \\ (SELECT author_did FROM appview_posts \\ WHERE author_handle IS NULL AND author_did IS NOT NULL \\ LIMIT 5) \\ UNION ALL \\ (SELECT author_did FROM calendar_events \\ WHERE author_handle IS NULL AND author_did IS NOT NULL \\ LIMIT 5) \\ UNION ALL \\ (SELECT author_did FROM classified_listings \\ WHERE author_handle IS NULL AND author_did IS NOT NULL \\ LIMIT 5) \\ ) missing \\ LIMIT 5\", ) .fetch_all",
+              "sqlx::query_scalar",
+              "dids.is_empty",
+              "tokio::time::sleep",
+              "std::time::Duration::from_secs",
+              "dids .iter() .map(|d| format!(\"actors={}\", d)) .collect::<Vec<_>>() .join",
+              "dids .iter() .map(|d| format!(\"actors={}\", d)) .collect::<Vec<_>>",
+              "dids .iter() .map",
+              "dids .iter",
+              "reqwest::Client::new() .get(&url) .timeout(std::time::Duration::from_secs(10)) .send",
+              "reqwest::Client::new() .get(&url) .timeout",
+              "reqwest::Client::new() .get",
+              "reqwest::Client::new",
+              "std::time::Duration::from_secs",
+              "resp.status().is_success",
+              "resp.status",
+              "resp.json::<serde_json::Value>",
+              "json.get(\"profiles\").and_then",
+              "json.get",
+              "profile .get(\"handle\") .and_then",
+              "profile .get",
+              "profile .get(\"did\") .and_then",
+              "profile .get",
+              "profile .get(\"avatar\") .and_then",
+              "profile .get",
+              "profile .get(\"displayName\") .and_then",
+              "profile .get",
+              "sqlx::query( \"INSERT INTO appview_did_handle (did, handle) \\ VALUES ($1, $2) \\ ON CONFLICT (did) DO UPDATE SET handle = EXCLUDED.handle\", ) .bind(did) .bind(handle) .execute",
+              "sqlx::query( \"INSERT INTO appview_did_handle (did, handle) \\ VALUES ($1, $2) \\ ON CONFLICT (did) DO UPDATE SET handle = EXCLUDED.handle\", ) .bind(did) .bind",
+              "sqlx::query( \"INSERT INTO appview_did_handle (did, handle) \\ VALUES ($1, $2) \\ ON CONFLICT (did) DO UPDATE SET handle = EXCLUDED.handle\", ) .bind",
+              "sqlx::query",
+              "db.begin",
+              "sqlx::query(\"SET LOCAL statement_timeout = '5s'\") .execute",
+              "sqlx::query",
+              "sqlx::query( \"UPDATE appview_posts \\ SET author_handle = COALESCE(author_handle, $1), \\ author_avatar = COALESCE($2, author_avatar), \\ author_display_name = COALESCE($3, author_display_name) \\ WHERE author_did = $4\", ) .bind(handle) .bind(avatar) .bind(display_name) .bind(did) .execute",
+              "sqlx::query( \"UPDATE appview_posts \\ SET author_handle = COALESCE(author_handle, $1), \\ author_avatar = COALESCE($2, author_avatar), \\ author_display_name = COALESCE($3, author_display_name) \\ WHERE author_did = $4\", ) .bind(handle) .bind(avatar) .bind(display_name) .bind",
+              "sqlx::query( \"UPDATE appview_posts \\ SET author_handle = COALESCE(author_handle, $1), \\ author_avatar = COALESCE($2, author_avatar), \\ author_display_name = COALESCE($3, author_display_name) \\ WHERE author_did = $4\", ) .bind(handle) .bind(avatar) .bind",
+              "sqlx::query( \"UPDATE appview_posts \\ SET author_handle = COALESCE(author_handle, $1), \\ author_avatar = COALESCE($2, author_avatar), \\ author_display_name = COALESCE($3, author_display_name) \\ WHERE author_did = $4\", ) .bind(handle) .bind",
+              "sqlx::query( \"UPDATE appview_posts \\ SET author_handle = COALESCE(author_handle, $1), \\ author_avatar = COALESCE($2, author_avatar), \\ author_display_name = COALESCE($3, author_display_name) \\ WHERE author_did = $4\", ) .bind",
+              "sqlx::query",
+              "sqlx::query( \"UPDATE calendar_events \\ SET author_handle = COALESCE(author_handle, $1) \\ WHERE author_did = $2\", ) .bind(handle) .bind(did) .execute",
+              "sqlx::query( \"UPDATE calendar_events \\ SET author_handle = COALESCE(author_handle, $1) \\ WHERE author_did = $2\", ) .bind(handle) .bind",
+              "sqlx::query( \"UPDATE calendar_events \\ SET author_handle = COALESCE(author_handle, $1) \\ WHERE author_did = $2\", ) .bind",
+              "sqlx::query",
+              "sqlx::query( \"UPDATE classified_listings \\ SET author_handle = COALESCE(author_handle, $1) \\ WHERE author_did = $2\", ) .bind(handle) .bind(did) .execute",
+              "sqlx::query( \"UPDATE classified_listings \\ SET author_handle = COALESCE(author_handle, $1) \\ WHERE author_did = $2\", ) .bind(handle) .bind",
+              "sqlx::query( \"UPDATE classified_listings \\ SET author_handle = COALESCE(author_handle, $1) \\ WHERE author_did = $2\", ) .bind",
+              "sqlx::query",
+              "tx.commit",
+              "tokio::time::sleep",
+              "std::time::Duration::from_secs"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read",
+              "db_write",
+              "network"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.appview:tokio::spawn",
+              "bytescape-server.src.appview:sqlx::query_scalar( \"SELECT DISTINCT author_did FROM ( \\ (SELECT author_did FROM appview_posts \\ WHERE author_handle IS NULL AND author_did IS NOT NULL \\ LIMIT 5) \\ UNION ALL \\ (SELECT author_did FROM calendar_events \\ WHERE author_handle IS NULL AND author_did IS NOT NULL \\ LIMIT 5) \\ UNION ALL \\ (SELECT author_did FROM classified_listings \\ WHERE author_handle IS NULL AND author_did IS NOT NULL \\ LIMIT 5) \\ ) missing \\ LIMIT 5\", ) .fetch_all(&db) .await .unwrap_or_default",
+              "bytescape-server.src.appview:sqlx::query_scalar( \"SELECT DISTINCT author_did FROM ( \\ (SELECT author_did FROM appview_posts \\ WHERE author_handle IS NULL AND author_did IS NOT NULL \\ LIMIT 5) \\ UNION ALL \\ (SELECT author_did FROM calendar_events \\ WHERE author_handle IS NULL AND author_did IS NOT NULL \\ LIMIT 5) \\ UNION ALL \\ (SELECT author_did FROM classified_listings \\ WHERE author_handle IS NULL AND author_did IS NOT NULL \\ LIMIT 5) \\ ) missing \\ LIMIT 5\", ) .fetch_all",
+              "bytescape-server.src.appview:sqlx::query_scalar",
+              "bytescape-server.src.appview:dids.is_empty",
+              "bytescape-server.src.appview:tokio::time::sleep",
+              "bytescape-server.src.appview:std::time::Duration::from_secs",
+              "bytescape-server.src.appview:dids .iter() .map(|d| format!(\"actors={}\", d)) .collect::<Vec<_>>() .join",
+              "bytescape-server.src.appview:dids .iter() .map(|d| format!(\"actors={}\", d)) .collect::<Vec<_>>",
+              "bytescape-server.src.appview:dids .iter() .map",
+              "bytescape-server.src.appview:dids .iter",
+              "bytescape-server.src.appview:reqwest::Client::new() .get(&url) .timeout(std::time::Duration::from_secs(10)) .send",
+              "bytescape-server.src.appview:reqwest::Client::new() .get(&url) .timeout",
+              "bytescape-server.src.appview:reqwest::Client::new() .get",
+              "bytescape-server.src.appview:reqwest::Client::new",
+              "bytescape-server.src.appview:std::time::Duration::from_secs",
+              "bytescape-server.src.appview:resp.status().is_success",
+              "bytescape-server.src.appview:resp.status",
+              "bytescape-server.src.appview:resp.json::<serde_json::Value>",
+              "bytescape-server.src.appview:json.get(\"profiles\").and_then",
+              "bytescape-server.src.appview:json.get",
+              "bytescape-server.src.appview:profile .get(\"handle\") .and_then",
+              "bytescape-server.src.appview:profile .get",
+              "bytescape-server.src.appview:profile .get(\"did\") .and_then",
+              "bytescape-server.src.appview:profile .get",
+              "bytescape-server.src.appview:profile .get(\"avatar\") .and_then",
+              "bytescape-server.src.appview:profile .get",
+              "bytescape-server.src.appview:profile .get(\"displayName\") .and_then",
+              "bytescape-server.src.appview:profile .get",
+              "bytescape-server.src.appview:sqlx::query( \"INSERT INTO appview_did_handle (did, handle) \\ VALUES ($1, $2) \\ ON CONFLICT (did) DO UPDATE SET handle = EXCLUDED.handle\", ) .bind(did) .bind(handle) .execute",
+              "bytescape-server.src.appview:sqlx::query( \"INSERT INTO appview_did_handle (did, handle) \\ VALUES ($1, $2) \\ ON CONFLICT (did) DO UPDATE SET handle = EXCLUDED.handle\", ) .bind(did) .bind",
+              "bytescape-server.src.appview:sqlx::query( \"INSERT INTO appview_did_handle (did, handle) \\ VALUES ($1, $2) \\ ON CONFLICT (did) DO UPDATE SET handle = EXCLUDED.handle\", ) .bind",
+              "bytescape-server.src.appview:sqlx::query",
+              "bytescape-server.src.appview:db.begin",
+              "bytescape-server.src.appview:sqlx::query(\"SET LOCAL statement_timeout = '5s'\") .execute",
+              "bytescape-server.src.appview:sqlx::query",
+              "bytescape-server.src.appview:sqlx::query( \"UPDATE appview_posts \\ SET author_handle = COALESCE(author_handle, $1), \\ author_avatar = COALESCE($2, author_avatar), \\ author_display_name = COALESCE($3, author_display_name) \\ WHERE author_did = $4\", ) .bind(handle) .bind(avatar) .bind(display_name) .bind(did) .execute",
+              "bytescape-server.src.appview:sqlx::query( \"UPDATE appview_posts \\ SET author_handle = COALESCE(author_handle, $1), \\ author_avatar = COALESCE($2, author_avatar), \\ author_display_name = COALESCE($3, author_display_name) \\ WHERE author_did = $4\", ) .bind(handle) .bind(avatar) .bind(display_name) .bind",
+              "bytescape-server.src.appview:sqlx::query( \"UPDATE appview_posts \\ SET author_handle = COALESCE(author_handle, $1), \\ author_avatar = COALESCE($2, author_avatar), \\ author_display_name = COALESCE($3, author_display_name) \\ WHERE author_did = $4\", ) .bind(handle) .bind(avatar) .bind",
+              "bytescape-server.src.appview:sqlx::query( \"UPDATE appview_posts \\ SET author_handle = COALESCE(author_handle, $1), \\ author_avatar = COALESCE($2, author_avatar), \\ author_display_name = COALESCE($3, author_display_name) \\ WHERE author_did = $4\", ) .bind(handle) .bind",
+              "bytescape-server.src.appview:sqlx::query( \"UPDATE appview_posts \\ SET author_handle = COALESCE(author_handle, $1), \\ author_avatar = COALESCE($2, author_avatar), \\ author_display_name = COALESCE($3, author_display_name) \\ WHERE author_did = $4\", ) .bind",
+              "bytescape-server.src.appview:sqlx::query",
+              "bytescape-server.src.appview:sqlx::query( \"UPDATE calendar_events \\ SET author_handle = COALESCE(author_handle, $1) \\ WHERE author_did = $2\", ) .bind(handle) .bind(did) .execute",
+              "bytescape-server.src.appview:sqlx::query( \"UPDATE calendar_events \\ SET author_handle = COALESCE(author_handle, $1) \\ WHERE author_did = $2\", ) .bind(handle) .bind",
+              "bytescape-server.src.appview:sqlx::query( \"UPDATE calendar_events \\ SET author_handle = COALESCE(author_handle, $1) \\ WHERE author_did = $2\", ) .bind",
+              "bytescape-server.src.appview:sqlx::query",
+              "bytescape-server.src.appview:sqlx::query( \"UPDATE classified_listings \\ SET author_handle = COALESCE(author_handle, $1) \\ WHERE author_did = $2\", ) .bind(handle) .bind(did) .execute",
+              "bytescape-server.src.appview:sqlx::query( \"UPDATE classified_listings \\ SET author_handle = COALESCE(author_handle, $1) \\ WHERE author_did = $2\", ) .bind(handle) .bind",
+              "bytescape-server.src.appview:sqlx::query( \"UPDATE classified_listings \\ SET author_handle = COALESCE(author_handle, $1) \\ WHERE author_did = $2\", ) .bind",
+              "bytescape-server.src.appview:sqlx::query",
+              "bytescape-server.src.appview:tx.commit",
+              "bytescape-server.src.appview:tokio::time::sleep",
+              "bytescape-server.src.appview:std::time::Duration::from_secs"
+            ]
+          }
+        },
+        {
+          "id": "flow-0b519fd1f1315133:n3",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/appview/handle_resolver.rs",
+            "start_line": 10,
+            "end_line": 206
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-0b519fd1f1315133:e1",
+          "source": "flow-0b519fd1f1315133:n1",
+          "target": "flow-0b519fd1f1315133:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-0b519fd1f1315133:e2",
+          "source": "flow-0b519fd1f1315133:n2",
+          "target": "flow-0b519fd1f1315133:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    }
+  ],
+  "enums": {},
+  "constants": {},
+  "dependencies": []
+}

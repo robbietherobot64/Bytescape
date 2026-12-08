@@ -1,0 +1,1596 @@
+{
+  "path": "bytescape-frontend/src/components/profile/widgets/WidgetProfileHeader.tsx",
+  "language": "typescript",
+  "sha256": "7f91ac70e36201e319456e62106ab0dbcc46fe96599437d24cacd4f56c0567e8",
+  "flows": [
+    {
+      "id": "flow-b72398243a898b91",
+      "name": "ageFromBirthday",
+      "symbol": "bytescape-frontend.src.components.profile.widgets.WidgetProfileHeader:ageFromBirthday",
+      "language": "typescript",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": false,
+      "location": {
+        "path": "bytescape-frontend/src/components/profile/widgets/WidgetProfileHeader.tsx",
+        "start_line": 64,
+        "end_line": 73
+      },
+      "nodes": [
+        {
+          "id": "flow-b72398243a898b91:n1",
+          "kind": "entry",
+          "label": "ageFromBirthday",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/widgets/WidgetProfileHeader.tsx",
+            "start_line": 64,
+            "end_line": 73
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-frontend.src.components.profile.widgets.WidgetProfileHeader:ageFromBirthday",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b72398243a898b91:n2",
+          "kind": "decision",
+          "label": "!birthday",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/widgets/WidgetProfileHeader.tsx",
+            "start_line": 65,
+            "end_line": 65
+          },
+          "evidence": "VERIFIED",
+          "detail": "!birthday",
+          "metadata": {
+            "condition": "!birthday",
+            "domain": "",
+            "values": [],
+            "subject": "birthday",
+            "operator": "",
+            "negation": true,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "returns",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b72398243a898b91:n3",
+          "kind": "terminal",
+          "label": "Return null",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/widgets/WidgetProfileHeader.tsx",
+            "start_line": 65,
+            "end_line": 65
+          },
+          "evidence": "VERIFIED",
+          "detail": "return null;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b72398243a898b91:n4",
+          "kind": "action",
+          "label": "Set birth",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/widgets/WidgetProfileHeader.tsx",
+            "start_line": 66,
+            "end_line": 66
+          },
+          "evidence": "VERIFIED",
+          "detail": "const birth = new Date(birthday);",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b72398243a898b91:n5",
+          "kind": "decision",
+          "label": "isNaN(birth.getTime())",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/widgets/WidgetProfileHeader.tsx",
+            "start_line": 67,
+            "end_line": 67
+          },
+          "evidence": "VERIFIED",
+          "detail": "isNaN(birth.getTime())",
+          "metadata": {
+            "condition": "isNaN(birth.getTime())",
+            "domain": "",
+            "values": [],
+            "subject": "isNaN(birth.getTime())",
+            "operator": "",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "returns",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b72398243a898b91:n6",
+          "kind": "terminal",
+          "label": "Return null",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/widgets/WidgetProfileHeader.tsx",
+            "start_line": 67,
+            "end_line": 67
+          },
+          "evidence": "VERIFIED",
+          "detail": "return null;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b72398243a898b91:n7",
+          "kind": "action",
+          "label": "Set now",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/widgets/WidgetProfileHeader.tsx",
+            "start_line": 68,
+            "end_line": 68
+          },
+          "evidence": "VERIFIED",
+          "detail": "const now = new Date();",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b72398243a898b91:n8",
+          "kind": "call",
+          "label": "Call now.getFullYear()",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/widgets/WidgetProfileHeader.tsx",
+            "start_line": 69,
+            "end_line": 69
+          },
+          "evidence": "VERIFIED",
+          "detail": "let age = now.getFullYear() - birth.getFullYear();",
+          "metadata": {
+            "calls": [
+              "now.getFullYear",
+              "birth.getFullYear"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.profile.widgets.WidgetProfileHeader:now.getFullYear",
+              "bytescape-frontend.src.components.profile.widgets.WidgetProfileHeader:birth.getFullYear"
+            ]
+          }
+        },
+        {
+          "id": "flow-b72398243a898b91:n9",
+          "kind": "call",
+          "label": "Call now.getMonth()",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/widgets/WidgetProfileHeader.tsx",
+            "start_line": 70,
+            "end_line": 70
+          },
+          "evidence": "VERIFIED",
+          "detail": "const m = now.getMonth() - birth.getMonth();",
+          "metadata": {
+            "calls": [
+              "now.getMonth",
+              "birth.getMonth"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.profile.widgets.WidgetProfileHeader:now.getMonth",
+              "bytescape-frontend.src.components.profile.widgets.WidgetProfileHeader:birth.getMonth"
+            ]
+          }
+        },
+        {
+          "id": "flow-b72398243a898b91:n10",
+          "kind": "action",
+          "label": "Handle internal condition: m < 0 || (m === 0 && now.getDate() < birth.getDate())",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/widgets/WidgetProfileHeader.tsx",
+            "start_line": 71,
+            "end_line": 71
+          },
+          "evidence": "INFERRED",
+          "detail": "if (m < 0 || (m === 0 && now.getDate() < birth.getDate())) age--;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b72398243a898b91:n11",
+          "kind": "terminal",
+          "label": "Return age",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/widgets/WidgetProfileHeader.tsx",
+            "start_line": 72,
+            "end_line": 72
+          },
+          "evidence": "VERIFIED",
+          "detail": "return age;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-b72398243a898b91:e1",
+          "source": "flow-b72398243a898b91:n1",
+          "target": "flow-b72398243a898b91:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b72398243a898b91:e2",
+          "source": "flow-b72398243a898b91:n2",
+          "target": "flow-b72398243a898b91:n3",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b72398243a898b91:e3",
+          "source": "flow-b72398243a898b91:n2",
+          "target": "flow-b72398243a898b91:n4",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b72398243a898b91:e4",
+          "source": "flow-b72398243a898b91:n4",
+          "target": "flow-b72398243a898b91:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b72398243a898b91:e5",
+          "source": "flow-b72398243a898b91:n5",
+          "target": "flow-b72398243a898b91:n6",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b72398243a898b91:e6",
+          "source": "flow-b72398243a898b91:n5",
+          "target": "flow-b72398243a898b91:n7",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b72398243a898b91:e7",
+          "source": "flow-b72398243a898b91:n7",
+          "target": "flow-b72398243a898b91:n8",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b72398243a898b91:e8",
+          "source": "flow-b72398243a898b91:n8",
+          "target": "flow-b72398243a898b91:n9",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b72398243a898b91:e9",
+          "source": "flow-b72398243a898b91:n9",
+          "target": "flow-b72398243a898b91:n10",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b72398243a898b91:e10",
+          "source": "flow-b72398243a898b91:n10",
+          "target": "flow-b72398243a898b91:n11",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": false,
+        "default_export": false,
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-d0a67a42c48413f2",
+      "name": "fmtBirthday",
+      "symbol": "bytescape-frontend.src.components.profile.widgets.WidgetProfileHeader:fmtBirthday",
+      "language": "typescript",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": false,
+      "location": {
+        "path": "bytescape-frontend/src/components/profile/widgets/WidgetProfileHeader.tsx",
+        "start_line": 75,
+        "end_line": 80
+      },
+      "nodes": [
+        {
+          "id": "flow-d0a67a42c48413f2:n1",
+          "kind": "entry",
+          "label": "fmtBirthday",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/widgets/WidgetProfileHeader.tsx",
+            "start_line": 75,
+            "end_line": 80
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-frontend.src.components.profile.widgets.WidgetProfileHeader:fmtBirthday",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-d0a67a42c48413f2:n2",
+          "kind": "decision",
+          "label": "!birthday",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/widgets/WidgetProfileHeader.tsx",
+            "start_line": 76,
+            "end_line": 76
+          },
+          "evidence": "VERIFIED",
+          "detail": "!birthday",
+          "metadata": {
+            "condition": "!birthday",
+            "domain": "",
+            "values": [],
+            "subject": "birthday",
+            "operator": "",
+            "negation": true,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "returns",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-d0a67a42c48413f2:n3",
+          "kind": "terminal",
+          "label": "Return ''",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/widgets/WidgetProfileHeader.tsx",
+            "start_line": 76,
+            "end_line": 76
+          },
+          "evidence": "VERIFIED",
+          "detail": "return '';",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-d0a67a42c48413f2:n4",
+          "kind": "action",
+          "label": "Set d",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/widgets/WidgetProfileHeader.tsx",
+            "start_line": 77,
+            "end_line": 77
+          },
+          "evidence": "VERIFIED",
+          "detail": "const d = new Date(birthday);",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-d0a67a42c48413f2:n5",
+          "kind": "decision",
+          "label": "isNaN(d.getTime())",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/widgets/WidgetProfileHeader.tsx",
+            "start_line": 78,
+            "end_line": 78
+          },
+          "evidence": "VERIFIED",
+          "detail": "isNaN(d.getTime())",
+          "metadata": {
+            "condition": "isNaN(d.getTime())",
+            "domain": "",
+            "values": [],
+            "subject": "isNaN(d.getTime())",
+            "operator": "",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "returns",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-d0a67a42c48413f2:n6",
+          "kind": "terminal",
+          "label": "Return ''",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/widgets/WidgetProfileHeader.tsx",
+            "start_line": 78,
+            "end_line": 78
+          },
+          "evidence": "VERIFIED",
+          "detail": "return '';",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-d0a67a42c48413f2:n7",
+          "kind": "call",
+          "label": "Call d.toLocaleDateString()",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/widgets/WidgetProfileHeader.tsx",
+            "start_line": 79,
+            "end_line": 79
+          },
+          "evidence": "VERIFIED",
+          "detail": "return d.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });",
+          "metadata": {
+            "calls": [
+              "d.toLocaleDateString"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.profile.widgets.WidgetProfileHeader:d.toLocaleDateString"
+            ]
+          }
+        },
+        {
+          "id": "flow-d0a67a42c48413f2:n8",
+          "kind": "terminal",
+          "label": "Return d.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/widgets/WidgetProfileHeader.tsx",
+            "start_line": 79,
+            "end_line": 79
+          },
+          "evidence": "VERIFIED",
+          "detail": "return d.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-d0a67a42c48413f2:e1",
+          "source": "flow-d0a67a42c48413f2:n1",
+          "target": "flow-d0a67a42c48413f2:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-d0a67a42c48413f2:e2",
+          "source": "flow-d0a67a42c48413f2:n2",
+          "target": "flow-d0a67a42c48413f2:n3",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-d0a67a42c48413f2:e3",
+          "source": "flow-d0a67a42c48413f2:n2",
+          "target": "flow-d0a67a42c48413f2:n4",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-d0a67a42c48413f2:e4",
+          "source": "flow-d0a67a42c48413f2:n4",
+          "target": "flow-d0a67a42c48413f2:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-d0a67a42c48413f2:e5",
+          "source": "flow-d0a67a42c48413f2:n5",
+          "target": "flow-d0a67a42c48413f2:n6",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-d0a67a42c48413f2:e6",
+          "source": "flow-d0a67a42c48413f2:n5",
+          "target": "flow-d0a67a42c48413f2:n7",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-d0a67a42c48413f2:e7",
+          "source": "flow-d0a67a42c48413f2:n7",
+          "target": "flow-d0a67a42c48413f2:n8",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": false,
+        "default_export": false,
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-ea58bbad884d521b",
+      "name": "buildActiveFields",
+      "symbol": "bytescape-frontend.src.components.profile.widgets.WidgetProfileHeader:buildActiveFields",
+      "language": "typescript",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": false,
+      "location": {
+        "path": "bytescape-frontend/src/components/profile/widgets/WidgetProfileHeader.tsx",
+        "start_line": 82,
+        "end_line": 91
+      },
+      "nodes": [
+        {
+          "id": "flow-ea58bbad884d521b:n1",
+          "kind": "entry",
+          "label": "buildActiveFields",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/widgets/WidgetProfileHeader.tsx",
+            "start_line": 82,
+            "end_line": 91
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-frontend.src.components.profile.widgets.WidgetProfileHeader:buildActiveFields",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-ea58bbad884d521b:n2",
+          "kind": "decision",
+          "label": "!saved || saved.length === 0",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/widgets/WidgetProfileHeader.tsx",
+            "start_line": 83,
+            "end_line": 83
+          },
+          "evidence": "VERIFIED",
+          "detail": "!saved || saved.length === 0",
+          "metadata": {
+            "condition": "!saved || saved.length === 0",
+            "domain": "",
+            "values": [],
+            "subject": "saved || saved.length",
+            "operator": "==",
+            "negation": true,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "returns",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-ea58bbad884d521b:n3",
+          "kind": "terminal",
+          "label": "Return DEFAULT_FIELDS",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/widgets/WidgetProfileHeader.tsx",
+            "start_line": 83,
+            "end_line": 83
+          },
+          "evidence": "VERIFIED",
+          "detail": "return DEFAULT_FIELDS;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-ea58bbad884d521b:n4",
+          "kind": "call",
+          "label": "Call saved.map()",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/widgets/WidgetProfileHeader.tsx",
+            "start_line": 84,
+            "end_line": 84
+          },
+          "evidence": "VERIFIED",
+          "detail": "const map = new Map(saved.map(f => [f.field_key, f]));",
+          "metadata": {
+            "calls": [
+              "saved.map"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.profile.widgets.WidgetProfileHeader:saved.map"
+            ]
+          }
+        },
+        {
+          "id": "flow-ea58bbad884d521b:n5",
+          "kind": "action",
+          "label": "Repeat: for (const def of DEFAULT_FIELDS)",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/widgets/WidgetProfileHeader.tsx",
+            "start_line": 85,
+            "end_line": 89
+          },
+          "evidence": "INFERRED",
+          "detail": "for (const def of DEFAULT_FIELDS) { if (!map.has(def.field_key)) { map.set(def.field_key, { field_key: def.field_key, visible: false }); } }",
+          "metadata": {
+            "loop": true,
+            "body_outcome": "falls_through",
+            "has_else": false,
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-ea58bbad884d521b:n6",
+          "kind": "action",
+          "label": "Handle internal condition: !map.has(def.field_key)",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/widgets/WidgetProfileHeader.tsx",
+            "start_line": 86,
+            "end_line": 88
+          },
+          "evidence": "INFERRED",
+          "detail": "if (!map.has(def.field_key)) { map.set(def.field_key, { field_key: def.field_key, visible: false }); }",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-ea58bbad884d521b:n7",
+          "kind": "call",
+          "label": "Call Array.from()",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/widgets/WidgetProfileHeader.tsx",
+            "start_line": 90,
+            "end_line": 90
+          },
+          "evidence": "VERIFIED",
+          "detail": "return Array.from(map.values());",
+          "metadata": {
+            "calls": [
+              "Array.from",
+              "map.values"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.profile.widgets.WidgetProfileHeader:Array.from",
+              "bytescape-frontend.src.components.profile.widgets.WidgetProfileHeader:map.values"
+            ]
+          }
+        },
+        {
+          "id": "flow-ea58bbad884d521b:n8",
+          "kind": "terminal",
+          "label": "Return Array.from(map.values())",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/widgets/WidgetProfileHeader.tsx",
+            "start_line": 90,
+            "end_line": 90
+          },
+          "evidence": "VERIFIED",
+          "detail": "return Array.from(map.values());",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-ea58bbad884d521b:e1",
+          "source": "flow-ea58bbad884d521b:n1",
+          "target": "flow-ea58bbad884d521b:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ea58bbad884d521b:e2",
+          "source": "flow-ea58bbad884d521b:n2",
+          "target": "flow-ea58bbad884d521b:n3",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ea58bbad884d521b:e3",
+          "source": "flow-ea58bbad884d521b:n2",
+          "target": "flow-ea58bbad884d521b:n4",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ea58bbad884d521b:e4",
+          "source": "flow-ea58bbad884d521b:n4",
+          "target": "flow-ea58bbad884d521b:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ea58bbad884d521b:e5",
+          "source": "flow-ea58bbad884d521b:n5",
+          "target": "flow-ea58bbad884d521b:n6",
+          "label": "Iteration",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ea58bbad884d521b:e6",
+          "source": "flow-ea58bbad884d521b:n5",
+          "target": "flow-ea58bbad884d521b:n7",
+          "label": "Done",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ea58bbad884d521b:e7",
+          "source": "flow-ea58bbad884d521b:n6",
+          "target": "flow-ea58bbad884d521b:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ea58bbad884d521b:e8",
+          "source": "flow-ea58bbad884d521b:n7",
+          "target": "flow-ea58bbad884d521b:n8",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": false,
+        "default_export": false,
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-b77d1051a948dc8a",
+      "name": "WidgetProfileHeader",
+      "symbol": "bytescape-frontend.src.components.profile.widgets.WidgetProfileHeader:WidgetProfileHeader",
+      "language": "typescript",
+      "framework": "react",
+      "entry_kind": "component",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-frontend/src/components/profile/widgets/WidgetProfileHeader.tsx",
+        "start_line": 94,
+        "end_line": 697
+      },
+      "nodes": [
+        {
+          "id": "flow-b77d1051a948dc8a:n1",
+          "kind": "entry",
+          "label": "Component: WidgetProfileHeader",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/widgets/WidgetProfileHeader.tsx",
+            "start_line": 94,
+            "end_line": 697
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-frontend.src.components.profile.widgets.WidgetProfileHeader:WidgetProfileHeader",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b77d1051a948dc8a:n2",
+          "kind": "call",
+          "label": "Call useRef()",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/widgets/WidgetProfileHeader.tsx",
+            "start_line": 95,
+            "end_line": 95
+          },
+          "evidence": "VERIFIED",
+          "detail": "const avatarInputRef = useRef<HTMLInputElement>(null);",
+          "metadata": {
+            "calls": [
+              "useRef"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.profile.widgets.WidgetProfileHeader:useRef"
+            ]
+          }
+        },
+        {
+          "id": "flow-b77d1051a948dc8a:n3",
+          "kind": "call",
+          "label": "Call useRef()",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/widgets/WidgetProfileHeader.tsx",
+            "start_line": 96,
+            "end_line": 96
+          },
+          "evidence": "VERIFIED",
+          "detail": "const headerInputRef = useRef<HTMLInputElement>(null);",
+          "metadata": {
+            "calls": [
+              "useRef"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.profile.widgets.WidgetProfileHeader:useRef"
+            ]
+          }
+        },
+        {
+          "id": "flow-b77d1051a948dc8a:n4",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/widgets/WidgetProfileHeader.tsx",
+            "start_line": 97,
+            "end_line": 97
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [showConfig, setShowConfig] = useState(false);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.profile.widgets.WidgetProfileHeader:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-b77d1051a948dc8a:n5",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/widgets/WidgetProfileHeader.tsx",
+            "start_line": 98,
+            "end_line": 98
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [panelPos, setPanelPos] = useState({ top: 0, left: 0 });",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.profile.widgets.WidgetProfileHeader:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-b77d1051a948dc8a:n6",
+          "kind": "action",
+          "label": "// --- Data sources ---",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/widgets/WidgetProfileHeader.tsx",
+            "start_line": 100,
+            "end_line": 100
+          },
+          "evidence": "VERIFIED",
+          "detail": "// --- Data sources ---",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b77d1051a948dc8a:n7",
+          "kind": "action",
+          "label": "Set displayName",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/widgets/WidgetProfileHeader.tsx",
+            "start_line": 101,
+            "end_line": 101
+          },
+          "evidence": "VERIFIED",
+          "detail": "const displayName = editing && editForm ? (editForm.display_name as string || '') : profile.display_name;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b77d1051a948dc8a:n8",
+          "kind": "action",
+          "label": "Set avatarUrl",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/widgets/WidgetProfileHeader.tsx",
+            "start_line": 102,
+            "end_line": 102
+          },
+          "evidence": "VERIFIED",
+          "detail": "const avatarUrl = editing && editForm ? (editForm.avatar_url as string || profile.avatar_url || '') : profile.avatar_url || '';",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b77d1051a948dc8a:n9",
+          "kind": "action",
+          "label": "Set headerUrl",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/widgets/WidgetProfileHeader.tsx",
+            "start_line": 103,
+            "end_line": 103
+          },
+          "evidence": "VERIFIED",
+          "detail": "const headerUrl = editing && editForm ? (editForm.header_url as string || profile.header_url || '') : profile.header_url || '';",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b77d1051a948dc8a:n10",
+          "kind": "action",
+          "label": "// Source of truth: custom_profile_fields from editForm (edit mode) or profile (view mode)",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/widgets/WidgetProfileHeader.tsx",
+            "start_line": 105,
+            "end_line": 105
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Source of truth: custom_profile_fields from editForm (edit mode) or profile (view mode)",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b77d1051a948dc8a:n11",
+          "kind": "action",
+          "label": "Set sourceFields",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/widgets/WidgetProfileHeader.tsx",
+            "start_line": 106,
+            "end_line": 108
+          },
+          "evidence": "VERIFIED",
+          "detail": "const sourceFields = editing && editForm && editForm.custom_profile_fields ? (editForm.custom_profile_fields as CustomProfileField[]) : profile.custom_profile_fields;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b77d1051a948dc8a:n12",
+          "kind": "call",
+          "label": "Call useMemo()",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/widgets/WidgetProfileHeader.tsx",
+            "start_line": 110,
+            "end_line": 110
+          },
+          "evidence": "VERIFIED",
+          "detail": "const activeFields = useMemo(() => buildActiveFields(sourceFields), [sourceFields]);",
+          "metadata": {
+            "calls": [
+              "useMemo"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.profile.widgets.WidgetProfileHeader:useMemo"
+            ]
+          }
+        },
+        {
+          "id": "flow-b77d1051a948dc8a:n13",
+          "kind": "call",
+          "label": "Call activeFields.filter()",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/widgets/WidgetProfileHeader.tsx",
+            "start_line": 111,
+            "end_line": 111
+          },
+          "evidence": "VERIFIED",
+          "detail": "const visibleFields = activeFields.filter(f => f.visible);",
+          "metadata": {
+            "calls": [
+              "activeFields.filter"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.profile.widgets.WidgetProfileHeader:activeFields.filter"
+            ]
+          }
+        },
+        {
+          "id": "flow-b77d1051a948dc8a:n14",
+          "kind": "action",
+          "label": "Set isOwn",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/widgets/WidgetProfileHeader.tsx",
+            "start_line": 112,
+            "end_line": 112
+          },
+          "evidence": "VERIFIED",
+          "detail": "const isOwn = profile.is_own_profile;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b77d1051a948dc8a:n15",
+          "kind": "action",
+          "label": "Set canEdit",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/widgets/WidgetProfileHeader.tsx",
+            "start_line": 113,
+            "end_line": 113
+          },
+          "evidence": "VERIFIED",
+          "detail": "const canEdit = editing && isOwn;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b77d1051a948dc8a:n16",
+          "kind": "action",
+          "label": "// Sort fields: DEFAULT order first, then custom_* fields at the end",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/widgets/WidgetProfileHeader.tsx",
+            "start_line": 115,
+            "end_line": 115
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Sort fields: DEFAULT order first, then custom_* fields at the end",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b77d1051a948dc8a:n17",
+          "kind": "call",
+          "label": "Call useMemo()",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/widgets/WidgetProfileHeader.tsx",
+            "start_line": 116,
+            "end_line": 122
+          },
+          "evidence": "VERIFIED",
+          "detail": "const sortedVisible = useMemo(() => { const builtIn = DEFAULT_FIELDS .filter(df => visibleFields.some(vf => vf.field_key === df.field_key)) .map(df => visibleFields.find(vf => vf.field_key === df.field_key)!); const custom = visibleFields.filter(f => f.field_key.startsWith('custom_')); return [...builtIn, ...custom]; }, [visibleFields]);",
+          "metadata": {
+            "calls": [
+              "useMemo"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.profile.widgets.WidgetProfileHeader:useMemo"
+            ]
+          }
+        },
+        {
+          "id": "flow-b77d1051a948dc8a:n18",
+          "kind": "action",
+          "label": "// --- Upload handlers ---",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/widgets/WidgetProfileHeader.tsx",
+            "start_line": 124,
+            "end_line": 124
+          },
+          "evidence": "VERIFIED",
+          "detail": "// --- Upload handlers ---",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b77d1051a948dc8a:n19",
+          "kind": "action",
+          "label": "Set handleAvatarUpload",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/widgets/WidgetProfileHeader.tsx",
+            "start_line": 125,
+            "end_line": 132
+          },
+          "evidence": "VERIFIED",
+          "detail": "const handleAvatarUpload = async (e: ChangeEvent<HTMLInputElement>) => { const file = e.target.files?.[0]; if (!file || !onEditFormChange) return; try { const data = await profileApi.uploadAvatar(file); onEditFormChange({ ...editForm, avatar_url: data.avatar_url }); } catch {} };",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b77d1051a948dc8a:n20",
+          "kind": "action",
+          "label": "Set handleHeaderUpload",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/widgets/WidgetProfileHeader.tsx",
+            "start_line": 134,
+            "end_line": 141
+          },
+          "evidence": "VERIFIED",
+          "detail": "const handleHeaderUpload = async (e: ChangeEvent<HTMLInputElement>) => { const file = e.target.files?.[0]; if (!file || !onEditFormChange) return; try { const data = await profileApi.uploadHeader(file); onEditFormChange({ ...editForm, header_url: data.header_url }); } catch {} };",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b77d1051a948dc8a:n21",
+          "kind": "action",
+          "label": "// --- Toggle field visibility ---",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/widgets/WidgetProfileHeader.tsx",
+            "start_line": 143,
+            "end_line": 143
+          },
+          "evidence": "VERIFIED",
+          "detail": "// --- Toggle field visibility ---",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b77d1051a948dc8a:n22",
+          "kind": "action",
+          "label": "// --- Custom field CRUD ---",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/widgets/WidgetProfileHeader.tsx",
+            "start_line": 154,
+            "end_line": 154
+          },
+          "evidence": "VERIFIED",
+          "detail": "// --- Custom field CRUD ---",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b77d1051a948dc8a:n23",
+          "kind": "action",
+          "label": "// --- Field content helper ---",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/widgets/WidgetProfileHeader.tsx",
+            "start_line": 179,
+            "end_line": 179
+          },
+          "evidence": "VERIFIED",
+          "detail": "// --- Field content helper ---",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b77d1051a948dc8a:n24",
+          "kind": "action",
+          "label": "// --- Render a single field ---",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/widgets/WidgetProfileHeader.tsx",
+            "start_line": 210,
+            "end_line": 210
+          },
+          "evidence": "VERIFIED",
+          "detail": "// --- Render a single field ---",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b77d1051a948dc8a:n25",
+          "kind": "action",
+          "label": "// --- Event listener for config button ---",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/widgets/WidgetProfileHeader.tsx",
+            "start_line": 507,
+            "end_line": 507
+          },
+          "evidence": "VERIFIED",
+          "detail": "// --- Event listener for config button ---",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b77d1051a948dc8a:n26",
+          "kind": "call",
+          "label": "Call useEffect()",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/widgets/WidgetProfileHeader.tsx",
+            "start_line": 508,
+            "end_line": 524
+          },
+          "evidence": "VERIFIED",
+          "detail": "useEffect(() => { const handler = (e: Event) => { const evt = e as CustomEvent; if (evt.detail?.widgetId === widget.id) { if (evt.detail?.btnRect) { const r = evt.detail.btnRect as DOMRect; setPanelPos({ top: r.bottom + window.scrollY + 4, left: r.left + window.scrollX, }); } setShowConfig(prev => !prev); } }; window.addEventListener('profile:toggle-config', handler); return () => window.removeEventListener('profile:toggle-config', handler); }, [widget.id]);",
+          "metadata": {
+            "calls": [
+              "useEffect"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.profile.widgets.WidgetProfileHeader:useEffect"
+            ]
+          }
+        },
+        {
+          "id": "flow-b77d1051a948dc8a:n27",
+          "kind": "action",
+          "label": "// === RENDER ===",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/widgets/WidgetProfileHeader.tsx",
+            "start_line": 526,
+            "end_line": 526
+          },
+          "evidence": "VERIFIED",
+          "detail": "// === RENDER ===",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b77d1051a948dc8a:n28",
+          "kind": "call",
+          "label": "Call profile.username[0]?.toUpperCase()",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/widgets/WidgetProfileHeader.tsx",
+            "start_line": 527,
+            "end_line": 696
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <div className=\"widget-profile-header\" style={{ position:'relative', width:'100%', height:'100%', display:'flex', flexDirection:'column' }}> {/* Banner image */} <div className=\"profile-header-banner\" style={{ position:'absolute', inset:0, zIndex:0, backgroundImage: `url(${headerUrl})`, backgroundSize:'cover', backgroundPosition:'center', backgroundColor:'var(--bg-tertiary)', }} > {canEdit && ( <div className=\"profile-banner-edit\" onClick={() => headerInputRef.current?.click()} style={...",
+          "metadata": {
+            "calls": [
+              "profile.username[0]?.toUpperCase",
+              "sortedVisible.map",
+              "createPortal",
+              "activeFields.filter(f => !f.field_key.startsWith('custom_')).map",
+              "activeFields.filter",
+              "activeFields.some",
+              "activeFields.filter(f => f.field_key.startsWith('custom_')).map",
+              "activeFields.filter"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_write"
+            ],
+            "qualified_calls": [
+              "bytescape-frontend.src.components.profile.widgets.WidgetProfileHeader:profile.username[0]?.toUpperCase",
+              "bytescape-frontend.src.components.profile.widgets.WidgetProfileHeader:sortedVisible.map",
+              "bytescape-frontend.src.components.profile.widgets.WidgetProfileHeader:createPortal",
+              "bytescape-frontend.src.components.profile.widgets.WidgetProfileHeader:activeFields.filter(f => !f.field_key.startsWith('custom_')).map",
+              "bytescape-frontend.src.components.profile.widgets.WidgetProfileHeader:activeFields.filter",
+              "bytescape-frontend.src.components.profile.widgets.WidgetProfileHeader:activeFields.some",
+              "bytescape-frontend.src.components.profile.widgets.WidgetProfileHeader:activeFields.filter(f => f.field_key.startsWith('custom_')).map",
+              "bytescape-frontend.src.components.profile.widgets.WidgetProfileHeader:activeFields.filter"
+            ]
+          }
+        },
+        {
+          "id": "flow-b77d1051a948dc8a:n29",
+          "kind": "terminal",
+          "label": "Return ( <div className=\"widget-profile-header\" style={{ position:'relative', width:'100%', height:'100%', display:'fle...",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/widgets/WidgetProfileHeader.tsx",
+            "start_line": 527,
+            "end_line": 696
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <div className=\"widget-profile-header\" style={{ position:'relative', width:'100%', height:'100%', display:'flex', flexDirection:'column' }}> {/* Banner image */} <div className=\"profile-header-banner\" style={{ position:'absolute', inset:0, zIndex:0, backgroundImage: `url(${headerUrl})`, backgroundSize:'cover', backgroundPosition:'center', backgroundColor:'var(--bg-tertiary)', }} > {canEdit && ( <div className=\"profile-banner-edit\" onClick={() => headerInputRef.current?.click()} style={...",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-b77d1051a948dc8a:e1",
+          "source": "flow-b77d1051a948dc8a:n1",
+          "target": "flow-b77d1051a948dc8a:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b77d1051a948dc8a:e2",
+          "source": "flow-b77d1051a948dc8a:n2",
+          "target": "flow-b77d1051a948dc8a:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b77d1051a948dc8a:e3",
+          "source": "flow-b77d1051a948dc8a:n3",
+          "target": "flow-b77d1051a948dc8a:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b77d1051a948dc8a:e4",
+          "source": "flow-b77d1051a948dc8a:n4",
+          "target": "flow-b77d1051a948dc8a:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b77d1051a948dc8a:e5",
+          "source": "flow-b77d1051a948dc8a:n5",
+          "target": "flow-b77d1051a948dc8a:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b77d1051a948dc8a:e6",
+          "source": "flow-b77d1051a948dc8a:n6",
+          "target": "flow-b77d1051a948dc8a:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b77d1051a948dc8a:e7",
+          "source": "flow-b77d1051a948dc8a:n7",
+          "target": "flow-b77d1051a948dc8a:n8",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b77d1051a948dc8a:e8",
+          "source": "flow-b77d1051a948dc8a:n8",
+          "target": "flow-b77d1051a948dc8a:n9",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b77d1051a948dc8a:e9",
+          "source": "flow-b77d1051a948dc8a:n9",
+          "target": "flow-b77d1051a948dc8a:n10",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b77d1051a948dc8a:e10",
+          "source": "flow-b77d1051a948dc8a:n10",
+          "target": "flow-b77d1051a948dc8a:n11",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b77d1051a948dc8a:e11",
+          "source": "flow-b77d1051a948dc8a:n11",
+          "target": "flow-b77d1051a948dc8a:n12",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b77d1051a948dc8a:e12",
+          "source": "flow-b77d1051a948dc8a:n12",
+          "target": "flow-b77d1051a948dc8a:n13",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b77d1051a948dc8a:e13",
+          "source": "flow-b77d1051a948dc8a:n13",
+          "target": "flow-b77d1051a948dc8a:n14",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b77d1051a948dc8a:e14",
+          "source": "flow-b77d1051a948dc8a:n14",
+          "target": "flow-b77d1051a948dc8a:n15",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b77d1051a948dc8a:e15",
+          "source": "flow-b77d1051a948dc8a:n15",
+          "target": "flow-b77d1051a948dc8a:n16",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b77d1051a948dc8a:e16",
+          "source": "flow-b77d1051a948dc8a:n16",
+          "target": "flow-b77d1051a948dc8a:n17",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b77d1051a948dc8a:e17",
+          "source": "flow-b77d1051a948dc8a:n17",
+          "target": "flow-b77d1051a948dc8a:n18",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b77d1051a948dc8a:e18",
+          "source": "flow-b77d1051a948dc8a:n18",
+          "target": "flow-b77d1051a948dc8a:n19",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b77d1051a948dc8a:e19",
+          "source": "flow-b77d1051a948dc8a:n19",
+          "target": "flow-b77d1051a948dc8a:n20",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b77d1051a948dc8a:e20",
+          "source": "flow-b77d1051a948dc8a:n20",
+          "target": "flow-b77d1051a948dc8a:n21",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b77d1051a948dc8a:e21",
+          "source": "flow-b77d1051a948dc8a:n21",
+          "target": "flow-b77d1051a948dc8a:n22",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b77d1051a948dc8a:e22",
+          "source": "flow-b77d1051a948dc8a:n22",
+          "target": "flow-b77d1051a948dc8a:n23",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b77d1051a948dc8a:e23",
+          "source": "flow-b77d1051a948dc8a:n23",
+          "target": "flow-b77d1051a948dc8a:n24",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b77d1051a948dc8a:e24",
+          "source": "flow-b77d1051a948dc8a:n24",
+          "target": "flow-b77d1051a948dc8a:n25",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b77d1051a948dc8a:e25",
+          "source": "flow-b77d1051a948dc8a:n25",
+          "target": "flow-b77d1051a948dc8a:n26",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b77d1051a948dc8a:e26",
+          "source": "flow-b77d1051a948dc8a:n26",
+          "target": "flow-b77d1051a948dc8a:n27",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b77d1051a948dc8a:e27",
+          "source": "flow-b77d1051a948dc8a:n27",
+          "target": "flow-b77d1051a948dc8a:n28",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b77d1051a948dc8a:e28",
+          "source": "flow-b77d1051a948dc8a:n28",
+          "target": "flow-b77d1051a948dc8a:n29",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": true,
+        "default_export": true,
+        "test": false,
+        "performs_auth_check": false
+      }
+    }
+  ],
+  "enums": {},
+  "constants": {},
+  "dependencies": [
+    "bytescape-frontend/src/utils/api.ts"
+  ]
+}

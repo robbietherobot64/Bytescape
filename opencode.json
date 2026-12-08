@@ -1,33 +1,55 @@
 {
   "$schema": "https://opencode.ai/config.json",
-  "instructions": ["AGENTS.md"],
+  "instructions": [
+    "AGENTS.md"
+  ],
   "plugin": [
+    "context-mode",
     "oh-my-opencode-slim",
-    "open-mem",
-    "opencode-codebase-index",
-    "opencode-plan-manager",
-    "opencode-skill-creator"
+    "opencode-mem"
   ],
   "compaction": {
     "auto": false,
     "prune": false
   },
   "mcp": {
-    "kanban": {
+    "plane": {
       "type": "local",
-      "command": ["kanban-mcp", ".kanban/data.json"],
-      "enabled": true
+      "command": [
+        "uvx",
+        "plane-mcp-server",
+        "stdio"
+      ],
+      "enabled": true,
+      "environment": {
+        "PLANE_API_KEY": "REPLACE_ME_PLANE_API_KEY",
+        "PLANE_WORKSPACE_SLUG": "bytescape",
+        "PLANE_BASE_URL": "http://localhost:8080"
+      }
     },
     "sequential-thinking": {
       "type": "local",
-      "command": ["npx", "-y", "@modelcontextprotocol/server-sequential-thinking"],
+      "command": [
+        "npx",
+        "-y",
+        "@modelcontextprotocol/server-sequential-thinking"
+      ],
+      "enabled": true
+    },
+    "codedebrief": {
+      "type": "local",
+      "command": [
+        "codedebrief",
+        "mcp",
+        "/home/korendian/Bytescape"
+      ],
       "enabled": true
     }
   },
   "agent": {
     "backend-executor": {
       "mode": "subagent",
-      "model": "mimo/mimo-v2.5-pro",
+      "model": "xiaomi/mimo-v2.5",
       "description": "Executes backend Rust/axum sprint work for Bytescape. Use ONLY when handed a sprint doc from sprints/ by the PM agent.",
       "permission": {
         "write": {
@@ -38,7 +60,7 @@
     },
     "frontend-executor": {
       "mode": "subagent",
-      "model": "mimo/mimo-v2.5-pro",
+      "model": "xiaomi/mimo-v2.5",
       "description": "Executes frontend TSX/React/CSS sprint work for Bytescape. Use ONLY when handed a sprint doc from sprints/ by the PM agent.",
       "permission": {
         "write": {
@@ -49,11 +71,11 @@
     },
     "fixer": {
       "mode": "subagent",
-      "model": "mimo/mimo-v2.5-pro"
+      "model": "xiaomi/mimo-v2.5"
     },
     "code-review": {
       "mode": "subagent",
-      "model": "ollama/deepseek-v4-flash",
+      "model": "ollama-cloud/deepseek-v4-flash:0731",
       "description": "Reviews code against Bytescape conventions and catches regressions before merge. Dispatched by the Orchestrator after every Fixer sprint. Outputs review findings to the Orchestrator who decides whether to fix directly or dispatch a Fixer. Verifies: cargo build, cargo clippy, cargo test.",
       "permission": {
         "edit": "deny",
@@ -66,9 +88,11 @@
     },
     "ponytail-review": {
       "mode": "subagent",
-      "model": "ollama/kimi-k2.6",
+      "model": "ollama-cloud/kimi-k2.6",
       "description": "Code review focused exclusively on over-engineering and bloat. Uses ponytail methodology. Finds what to delete: reinvented standard library, unneeded dependencies, speculative abstractions, dead flexibility. Dispatched by Orchestrator after implementation for a complexity-reduction pass. Outputs one-line findings to the Orchestrator who decides whether to apply them. Read-only — does not edit files.",
-      "instructions": [".opencode/agents/ponytail-review.md"],
+      "instructions": [
+        ".opencode/agents/ponytail-review.md"
+      ],
       "permission": {
         "edit": "deny",
         "write": "deny",
@@ -80,7 +104,7 @@
     },
     "tutor": {
       "mode": "primary",
-      "model": "mimo/mimo-v2.5-pro",
+      "model": "ollama-cloud/deepseek-v4-flash:0731",
       "description": "Interactive tutor for the Bytescape Onboarding Curriculum. Guides the user through 26 weeks of lessons with real Bytescape code examples, assesses understanding, and keeps them engaged.",
       "permission": {
         "read": "allow",

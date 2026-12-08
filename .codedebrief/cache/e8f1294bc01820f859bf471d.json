@@ -1,0 +1,2004 @@
+{
+  "path": "bytescape-server/src/api/forums.rs",
+  "language": "rust",
+  "sha256": "a00e905e2e5e13153c23613973b040c2959706a48798221fe3e342414b4f6044",
+  "flows": [
+    {
+      "id": "flow-e0e86d93e560be78",
+      "name": "routes",
+      "symbol": "bytescape-server.src.api:routes",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/api/forums.rs",
+        "start_line": 82,
+        "end_line": 87
+      },
+      "nodes": [
+        {
+          "id": "flow-e0e86d93e560be78:n1",
+          "kind": "entry",
+          "label": "routes",
+          "location": {
+            "path": "bytescape-server/src/api/forums.rs",
+            "start_line": 82,
+            "end_line": 87
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.api:routes",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-e0e86d93e560be78:n2",
+          "kind": "call",
+          "label": "Call Router::new() .route(\"/api/forums/topics\", get(list_topics).post(create_topic)) .route(\"/api/forums/topics/{id}\",...",
+          "location": {
+            "path": "bytescape-server/src/api/forums.rs",
+            "start_line": 83,
+            "end_line": 86
+          },
+          "evidence": "VERIFIED",
+          "detail": "Router::new() .route(\"/api/forums/topics\", get(list_topics).post(create_topic)) .route(\"/api/forums/topics/{id}\", get(get_topic)) .route(\"/api/forums/topics/{id}/replies\", get(list_replies).post(add_reply))",
+          "metadata": {
+            "calls": [
+              "Router::new() .route(\"/api/forums/topics\", get(list_topics).post(create_topic)) .route(\"/api/forums/topics/{id}\", get(get_topic)) .route",
+              "Router::new() .route(\"/api/forums/topics\", get(list_topics).post(create_topic)) .route",
+              "Router::new() .route",
+              "Router::new",
+              "get(list_topics).post",
+              "get",
+              "get",
+              "get(list_replies).post",
+              "get"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:Router::new() .route(\"/api/forums/topics\", get(list_topics).post(create_topic)) .route(\"/api/forums/topics/{id}\", get(get_topic)) .route",
+              "bytescape-server.src.api:Router::new() .route(\"/api/forums/topics\", get(list_topics).post(create_topic)) .route",
+              "bytescape-server.src.api:Router::new() .route",
+              "bytescape-server.src.api:Router::new",
+              "bytescape-server.src.api:get(list_topics).post",
+              "bytescape-server.src.api:get",
+              "bytescape-server.src.api:get",
+              "bytescape-server.src.api:get(list_replies).post",
+              "bytescape-server.src.api:get"
+            ]
+          }
+        },
+        {
+          "id": "flow-e0e86d93e560be78:n3",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/api/forums.rs",
+            "start_line": 82,
+            "end_line": 87
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-e0e86d93e560be78:e1",
+          "source": "flow-e0e86d93e560be78:n1",
+          "target": "flow-e0e86d93e560be78:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-e0e86d93e560be78:e2",
+          "source": "flow-e0e86d93e560be78:n2",
+          "target": "flow-e0e86d93e560be78:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-df8711f2ed9416aa",
+      "name": "extract_user_id",
+      "symbol": "bytescape-server.src.api:extract_user_id",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": false,
+      "location": {
+        "path": "bytescape-server/src/api/forums.rs",
+        "start_line": 89,
+        "end_line": 98
+      },
+      "nodes": [
+        {
+          "id": "flow-df8711f2ed9416aa:n1",
+          "kind": "entry",
+          "label": "extract_user_id",
+          "location": {
+            "path": "bytescape-server/src/api/forums.rs",
+            "start_line": 89,
+            "end_line": 98
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.api:extract_user_id",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-df8711f2ed9416aa:n2",
+          "kind": "call",
+          "label": "Call headers .get(\"Authorization\") .and_then(|v| v.to_str().ok()) .and_then(|v| v.strip_prefix(\"Bearer \")) .ok_or_else()",
+          "location": {
+            "path": "bytescape-server/src/api/forums.rs",
+            "start_line": 90,
+            "end_line": 94
+          },
+          "evidence": "VERIFIED",
+          "detail": "let auth = headers .get(\"Authorization\") .and_then(|v| v.to_str().ok()) .and_then(|v| v.strip_prefix(\"Bearer \")) .ok_or_else(|| AppError::Auth(\"Missing or invalid Authorization header\".into()))?;",
+          "metadata": {
+            "calls": [
+              "headers .get(\"Authorization\") .and_then(|v| v.to_str().ok()) .and_then(|v| v.strip_prefix(\"Bearer \")) .ok_or_else",
+              "headers .get(\"Authorization\") .and_then(|v| v.to_str().ok()) .and_then",
+              "headers .get(\"Authorization\") .and_then",
+              "headers .get"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:headers .get(\"Authorization\") .and_then(|v| v.to_str().ok()) .and_then(|v| v.strip_prefix(\"Bearer \")) .ok_or_else",
+              "bytescape-server.src.api:headers .get(\"Authorization\") .and_then(|v| v.to_str().ok()) .and_then",
+              "bytescape-server.src.api:headers .get(\"Authorization\") .and_then",
+              "bytescape-server.src.api:headers .get"
+            ]
+          }
+        },
+        {
+          "id": "flow-df8711f2ed9416aa:n3",
+          "kind": "call",
+          "label": "Call auth::validate_token()",
+          "location": {
+            "path": "bytescape-server/src/api/forums.rs",
+            "start_line": 96,
+            "end_line": 96
+          },
+          "evidence": "VERIFIED",
+          "detail": "let claims = auth::validate_token(auth, secret)?;",
+          "metadata": {
+            "calls": [
+              "auth::validate_token"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:auth::validate_token"
+            ]
+          }
+        },
+        {
+          "id": "flow-df8711f2ed9416aa:n4",
+          "kind": "call",
+          "label": "Call Uuid::parse_str(&claims.sub).map_err()",
+          "location": {
+            "path": "bytescape-server/src/api/forums.rs",
+            "start_line": 97,
+            "end_line": 97
+          },
+          "evidence": "VERIFIED",
+          "detail": "Uuid::parse_str(&claims.sub).map_err(|_| AppError::Auth(\"Invalid user ID in token\".into()))",
+          "metadata": {
+            "calls": [
+              "Uuid::parse_str(&claims.sub).map_err",
+              "Uuid::parse_str"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:Uuid::parse_str(&claims.sub).map_err",
+              "bytescape-server.src.api:Uuid::parse_str"
+            ]
+          }
+        },
+        {
+          "id": "flow-df8711f2ed9416aa:n5",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/api/forums.rs",
+            "start_line": 89,
+            "end_line": 98
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-df8711f2ed9416aa:e1",
+          "source": "flow-df8711f2ed9416aa:n1",
+          "target": "flow-df8711f2ed9416aa:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-df8711f2ed9416aa:e2",
+          "source": "flow-df8711f2ed9416aa:n2",
+          "target": "flow-df8711f2ed9416aa:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-df8711f2ed9416aa:e3",
+          "source": "flow-df8711f2ed9416aa:n3",
+          "target": "flow-df8711f2ed9416aa:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-df8711f2ed9416aa:e4",
+          "source": "flow-df8711f2ed9416aa:n4",
+          "target": "flow-df8711f2ed9416aa:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-85e7a9c36adb802b",
+      "name": "fetch_author",
+      "symbol": "bytescape-server.src.api:fetch_author",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": false,
+      "location": {
+        "path": "bytescape-server/src/api/forums.rs",
+        "start_line": 100,
+        "end_line": 118
+      },
+      "nodes": [
+        {
+          "id": "flow-85e7a9c36adb802b:n1",
+          "kind": "entry",
+          "label": "fetch_author",
+          "location": {
+            "path": "bytescape-server/src/api/forums.rs",
+            "start_line": 100,
+            "end_line": 118
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.api:fetch_author",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-85e7a9c36adb802b:n2",
+          "kind": "call",
+          "label": "Call sqlx::query_as::<_, (String, Option<String>, Option<String>)>( \"SELECT username, display_name, avatar_url FROM use...",
+          "location": {
+            "path": "bytescape-server/src/api/forums.rs",
+            "start_line": 104,
+            "end_line": 111
+          },
+          "evidence": "VERIFIED",
+          "detail": "let row = sqlx::query_as::<_, (String, Option<String>, Option<String>)>( \"SELECT username, display_name, avatar_url FROM users WHERE id = $1\" ) .bind(user_id) .fetch_optional(pool) .await .map_err(AppError::from)? .ok_or_else(|| AppError::NotFound(\"User not found\".into()))?;",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as::<_, (String, Option<String>, Option<String>)>( \"SELECT username, display_name, avatar_url FROM users WHERE id = $1\" ) .bind(user_id) .fetch_optional(pool) .await .map_err(AppError::from)? .ok_or_else",
+              "sqlx::query_as::<_, (String, Option<String>, Option<String>)>( \"SELECT username, display_name, avatar_url FROM users WHERE id = $1\" ) .bind(user_id) .fetch_optional(pool) .await .map_err",
+              "sqlx::query_as::<_, (String, Option<String>, Option<String>)>( \"SELECT username, display_name, avatar_url FROM users WHERE id = $1\" ) .bind(user_id) .fetch_optional",
+              "sqlx::query_as::<_, (String, Option<String>, Option<String>)>( \"SELECT username, display_name, avatar_url FROM users WHERE id = $1\" ) .bind",
+              "sqlx::query_as::<_, (String, Option<String>, Option<String>)>"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.api:sqlx::query_as::<_, (String, Option<String>, Option<String>)>( \"SELECT username, display_name, avatar_url FROM users WHERE id = $1\" ) .bind(user_id) .fetch_optional(pool) .await .map_err(AppError::from)? .ok_or_else",
+              "bytescape-server.src.api:sqlx::query_as::<_, (String, Option<String>, Option<String>)>( \"SELECT username, display_name, avatar_url FROM users WHERE id = $1\" ) .bind(user_id) .fetch_optional(pool) .await .map_err",
+              "bytescape-server.src.api:sqlx::query_as::<_, (String, Option<String>, Option<String>)>( \"SELECT username, display_name, avatar_url FROM users WHERE id = $1\" ) .bind(user_id) .fetch_optional",
+              "bytescape-server.src.api:sqlx::query_as::<_, (String, Option<String>, Option<String>)>( \"SELECT username, display_name, avatar_url FROM users WHERE id = $1\" ) .bind",
+              "bytescape-server.src.api:sqlx::query_as::<_, (String, Option<String>, Option<String>)>"
+            ]
+          }
+        },
+        {
+          "id": "flow-85e7a9c36adb802b:n3",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/api/forums.rs",
+            "start_line": 113,
+            "end_line": 117
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(AuthorView { handle: row.0.clone(), display_name: row.1.unwrap_or(row.0), avatar: row.2, })",
+          "metadata": {
+            "calls": [
+              "Ok",
+              "row.0.clone",
+              "row.1.unwrap_or"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:Ok",
+              "bytescape-server.src.api:row.0.clone",
+              "bytescape-server.src.api:row.1.unwrap_or"
+            ]
+          }
+        },
+        {
+          "id": "flow-85e7a9c36adb802b:n4",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/api/forums.rs",
+            "start_line": 100,
+            "end_line": 118
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-85e7a9c36adb802b:e1",
+          "source": "flow-85e7a9c36adb802b:n1",
+          "target": "flow-85e7a9c36adb802b:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-85e7a9c36adb802b:e2",
+          "source": "flow-85e7a9c36adb802b:n2",
+          "target": "flow-85e7a9c36adb802b:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-85e7a9c36adb802b:e3",
+          "source": "flow-85e7a9c36adb802b:n3",
+          "target": "flow-85e7a9c36adb802b:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-3fec30549c989fd8",
+      "name": "topic_to_response",
+      "symbol": "bytescape-server.src.api:topic_to_response",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": false,
+      "location": {
+        "path": "bytescape-server/src/api/forums.rs",
+        "start_line": 120,
+        "end_line": 145
+      },
+      "nodes": [
+        {
+          "id": "flow-3fec30549c989fd8:n1",
+          "kind": "entry",
+          "label": "topic_to_response",
+          "location": {
+            "path": "bytescape-server/src/api/forums.rs",
+            "start_line": 120,
+            "end_line": 145
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.api:topic_to_response",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-3fec30549c989fd8:n2",
+          "kind": "call",
+          "label": "Call fetch_author(pool, topic.user_id).await.unwrap_or()",
+          "location": {
+            "path": "bytescape-server/src/api/forums.rs",
+            "start_line": 124,
+            "end_line": 128
+          },
+          "evidence": "VERIFIED",
+          "detail": "let author = fetch_author(pool, topic.user_id).await.unwrap_or(AuthorView { handle: \"unknown\".into(), display_name: \"Unknown\".into(), avatar: None, });",
+          "metadata": {
+            "calls": [
+              "fetch_author(pool, topic.user_id).await.unwrap_or",
+              "fetch_author",
+              "\"unknown\".into",
+              "\"Unknown\".into"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.api:fetch_author(pool, topic.user_id).await.unwrap_or",
+              "bytescape-server.src.api:fetch_author",
+              "bytescape-server.src.api:\"unknown\".into",
+              "bytescape-server.src.api:\"Unknown\".into"
+            ]
+          }
+        },
+        {
+          "id": "flow-3fec30549c989fd8:n3",
+          "kind": "call",
+          "label": "Call topic.created_at.to_rfc3339()",
+          "location": {
+            "path": "bytescape-server/src/api/forums.rs",
+            "start_line": 130,
+            "end_line": 144
+          },
+          "evidence": "VERIFIED",
+          "detail": "TopicResponse { id: topic.id.to_string(), title: topic.title.clone(), content: topic.content.clone(), content_html: topic.content_html.clone(), tags: topic.tags.clone(), community: topic.community.clone(), pinned: topic.pinned, locked: topic.locked, reply_count: topic.reply_count, view_count: topic.view_count, last_reply_at: topic.last_reply_at.map(|t| t.to_rfc3339()), created_at: topic.created_at.to_rfc3339(), author, }",
+          "metadata": {
+            "calls": [
+              "topic.id.to_string",
+              "topic.title.clone",
+              "topic.content.clone",
+              "topic.content_html.clone",
+              "topic.tags.clone",
+              "topic.community.clone",
+              "topic.last_reply_at.map",
+              "topic.created_at.to_rfc3339"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:topic.id.to_string",
+              "bytescape-server.src.api:topic.title.clone",
+              "bytescape-server.src.api:topic.content.clone",
+              "bytescape-server.src.api:topic.content_html.clone",
+              "bytescape-server.src.api:topic.tags.clone",
+              "bytescape-server.src.api:topic.community.clone",
+              "bytescape-server.src.api:topic.last_reply_at.map",
+              "bytescape-server.src.api:topic.created_at.to_rfc3339"
+            ]
+          }
+        },
+        {
+          "id": "flow-3fec30549c989fd8:n4",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/api/forums.rs",
+            "start_line": 120,
+            "end_line": 145
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-3fec30549c989fd8:e1",
+          "source": "flow-3fec30549c989fd8:n1",
+          "target": "flow-3fec30549c989fd8:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-3fec30549c989fd8:e2",
+          "source": "flow-3fec30549c989fd8:n2",
+          "target": "flow-3fec30549c989fd8:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-3fec30549c989fd8:e3",
+          "source": "flow-3fec30549c989fd8:n3",
+          "target": "flow-3fec30549c989fd8:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-9ed3c11de25b5b9b",
+      "name": "list_topics",
+      "symbol": "bytescape-server.src.api:list_topics",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": false,
+      "location": {
+        "path": "bytescape-server/src/api/forums.rs",
+        "start_line": 147,
+        "end_line": 184
+      },
+      "nodes": [
+        {
+          "id": "flow-9ed3c11de25b5b9b:n1",
+          "kind": "entry",
+          "label": "list_topics",
+          "location": {
+            "path": "bytescape-server/src/api/forums.rs",
+            "start_line": 147,
+            "end_line": 184
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.api:list_topics",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-9ed3c11de25b5b9b:n2",
+          "kind": "call",
+          "label": "Call query.limit.unwrap_or(20).min()",
+          "location": {
+            "path": "bytescape-server/src/api/forums.rs",
+            "start_line": 151,
+            "end_line": 151
+          },
+          "evidence": "VERIFIED",
+          "detail": "let limit = query.limit.unwrap_or(20).min(100);",
+          "metadata": {
+            "calls": [
+              "query.limit.unwrap_or(20).min",
+              "query.limit.unwrap_or"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:query.limit.unwrap_or(20).min",
+              "bytescape-server.src.api:query.limit.unwrap_or"
+            ]
+          }
+        },
+        {
+          "id": "flow-9ed3c11de25b5b9b:n3",
+          "kind": "call",
+          "label": "Call query.offset.unwrap_or()",
+          "location": {
+            "path": "bytescape-server/src/api/forums.rs",
+            "start_line": 152,
+            "end_line": 152
+          },
+          "evidence": "VERIFIED",
+          "detail": "let offset = query.offset.unwrap_or(0);",
+          "metadata": {
+            "calls": [
+              "query.offset.unwrap_or"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:query.offset.unwrap_or"
+            ]
+          }
+        },
+        {
+          "id": "flow-9ed3c11de25b5b9b:n4",
+          "kind": "call",
+          "label": "Call db::forums::TopicRow::list()",
+          "location": {
+            "path": "bytescape-server/src/api/forums.rs",
+            "start_line": 154,
+            "end_line": 160
+          },
+          "evidence": "VERIFIED",
+          "detail": "let topics = db::forums::TopicRow::list( &state.db, query.community.as_deref(), limit, offset, ) .await?;",
+          "metadata": {
+            "calls": [
+              "db::forums::TopicRow::list",
+              "query.community.as_deref"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:db::forums::TopicRow::list",
+              "bytescape-server.src.api:query.community.as_deref"
+            ]
+          }
+        },
+        {
+          "id": "flow-9ed3c11de25b5b9b:n5",
+          "kind": "call",
+          "label": "Call sqlx::query_scalar(\"SELECT COUNT(*) FROM forum_topics WHERE community = $1\") .bind(&query.community) .fetch_one(&s...",
+          "location": {
+            "path": "bytescape-server/src/api/forums.rs",
+            "start_line": 162,
+            "end_line": 173
+          },
+          "evidence": "VERIFIED",
+          "detail": "let total_count: i64 = if query.community.is_some() { sqlx::query_scalar(\"SELECT COUNT(*) FROM forum_topics WHERE community = $1\") .bind(&query.community) .fetch_one(&state.db) .await .unwrap_or(0) } else { sqlx::query_scalar(\"SELECT COUNT(*) FROM forum_topics\") .fetch_one(&state.db) .await .unwrap_or(0) };",
+          "metadata": {
+            "calls": [
+              "query.community.is_some",
+              "sqlx::query_scalar(\"SELECT COUNT(*) FROM forum_topics WHERE community = $1\") .bind(&query.community) .fetch_one(&state.db) .await .unwrap_or",
+              "sqlx::query_scalar(\"SELECT COUNT(*) FROM forum_topics WHERE community = $1\") .bind(&query.community) .fetch_one",
+              "sqlx::query_scalar(\"SELECT COUNT(*) FROM forum_topics WHERE community = $1\") .bind",
+              "sqlx::query_scalar",
+              "sqlx::query_scalar(\"SELECT COUNT(*) FROM forum_topics\") .fetch_one(&state.db) .await .unwrap_or",
+              "sqlx::query_scalar(\"SELECT COUNT(*) FROM forum_topics\") .fetch_one",
+              "sqlx::query_scalar"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.api:query.community.is_some",
+              "bytescape-server.src.api:sqlx::query_scalar(\"SELECT COUNT(*) FROM forum_topics WHERE community = $1\") .bind(&query.community) .fetch_one(&state.db) .await .unwrap_or",
+              "bytescape-server.src.api:sqlx::query_scalar(\"SELECT COUNT(*) FROM forum_topics WHERE community = $1\") .bind(&query.community) .fetch_one",
+              "bytescape-server.src.api:sqlx::query_scalar(\"SELECT COUNT(*) FROM forum_topics WHERE community = $1\") .bind",
+              "bytescape-server.src.api:sqlx::query_scalar",
+              "bytescape-server.src.api:sqlx::query_scalar(\"SELECT COUNT(*) FROM forum_topics\") .fetch_one(&state.db) .await .unwrap_or",
+              "bytescape-server.src.api:sqlx::query_scalar(\"SELECT COUNT(*) FROM forum_topics\") .fetch_one",
+              "bytescape-server.src.api:sqlx::query_scalar"
+            ]
+          }
+        },
+        {
+          "id": "flow-9ed3c11de25b5b9b:n6",
+          "kind": "call",
+          "label": "Call Vec::new()",
+          "location": {
+            "path": "bytescape-server/src/api/forums.rs",
+            "start_line": 175,
+            "end_line": 175
+          },
+          "evidence": "VERIFIED",
+          "detail": "let mut items = Vec::new();",
+          "metadata": {
+            "calls": [
+              "Vec::new"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:Vec::new"
+            ]
+          }
+        },
+        {
+          "id": "flow-9ed3c11de25b5b9b:n7",
+          "kind": "action",
+          "label": "Repeat: for topic in topics",
+          "location": {
+            "path": "bytescape-server/src/api/forums.rs",
+            "start_line": 176,
+            "end_line": 178
+          },
+          "evidence": "INFERRED",
+          "detail": "for topic in topics { items.push(topic_to_response(&state.db, &topic).await); }",
+          "metadata": {
+            "loop": true,
+            "body_outcome": "falls_through",
+            "has_else": false,
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-9ed3c11de25b5b9b:n8",
+          "kind": "call",
+          "label": "Call items.push()",
+          "location": {
+            "path": "bytescape-server/src/api/forums.rs",
+            "start_line": 177,
+            "end_line": 177
+          },
+          "evidence": "VERIFIED",
+          "detail": "items.push(topic_to_response(&state.db, &topic).await)",
+          "metadata": {
+            "calls": [
+              "items.push",
+              "topic_to_response"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:items.push",
+              "bytescape-server.src.api:topic_to_response"
+            ]
+          }
+        },
+        {
+          "id": "flow-9ed3c11de25b5b9b:n9",
+          "kind": "call",
+          "label": "Call items.len()",
+          "location": {
+            "path": "bytescape-server/src/api/forums.rs",
+            "start_line": 180,
+            "end_line": 180
+          },
+          "evidence": "VERIFIED",
+          "detail": "let returned = items.len() as i64;",
+          "metadata": {
+            "calls": [
+              "items.len"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:items.len"
+            ]
+          }
+        },
+        {
+          "id": "flow-9ed3c11de25b5b9b:n10",
+          "kind": "action",
+          "label": "let has_more = offset + returned < total_count",
+          "location": {
+            "path": "bytescape-server/src/api/forums.rs",
+            "start_line": 181,
+            "end_line": 181
+          },
+          "evidence": "VERIFIED",
+          "detail": "let has_more = offset + returned < total_count;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-9ed3c11de25b5b9b:n11",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/api/forums.rs",
+            "start_line": 183,
+            "end_line": 183
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(Json(TopicListResponse { items, has_more }))",
+          "metadata": {
+            "calls": [
+              "Ok",
+              "Json"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:Ok",
+              "bytescape-server.src.api:Json"
+            ]
+          }
+        },
+        {
+          "id": "flow-9ed3c11de25b5b9b:n12",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/api/forums.rs",
+            "start_line": 147,
+            "end_line": 184
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-9ed3c11de25b5b9b:e1",
+          "source": "flow-9ed3c11de25b5b9b:n1",
+          "target": "flow-9ed3c11de25b5b9b:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9ed3c11de25b5b9b:e2",
+          "source": "flow-9ed3c11de25b5b9b:n2",
+          "target": "flow-9ed3c11de25b5b9b:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9ed3c11de25b5b9b:e3",
+          "source": "flow-9ed3c11de25b5b9b:n3",
+          "target": "flow-9ed3c11de25b5b9b:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9ed3c11de25b5b9b:e4",
+          "source": "flow-9ed3c11de25b5b9b:n4",
+          "target": "flow-9ed3c11de25b5b9b:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9ed3c11de25b5b9b:e5",
+          "source": "flow-9ed3c11de25b5b9b:n5",
+          "target": "flow-9ed3c11de25b5b9b:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9ed3c11de25b5b9b:e6",
+          "source": "flow-9ed3c11de25b5b9b:n6",
+          "target": "flow-9ed3c11de25b5b9b:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9ed3c11de25b5b9b:e7",
+          "source": "flow-9ed3c11de25b5b9b:n7",
+          "target": "flow-9ed3c11de25b5b9b:n8",
+          "label": "Iteration",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9ed3c11de25b5b9b:e8",
+          "source": "flow-9ed3c11de25b5b9b:n7",
+          "target": "flow-9ed3c11de25b5b9b:n9",
+          "label": "Done",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9ed3c11de25b5b9b:e9",
+          "source": "flow-9ed3c11de25b5b9b:n8",
+          "target": "flow-9ed3c11de25b5b9b:n9",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9ed3c11de25b5b9b:e10",
+          "source": "flow-9ed3c11de25b5b9b:n9",
+          "target": "flow-9ed3c11de25b5b9b:n10",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9ed3c11de25b5b9b:e11",
+          "source": "flow-9ed3c11de25b5b9b:n10",
+          "target": "flow-9ed3c11de25b5b9b:n11",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9ed3c11de25b5b9b:e12",
+          "source": "flow-9ed3c11de25b5b9b:n11",
+          "target": "flow-9ed3c11de25b5b9b:n12",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-c632637c0b0be383",
+      "name": "create_topic",
+      "symbol": "bytescape-server.src.api:create_topic",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": false,
+      "location": {
+        "path": "bytescape-server/src/api/forums.rs",
+        "start_line": 186,
+        "end_line": 206
+      },
+      "nodes": [
+        {
+          "id": "flow-c632637c0b0be383:n1",
+          "kind": "entry",
+          "label": "create_topic",
+          "location": {
+            "path": "bytescape-server/src/api/forums.rs",
+            "start_line": 186,
+            "end_line": 206
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.api:create_topic",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-c632637c0b0be383:n2",
+          "kind": "call",
+          "label": "Call extract_user_id()",
+          "location": {
+            "path": "bytescape-server/src/api/forums.rs",
+            "start_line": 191,
+            "end_line": 191
+          },
+          "evidence": "VERIFIED",
+          "detail": "let user_id = extract_user_id(&headers, &state.config.jwt_secret)?;",
+          "metadata": {
+            "calls": [
+              "extract_user_id"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:extract_user_id"
+            ]
+          }
+        },
+        {
+          "id": "flow-c632637c0b0be383:n3",
+          "kind": "call",
+          "label": "Call body.tags.unwrap_or_default()",
+          "location": {
+            "path": "bytescape-server/src/api/forums.rs",
+            "start_line": 193,
+            "end_line": 193
+          },
+          "evidence": "VERIFIED",
+          "detail": "let tags = body.tags.unwrap_or_default();",
+          "metadata": {
+            "calls": [
+              "body.tags.unwrap_or_default"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:body.tags.unwrap_or_default"
+            ]
+          }
+        },
+        {
+          "id": "flow-c632637c0b0be383:n4",
+          "kind": "call",
+          "label": "Call db::forums::TopicRow::create()",
+          "location": {
+            "path": "bytescape-server/src/api/forums.rs",
+            "start_line": 194,
+            "end_line": 202
+          },
+          "evidence": "VERIFIED",
+          "detail": "let topic = db::forums::TopicRow::create( &state.db, user_id, &body.title, &body.content, body.community.as_deref(), &tags, ) .await?;",
+          "metadata": {
+            "calls": [
+              "db::forums::TopicRow::create",
+              "body.community.as_deref"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:db::forums::TopicRow::create",
+              "bytescape-server.src.api:body.community.as_deref"
+            ]
+          }
+        },
+        {
+          "id": "flow-c632637c0b0be383:n5",
+          "kind": "call",
+          "label": "Call topic_to_response()",
+          "location": {
+            "path": "bytescape-server/src/api/forums.rs",
+            "start_line": 204,
+            "end_line": 204
+          },
+          "evidence": "VERIFIED",
+          "detail": "let resp = topic_to_response(&state.db, &topic).await;",
+          "metadata": {
+            "calls": [
+              "topic_to_response"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:topic_to_response"
+            ]
+          }
+        },
+        {
+          "id": "flow-c632637c0b0be383:n6",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/api/forums.rs",
+            "start_line": 205,
+            "end_line": 205
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(Json(resp))",
+          "metadata": {
+            "calls": [
+              "Ok",
+              "Json"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:Ok",
+              "bytescape-server.src.api:Json"
+            ]
+          }
+        },
+        {
+          "id": "flow-c632637c0b0be383:n7",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/api/forums.rs",
+            "start_line": 186,
+            "end_line": 206
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-c632637c0b0be383:e1",
+          "source": "flow-c632637c0b0be383:n1",
+          "target": "flow-c632637c0b0be383:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-c632637c0b0be383:e2",
+          "source": "flow-c632637c0b0be383:n2",
+          "target": "flow-c632637c0b0be383:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-c632637c0b0be383:e3",
+          "source": "flow-c632637c0b0be383:n3",
+          "target": "flow-c632637c0b0be383:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-c632637c0b0be383:e4",
+          "source": "flow-c632637c0b0be383:n4",
+          "target": "flow-c632637c0b0be383:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-c632637c0b0be383:e5",
+          "source": "flow-c632637c0b0be383:n5",
+          "target": "flow-c632637c0b0be383:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-c632637c0b0be383:e6",
+          "source": "flow-c632637c0b0be383:n6",
+          "target": "flow-c632637c0b0be383:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-7e66b09cd52a4158",
+      "name": "get_topic",
+      "symbol": "bytescape-server.src.api:get_topic",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": false,
+      "location": {
+        "path": "bytescape-server/src/api/forums.rs",
+        "start_line": 208,
+        "end_line": 223
+      },
+      "nodes": [
+        {
+          "id": "flow-7e66b09cd52a4158:n1",
+          "kind": "entry",
+          "label": "get_topic",
+          "location": {
+            "path": "bytescape-server/src/api/forums.rs",
+            "start_line": 208,
+            "end_line": 223
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.api:get_topic",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-7e66b09cd52a4158:n2",
+          "kind": "call",
+          "label": "Call Uuid::parse_str(&id) .map_err()",
+          "location": {
+            "path": "bytescape-server/src/api/forums.rs",
+            "start_line": 212,
+            "end_line": 213
+          },
+          "evidence": "VERIFIED",
+          "detail": "let topic_id = Uuid::parse_str(&id) .map_err(|_| AppError::BadRequest(\"Invalid topic ID\".into()))?;",
+          "metadata": {
+            "calls": [
+              "Uuid::parse_str(&id) .map_err",
+              "Uuid::parse_str"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:Uuid::parse_str(&id) .map_err",
+              "bytescape-server.src.api:Uuid::parse_str"
+            ]
+          }
+        },
+        {
+          "id": "flow-7e66b09cd52a4158:n3",
+          "kind": "call",
+          "label": "Call db::forums::TopicRow::find_by_id(&state.db, topic_id) .await? .ok_or_else()",
+          "location": {
+            "path": "bytescape-server/src/api/forums.rs",
+            "start_line": 215,
+            "end_line": 217
+          },
+          "evidence": "VERIFIED",
+          "detail": "let topic = db::forums::TopicRow::find_by_id(&state.db, topic_id) .await? .ok_or_else(|| AppError::NotFound(\"Topic not found\".into()))?;",
+          "metadata": {
+            "calls": [
+              "db::forums::TopicRow::find_by_id(&state.db, topic_id) .await? .ok_or_else",
+              "db::forums::TopicRow::find_by_id"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:db::forums::TopicRow::find_by_id(&state.db, topic_id) .await? .ok_or_else",
+              "bytescape-server.src.api:db::forums::TopicRow::find_by_id"
+            ]
+          }
+        },
+        {
+          "id": "flow-7e66b09cd52a4158:n4",
+          "kind": "call",
+          "label": "Call db::forums::TopicRow::increment_view_count()",
+          "location": {
+            "path": "bytescape-server/src/api/forums.rs",
+            "start_line": 219,
+            "end_line": 219
+          },
+          "evidence": "VERIFIED",
+          "detail": "let _ = db::forums::TopicRow::increment_view_count(&state.db, topic_id).await;",
+          "metadata": {
+            "calls": [
+              "db::forums::TopicRow::increment_view_count"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:db::forums::TopicRow::increment_view_count"
+            ]
+          }
+        },
+        {
+          "id": "flow-7e66b09cd52a4158:n5",
+          "kind": "call",
+          "label": "Call topic_to_response()",
+          "location": {
+            "path": "bytescape-server/src/api/forums.rs",
+            "start_line": 221,
+            "end_line": 221
+          },
+          "evidence": "VERIFIED",
+          "detail": "let resp = topic_to_response(&state.db, &topic).await;",
+          "metadata": {
+            "calls": [
+              "topic_to_response"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:topic_to_response"
+            ]
+          }
+        },
+        {
+          "id": "flow-7e66b09cd52a4158:n6",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/api/forums.rs",
+            "start_line": 222,
+            "end_line": 222
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(Json(resp))",
+          "metadata": {
+            "calls": [
+              "Ok",
+              "Json"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:Ok",
+              "bytescape-server.src.api:Json"
+            ]
+          }
+        },
+        {
+          "id": "flow-7e66b09cd52a4158:n7",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/api/forums.rs",
+            "start_line": 208,
+            "end_line": 223
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-7e66b09cd52a4158:e1",
+          "source": "flow-7e66b09cd52a4158:n1",
+          "target": "flow-7e66b09cd52a4158:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-7e66b09cd52a4158:e2",
+          "source": "flow-7e66b09cd52a4158:n2",
+          "target": "flow-7e66b09cd52a4158:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-7e66b09cd52a4158:e3",
+          "source": "flow-7e66b09cd52a4158:n3",
+          "target": "flow-7e66b09cd52a4158:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-7e66b09cd52a4158:e4",
+          "source": "flow-7e66b09cd52a4158:n4",
+          "target": "flow-7e66b09cd52a4158:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-7e66b09cd52a4158:e5",
+          "source": "flow-7e66b09cd52a4158:n5",
+          "target": "flow-7e66b09cd52a4158:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-7e66b09cd52a4158:e6",
+          "source": "flow-7e66b09cd52a4158:n6",
+          "target": "flow-7e66b09cd52a4158:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-841f6b7661f78cd2",
+      "name": "add_reply",
+      "symbol": "bytescape-server.src.api:add_reply",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": false,
+      "location": {
+        "path": "bytescape-server/src/api/forums.rs",
+        "start_line": 225,
+        "end_line": 260
+      },
+      "nodes": [
+        {
+          "id": "flow-841f6b7661f78cd2:n1",
+          "kind": "entry",
+          "label": "add_reply",
+          "location": {
+            "path": "bytescape-server/src/api/forums.rs",
+            "start_line": 225,
+            "end_line": 260
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.api:add_reply",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-841f6b7661f78cd2:n2",
+          "kind": "call",
+          "label": "Call extract_user_id()",
+          "location": {
+            "path": "bytescape-server/src/api/forums.rs",
+            "start_line": 231,
+            "end_line": 231
+          },
+          "evidence": "VERIFIED",
+          "detail": "let user_id = extract_user_id(&headers, &state.config.jwt_secret)?;",
+          "metadata": {
+            "calls": [
+              "extract_user_id"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:extract_user_id"
+            ]
+          }
+        },
+        {
+          "id": "flow-841f6b7661f78cd2:n3",
+          "kind": "call",
+          "label": "Call Uuid::parse_str(&topic_id) .map_err()",
+          "location": {
+            "path": "bytescape-server/src/api/forums.rs",
+            "start_line": 232,
+            "end_line": 233
+          },
+          "evidence": "VERIFIED",
+          "detail": "let topic_uuid = Uuid::parse_str(&topic_id) .map_err(|_| AppError::BadRequest(\"Invalid topic ID\".into()))?;",
+          "metadata": {
+            "calls": [
+              "Uuid::parse_str(&topic_id) .map_err",
+              "Uuid::parse_str"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:Uuid::parse_str(&topic_id) .map_err",
+              "bytescape-server.src.api:Uuid::parse_str"
+            ]
+          }
+        },
+        {
+          "id": "flow-841f6b7661f78cd2:n4",
+          "kind": "action",
+          "label": "// Verify topic exists",
+          "location": {
+            "path": "bytescape-server/src/api/forums.rs",
+            "start_line": 235,
+            "end_line": 235
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Verify topic exists",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-841f6b7661f78cd2:n5",
+          "kind": "call",
+          "label": "Call db::forums::TopicRow::find_by_id(&state.db, topic_uuid) .await? .ok_or_else()",
+          "location": {
+            "path": "bytescape-server/src/api/forums.rs",
+            "start_line": 236,
+            "end_line": 238
+          },
+          "evidence": "VERIFIED",
+          "detail": "db::forums::TopicRow::find_by_id(&state.db, topic_uuid) .await? .ok_or_else(|| AppError::NotFound(\"Topic not found\".into()))?",
+          "metadata": {
+            "calls": [
+              "db::forums::TopicRow::find_by_id(&state.db, topic_uuid) .await? .ok_or_else",
+              "db::forums::TopicRow::find_by_id"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:db::forums::TopicRow::find_by_id(&state.db, topic_uuid) .await? .ok_or_else",
+              "bytescape-server.src.api:db::forums::TopicRow::find_by_id"
+            ]
+          }
+        },
+        {
+          "id": "flow-841f6b7661f78cd2:n6",
+          "kind": "call",
+          "label": "Call db::forums::ReplyRow::create()",
+          "location": {
+            "path": "bytescape-server/src/api/forums.rs",
+            "start_line": 240,
+            "end_line": 247
+          },
+          "evidence": "VERIFIED",
+          "detail": "let reply = db::forums::ReplyRow::create( &state.db, topic_uuid, user_id, &body.content, body.parent_reply_id, ) .await?;",
+          "metadata": {
+            "calls": [
+              "db::forums::ReplyRow::create"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:db::forums::ReplyRow::create"
+            ]
+          }
+        },
+        {
+          "id": "flow-841f6b7661f78cd2:n7",
+          "kind": "call",
+          "label": "Call fetch_author()",
+          "location": {
+            "path": "bytescape-server/src/api/forums.rs",
+            "start_line": 249,
+            "end_line": 249
+          },
+          "evidence": "VERIFIED",
+          "detail": "let author = fetch_author(&state.db, user_id).await?;",
+          "metadata": {
+            "calls": [
+              "fetch_author"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.api:fetch_author"
+            ]
+          }
+        },
+        {
+          "id": "flow-841f6b7661f78cd2:n8",
+          "kind": "call",
+          "label": "Call reply.created_at.to_rfc3339()",
+          "location": {
+            "path": "bytescape-server/src/api/forums.rs",
+            "start_line": 251,
+            "end_line": 259
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(Json(ReplyResponse { id: reply.id.to_string(), topic_id: reply.topic_id.to_string(), content: reply.content, content_html: reply.content_html, parent_reply_id: reply.parent_reply_id.map(|id| id.to_string()), created_at: reply.created_at.to_rfc3339(), author, }))",
+          "metadata": {
+            "calls": [
+              "Ok",
+              "Json",
+              "reply.id.to_string",
+              "reply.topic_id.to_string",
+              "reply.parent_reply_id.map",
+              "reply.created_at.to_rfc3339"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:Ok",
+              "bytescape-server.src.api:Json",
+              "bytescape-server.src.api:reply.id.to_string",
+              "bytescape-server.src.api:reply.topic_id.to_string",
+              "bytescape-server.src.api:reply.parent_reply_id.map",
+              "bytescape-server.src.api:reply.created_at.to_rfc3339"
+            ]
+          }
+        },
+        {
+          "id": "flow-841f6b7661f78cd2:n9",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/api/forums.rs",
+            "start_line": 225,
+            "end_line": 260
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-841f6b7661f78cd2:e1",
+          "source": "flow-841f6b7661f78cd2:n1",
+          "target": "flow-841f6b7661f78cd2:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-841f6b7661f78cd2:e2",
+          "source": "flow-841f6b7661f78cd2:n2",
+          "target": "flow-841f6b7661f78cd2:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-841f6b7661f78cd2:e3",
+          "source": "flow-841f6b7661f78cd2:n3",
+          "target": "flow-841f6b7661f78cd2:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-841f6b7661f78cd2:e4",
+          "source": "flow-841f6b7661f78cd2:n4",
+          "target": "flow-841f6b7661f78cd2:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-841f6b7661f78cd2:e5",
+          "source": "flow-841f6b7661f78cd2:n5",
+          "target": "flow-841f6b7661f78cd2:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-841f6b7661f78cd2:e6",
+          "source": "flow-841f6b7661f78cd2:n6",
+          "target": "flow-841f6b7661f78cd2:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-841f6b7661f78cd2:e7",
+          "source": "flow-841f6b7661f78cd2:n7",
+          "target": "flow-841f6b7661f78cd2:n8",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-841f6b7661f78cd2:e8",
+          "source": "flow-841f6b7661f78cd2:n8",
+          "target": "flow-841f6b7661f78cd2:n9",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-ea0d99615faa4d3d",
+      "name": "list_replies",
+      "symbol": "bytescape-server.src.api:list_replies",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": false,
+      "location": {
+        "path": "bytescape-server/src/api/forums.rs",
+        "start_line": 262,
+        "end_line": 295
+      },
+      "nodes": [
+        {
+          "id": "flow-ea0d99615faa4d3d:n1",
+          "kind": "entry",
+          "label": "list_replies",
+          "location": {
+            "path": "bytescape-server/src/api/forums.rs",
+            "start_line": 262,
+            "end_line": 295
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.api:list_replies",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-ea0d99615faa4d3d:n2",
+          "kind": "call",
+          "label": "Call Uuid::parse_str(&topic_id) .map_err()",
+          "location": {
+            "path": "bytescape-server/src/api/forums.rs",
+            "start_line": 267,
+            "end_line": 268
+          },
+          "evidence": "VERIFIED",
+          "detail": "let topic_uuid = Uuid::parse_str(&topic_id) .map_err(|_| AppError::BadRequest(\"Invalid topic ID\".into()))?;",
+          "metadata": {
+            "calls": [
+              "Uuid::parse_str(&topic_id) .map_err",
+              "Uuid::parse_str"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:Uuid::parse_str(&topic_id) .map_err",
+              "bytescape-server.src.api:Uuid::parse_str"
+            ]
+          }
+        },
+        {
+          "id": "flow-ea0d99615faa4d3d:n3",
+          "kind": "call",
+          "label": "Call query.limit.unwrap_or(20).min()",
+          "location": {
+            "path": "bytescape-server/src/api/forums.rs",
+            "start_line": 270,
+            "end_line": 270
+          },
+          "evidence": "VERIFIED",
+          "detail": "let limit = query.limit.unwrap_or(20).min(100);",
+          "metadata": {
+            "calls": [
+              "query.limit.unwrap_or(20).min",
+              "query.limit.unwrap_or"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:query.limit.unwrap_or(20).min",
+              "bytescape-server.src.api:query.limit.unwrap_or"
+            ]
+          }
+        },
+        {
+          "id": "flow-ea0d99615faa4d3d:n4",
+          "kind": "call",
+          "label": "Call query.offset.unwrap_or()",
+          "location": {
+            "path": "bytescape-server/src/api/forums.rs",
+            "start_line": 271,
+            "end_line": 271
+          },
+          "evidence": "VERIFIED",
+          "detail": "let offset = query.offset.unwrap_or(0);",
+          "metadata": {
+            "calls": [
+              "query.offset.unwrap_or"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:query.offset.unwrap_or"
+            ]
+          }
+        },
+        {
+          "id": "flow-ea0d99615faa4d3d:n5",
+          "kind": "call",
+          "label": "Call db::forums::ReplyRow::list_for_topic()",
+          "location": {
+            "path": "bytescape-server/src/api/forums.rs",
+            "start_line": 273,
+            "end_line": 273
+          },
+          "evidence": "VERIFIED",
+          "detail": "let rows = db::forums::ReplyRow::list_for_topic(&state.db, topic_uuid, limit, offset).await?;",
+          "metadata": {
+            "calls": [
+              "db::forums::ReplyRow::list_for_topic"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:db::forums::ReplyRow::list_for_topic"
+            ]
+          }
+        },
+        {
+          "id": "flow-ea0d99615faa4d3d:n6",
+          "kind": "call",
+          "label": "Call Vec::new()",
+          "location": {
+            "path": "bytescape-server/src/api/forums.rs",
+            "start_line": 275,
+            "end_line": 275
+          },
+          "evidence": "VERIFIED",
+          "detail": "let mut replies = Vec::new();",
+          "metadata": {
+            "calls": [
+              "Vec::new"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:Vec::new"
+            ]
+          }
+        },
+        {
+          "id": "flow-ea0d99615faa4d3d:n7",
+          "kind": "action",
+          "label": "Repeat: for row in rows",
+          "location": {
+            "path": "bytescape-server/src/api/forums.rs",
+            "start_line": 276,
+            "end_line": 292
+          },
+          "evidence": "INFERRED",
+          "detail": "for row in rows { let author = fetch_author(&state.db, row.user_id).await.unwrap_or(AuthorView { handle: \"unknown\".into(), display_name: \"Unknown\".into(), avatar: None, }); replies.push(ReplyResponse { id: row.id.to_string(), topic_id: row.topic_id.to_string(), content: row.content, content_html: row.content_html, parent_reply_id: row.parent_reply_id.map(|id| id.to_string()), created_at: row.created_at.to_rfc3339(), author, }); }",
+          "metadata": {
+            "loop": true,
+            "body_outcome": "falls_through",
+            "has_else": false,
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-ea0d99615faa4d3d:n8",
+          "kind": "call",
+          "label": "Call fetch_author(&state.db, row.user_id).await.unwrap_or()",
+          "location": {
+            "path": "bytescape-server/src/api/forums.rs",
+            "start_line": 277,
+            "end_line": 281
+          },
+          "evidence": "VERIFIED",
+          "detail": "let author = fetch_author(&state.db, row.user_id).await.unwrap_or(AuthorView { handle: \"unknown\".into(), display_name: \"Unknown\".into(), avatar: None, });",
+          "metadata": {
+            "calls": [
+              "fetch_author(&state.db, row.user_id).await.unwrap_or",
+              "fetch_author",
+              "\"unknown\".into",
+              "\"Unknown\".into"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.api:fetch_author(&state.db, row.user_id).await.unwrap_or",
+              "bytescape-server.src.api:fetch_author",
+              "bytescape-server.src.api:\"unknown\".into",
+              "bytescape-server.src.api:\"Unknown\".into"
+            ]
+          }
+        },
+        {
+          "id": "flow-ea0d99615faa4d3d:n9",
+          "kind": "call",
+          "label": "Call row.created_at.to_rfc3339()",
+          "location": {
+            "path": "bytescape-server/src/api/forums.rs",
+            "start_line": 283,
+            "end_line": 291
+          },
+          "evidence": "VERIFIED",
+          "detail": "replies.push(ReplyResponse { id: row.id.to_string(), topic_id: row.topic_id.to_string(), content: row.content, content_html: row.content_html, parent_reply_id: row.parent_reply_id.map(|id| id.to_string()), created_at: row.created_at.to_rfc3339(), author, })",
+          "metadata": {
+            "calls": [
+              "replies.push",
+              "row.id.to_string",
+              "row.topic_id.to_string",
+              "row.parent_reply_id.map",
+              "row.created_at.to_rfc3339"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:replies.push",
+              "bytescape-server.src.api:row.id.to_string",
+              "bytescape-server.src.api:row.topic_id.to_string",
+              "bytescape-server.src.api:row.parent_reply_id.map",
+              "bytescape-server.src.api:row.created_at.to_rfc3339"
+            ]
+          }
+        },
+        {
+          "id": "flow-ea0d99615faa4d3d:n10",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/api/forums.rs",
+            "start_line": 294,
+            "end_line": 294
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(Json(replies))",
+          "metadata": {
+            "calls": [
+              "Ok",
+              "Json"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:Ok",
+              "bytescape-server.src.api:Json"
+            ]
+          }
+        },
+        {
+          "id": "flow-ea0d99615faa4d3d:n11",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/api/forums.rs",
+            "start_line": 262,
+            "end_line": 295
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-ea0d99615faa4d3d:e1",
+          "source": "flow-ea0d99615faa4d3d:n1",
+          "target": "flow-ea0d99615faa4d3d:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ea0d99615faa4d3d:e2",
+          "source": "flow-ea0d99615faa4d3d:n2",
+          "target": "flow-ea0d99615faa4d3d:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ea0d99615faa4d3d:e3",
+          "source": "flow-ea0d99615faa4d3d:n3",
+          "target": "flow-ea0d99615faa4d3d:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ea0d99615faa4d3d:e4",
+          "source": "flow-ea0d99615faa4d3d:n4",
+          "target": "flow-ea0d99615faa4d3d:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ea0d99615faa4d3d:e5",
+          "source": "flow-ea0d99615faa4d3d:n5",
+          "target": "flow-ea0d99615faa4d3d:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ea0d99615faa4d3d:e6",
+          "source": "flow-ea0d99615faa4d3d:n6",
+          "target": "flow-ea0d99615faa4d3d:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ea0d99615faa4d3d:e7",
+          "source": "flow-ea0d99615faa4d3d:n7",
+          "target": "flow-ea0d99615faa4d3d:n8",
+          "label": "Iteration",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ea0d99615faa4d3d:e8",
+          "source": "flow-ea0d99615faa4d3d:n8",
+          "target": "flow-ea0d99615faa4d3d:n9",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ea0d99615faa4d3d:e9",
+          "source": "flow-ea0d99615faa4d3d:n7",
+          "target": "flow-ea0d99615faa4d3d:n10",
+          "label": "Done",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ea0d99615faa4d3d:e10",
+          "source": "flow-ea0d99615faa4d3d:n9",
+          "target": "flow-ea0d99615faa4d3d:n10",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ea0d99615faa4d3d:e11",
+          "source": "flow-ea0d99615faa4d3d:n10",
+          "target": "flow-ea0d99615faa4d3d:n11",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    }
+  ],
+  "enums": {},
+  "constants": {},
+  "dependencies": []
+}

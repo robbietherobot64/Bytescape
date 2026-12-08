@@ -1,0 +1,369 @@
+# Global options: on-demand TLS is gated by the app's /caddy/ask endpoint so
+# only names under our domains (and their single-label subdomains) get certs.
+{
+	on_demand_tls {
+		ask http://127.0.0.1:8080/caddy/ask
+	}
+}
+
+# Bytescape — TLS termination + durable OAuth metadata + SPA static + API proxy.
+#
+# The client-metadata.json is served STATICALLY, before everything, so
+# Bluesky PAR client validation keeps working even when the app is down.
+# (2026-10-08: app downtime previously broke all Bluesky logins because the
+# metadata lived only in the app.)
+# (2026-10-11: the server binary has no static routes — the SPA is served by
+# Caddy from /srv/bytescape/frontend; only /api, /oauth, /uploads reach the app.)
+# (2026-11-06: SPA cache policy — hashed /assets/* may cache forever, but
+# index.html must always revalidate; a cached index references chunk names
+# that rsync --delete removed at deploy and the app breaks silently.)
+# (2026-11-06: /.well-known/* reaches the app — did:web documents, ATProto
+# handle resolution and OAuth discovery previously fell through to the SPA.)
+# SECURITY stopgap (Stage 1): block unauthenticated com.atproto.repo WRITES at
+# the proxy. createRecord/putRecord/deleteRecord/uploadBlob (and applyWrites if
+# routed) mutate a repo; the public XRPC surface had NO auth layer, so anyone
+# could create/overwrite/delete records in ANY repo. Reject POST/PUT/DELETE to
+# the repo write methods via an EXPLICIT exact-path list (dot-form NSID plus
+# slash-separator variants; no globbing, no Authorization exception of any
+# kind). Reads (GET) pass.
+# Internal callers reach the backend on localhost and bypass Caddy (unaffected).
+(repo_write_guard) {
+	@repo_write_block {
+		method POST PUT DELETE
+		path /xrpc/com.atproto.repo.createRecord /xrpc/com.atproto.repo/createRecord /xrpc/com/atproto/repo/createRecord /xrpc/com.atproto.repo.putRecord /xrpc/com.atproto.repo/putRecord /xrpc/com/atproto/repo/putRecord /xrpc/com.atproto.repo.deleteRecord /xrpc/com.atproto.repo/deleteRecord /xrpc/com/atproto/repo/deleteRecord /xrpc/com.atproto.repo.applyWrites /xrpc/com.atproto.repo/applyWrites /xrpc/com/atproto/repo/applyWrites /xrpc/com.atproto.repo.uploadBlob /xrpc/com.atproto.repo/uploadBlob /xrpc/com/atproto/repo/uploadBlob
+	}
+	handle @repo_write_block {
+		respond 403
+	}
+}
+
+bytescape.social {
+	# Audit F-2: security headers on every response (HSTS, nosniff,
+	# frame-ancestors, referrer policy). CSP intentionally omitted — the
+	# React app relies on inline styles and Google Fonts; see
+	# docs/security-audit-2026-11-24.md owner decisions.
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "SAMEORIGIN"
+		Referrer-Policy "strict-origin-when-cross-origin"
+	}
+	@oauth_meta path /oauth/client-metadata.json
+	handle @oauth_meta {
+		rewrite * /client-metadata.json
+		root * /srv/bytescape/static
+		file_server
+	}
+	import repo_write_guard
+
+	@backend path /api/* /oauth/* /uploads/* /xrpc/* /.well-known/* /*/.well-known/* /nodeinfo/* /users/* /actors/* /inbox
+	handle @backend {
+		reverse_proxy 127.0.0.1:8080
+	}
+	# ActivityPub actor doc at /@{user} — only when the client asks for AP
+	# (Accept: activity+json). Browsers (HTML) fall through to the SPA profile
+	# page below. Content negotiation keeps the human profile page working while
+	# serving the fediverse actor at the canonical id https://bytescape.social/@{user}.
+	@ap_actor path /@*
+	handle @ap_actor {
+		# All non-GET requests (inbox deliveries) reach the backend.
+		@ap_get method GET
+		handle @ap_get {
+			@ap_sub path */inbox */outbox */followers */following
+			@ap_negotiate header Accept *activity+json*
+			handle @ap_sub {
+				reverse_proxy 127.0.0.1:8080
+			}
+			handle @ap_negotiate {
+				reverse_proxy 127.0.0.1:8080
+			}
+			handle {
+				header Cache-Control "no-cache"
+				root * /srv/bytescape/frontend
+				try_files {path} /index.html
+				file_server
+			}
+		}
+		handle {
+			reverse_proxy 127.0.0.1:8080
+		}
+	}
+
+	@wiki path /wiki /wiki/*
+	handle @wiki {
+		redir /wiki /wiki/ 301
+		header Cache-Control "no-cache"
+		root * /srv/bytescape
+		try_files {path} /wiki/index.html
+		file_server
+	}
+	@spa_assets path /assets/*
+	handle @spa_assets {
+		header Cache-Control "public, max-age=31536000, immutable"
+		root * /srv/bytescape/frontend
+		try_files {path} /index.html
+		file_server
+	}
+	# (2026-11-30: maze homepage at bare root — home.html is the promotional
+	# maze page. Expression matcher (not `path /`) so ANY query on `/` falls
+	# through to the SPA: OAuth returns (/?oauth_complete=…, /?oauth_error=…)
+	# and the app's own enterLoginFlow pushState (/?join=1) must keep reaching
+	# the app; serving them here would strand users on the maze.)
+	@home expression `{http.request.uri.path} == "/" && {http.request.uri.query} == ""`
+	handle @home {
+		header Cache-Control "no-cache"
+		root * /srv/bytescape/frontend
+		try_files /home.html
+		file_server
+	}
+	# Branded bug/feature intake page — single static file, independent of the
+	# SPA build. try_files collapses /report and /report/* onto /report.html.
+	# /api/report itself is matched by @backend above and hits the server.
+	@report path /report /report/*
+	handle @report {
+		header Cache-Control "no-cache"
+		root * /srv/bytescape/frontend
+		try_files {path} /report.html
+		file_server
+	}
+	handle {
+		header Cache-Control "no-cache"
+		root * /srv/bytescape/frontend
+		try_files {path} /index.html
+		file_server
+	}
+}
+
+# Feed generator service (did:web) — publishes topic feeds anyone can follow.
+# The DID document is served static-first so feed lookups survive app downtime.
+feeds.bytescape.social {
+	# Audit F-2: security headers on every response (HSTS, nosniff,
+	# frame-ancestors, referrer policy). CSP intentionally omitted — the
+	# React app relies on inline styles and Google Fonts; see
+	# docs/security-audit-2026-11-24.md owner decisions.
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "SAMEORIGIN"
+		Referrer-Policy "strict-origin-when-cross-origin"
+	}
+	@feedgen_did path /.well-known/did.json
+	handle @feedgen_did {
+		rewrite * /did.json
+		root * /srv/bytescape/static
+		file_server
+	}
+	import repo_write_guard
+
+	handle {
+		reverse_proxy 127.0.0.1:8080
+	}
+}
+
+# Staging instance — full isolation: own DB (bytescape_test), own uploads,
+# own PDS domain (did:web:*.test.bytescape.social). Inter-profile testing.
+test.bytescape.social {
+	# Audit F-2: security headers on every response (HSTS, nosniff,
+	# frame-ancestors, referrer policy). CSP intentionally omitted — the
+	# React app relies on inline styles and Google Fonts; see
+	# docs/security-audit-2026-11-24.md owner decisions.
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "SAMEORIGIN"
+		Referrer-Policy "strict-origin-when-cross-origin"
+	}
+	@oauth_meta path /oauth/client-metadata.json
+	handle @oauth_meta {
+		rewrite * /client-metadata.json
+		root * /srv/bytescape-test/static
+		file_server
+	}
+	import repo_write_guard
+
+	@backend path /api/* /oauth/* /uploads/* /xrpc/* /.well-known/* /*/.well-known/* /nodeinfo/* /users/* /actors/* /inbox
+	handle @backend {
+		reverse_proxy 127.0.0.1:8081
+	}
+	# ActivityPub actor doc at /@{user} — content-negotiated (Accept:
+	# activity+json -> actor doc; browsers -> SPA profile). Serves the public key
+	# at #main-key so remote instances can verify our signed AP fetches.
+	@ap_actor path /@*
+	handle @ap_actor {
+		# All non-GET requests (inbox deliveries) reach the backend.
+		@ap_get method GET
+		handle @ap_get {
+			@ap_sub path */inbox */outbox */followers */following
+			@ap_negotiate header Accept *activity+json*
+			handle @ap_sub {
+				reverse_proxy 127.0.0.1:8081
+			}
+			handle @ap_negotiate {
+				reverse_proxy 127.0.0.1:8081
+			}
+			handle {
+				header Cache-Control "no-cache"
+				root * /srv/bytescape-test/frontend
+				try_files {path} /index.html
+				file_server
+			}
+		}
+		handle {
+			reverse_proxy 127.0.0.1:8081
+		}
+	}
+
+	@wiki path /wiki /wiki/*
+	handle @wiki {
+		redir /wiki /wiki/ 301
+		header Cache-Control "no-cache"
+		root * /srv/bytescape
+		try_files {path} /wiki/index.html
+		file_server
+	}
+	@spa_assets path /assets/*
+	handle @spa_assets {
+		header Cache-Control "public, max-age=31536000, immutable"
+		root * /srv/bytescape-test/frontend
+		try_files {path} /index.html
+		file_server
+	}
+	# Branded bug/feature intake page — single static file, independent of the
+	# SPA build. try_files collapses /report and /report/* onto /report.html.
+	# /api/report itself is matched by @backend above and hits the server.
+	@report path /report /report/*
+	handle @report {
+		header Cache-Control "no-cache"
+		root * /srv/bytescape-test/frontend
+		try_files {path} /report.html
+		file_server
+	}
+	# (2026-12-01: maze homepage at bare root, mirrored from bytescape.social —
+	# home.html is the promotional maze page. Expression matcher (not `path /`)
+	# so ANY query on `/` falls through to the SPA: OAuth returns
+	# (/?oauth_complete=…, /?oauth_error=…) and the app's own enterLoginFlow
+	# pushState (/?join=1) must keep reaching the app; serving them here would
+	# strand users on the maze.)
+	@home expression `{http.request.uri.path} == "/" && {http.request.uri.query} == ""`
+	handle @home {
+		header Cache-Control "no-cache"
+		root * /srv/bytescape-test/frontend
+		try_files /home.html
+		file_server
+	}
+	handle {
+		header Cache-Control "no-cache"
+		root * /srv/bytescape-test/frontend
+		try_files {path} /index.html
+		file_server
+	}
+}
+
+# User subdomains — per-user did:web identity hosts ({user}.bytescape.social).
+# The app dispatches on the Host header; on-demand TLS issues per-hostname
+# certs gated by /caddy/ask.
+*.bytescape.social {
+	# Audit F-2: security headers on every response (HSTS, nosniff,
+	# frame-ancestors, referrer policy). CSP intentionally omitted — the
+	# React app relies on inline styles and Google Fonts; see
+	# docs/security-audit-2026-11-24.md owner decisions.
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "SAMEORIGIN"
+		Referrer-Policy "strict-origin-when-cross-origin"
+	}
+	import repo_write_guard
+
+	@backend path /api/* /oauth/* /uploads/* /xrpc/* /.well-known/*
+	handle @backend {
+		reverse_proxy 127.0.0.1:8080
+	}
+	@spa_assets path /assets/*
+	handle @spa_assets {
+		header Cache-Control "public, max-age=31536000, immutable"
+		root * /srv/bytescape/frontend
+		try_files {path} /index.html
+		file_server
+	}
+	handle {
+		header Cache-Control "no-cache"
+		root * /srv/bytescape/frontend
+		try_files {path} /index.html
+		file_server
+	}
+	tls {
+		on_demand
+	}
+}
+
+# Standalone Events site (staging) — its own static root; same backend as
+# test. Exact-host block wins over the *.test wildcard below; deep links
+# (/event/<at-uri>) fall back to index.html.
+events.test.bytescape.social {
+	# Audit F-2: security headers on every response (HSTS, nosniff,
+	# frame-ancestors, referrer policy). CSP intentionally omitted — the
+	# React app relies on inline styles and Google Fonts; see
+	# docs/security-audit-2026-11-24.md owner decisions.
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "SAMEORIGIN"
+		Referrer-Policy "strict-origin-when-cross-origin"
+	}
+	import repo_write_guard
+
+	@backend path /api/* /oauth/* /uploads/* /xrpc/* /.well-known/* /*/.well-known/*
+	handle @backend {
+		reverse_proxy 127.0.0.1:8081
+	}
+	@spa_assets path /assets/*
+	handle @spa_assets {
+		header Cache-Control "public, max-age=31536000, immutable"
+		root * /srv/bytescape-test/events
+		try_files {path} /index.html
+		file_server
+	}
+	handle {
+		header Cache-Control "no-cache"
+		root * /srv/bytescape-test/events
+		try_files {path} /index.html
+		file_server
+	}
+}
+
+# User subdomains on staging ({user}.test.bytescape.social).
+*.test.bytescape.social {
+	# Audit F-2: security headers on every response (HSTS, nosniff,
+	# frame-ancestors, referrer policy). CSP intentionally omitted — the
+	# React app relies on inline styles and Google Fonts; see
+	# docs/security-audit-2026-11-24.md owner decisions.
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "SAMEORIGIN"
+		Referrer-Policy "strict-origin-when-cross-origin"
+	}
+	import repo_write_guard
+
+	@backend path /api/* /oauth/* /uploads/* /xrpc/* /.well-known/*
+	handle @backend {
+		reverse_proxy 127.0.0.1:8081
+	}
+	@spa_assets path /assets/*
+	handle @spa_assets {
+		header Cache-Control "public, max-age=31536000, immutable"
+		root * /srv/bytescape-test/frontend
+		try_files {path} /index.html
+		file_server
+	}
+	handle {
+		header Cache-Control "no-cache"
+		root * /srv/bytescape-test/frontend
+		try_files {path} /index.html
+		file_server
+	}
+	tls {
+		on_demand
+	}
+}

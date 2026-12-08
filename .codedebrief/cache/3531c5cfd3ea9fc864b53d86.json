@@ -1,0 +1,1267 @@
+{
+  "path": "bytescape-frontend/src/components/profile/CustomPages.tsx",
+  "language": "typescript",
+  "sha256": "0a8dc3932655873734d6830933eabb6ac7635a1fb1af2c13517daff0af8c70c4",
+  "flows": [
+    {
+      "id": "flow-4a614663befe062b",
+      "name": "BlogPage",
+      "symbol": "bytescape-frontend.src.components.profile.CustomPages:BlogPage",
+      "language": "typescript",
+      "framework": "react",
+      "entry_kind": "component",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-frontend/src/components/profile/CustomPages.tsx",
+        "start_line": 21,
+        "end_line": 45
+      },
+      "nodes": [
+        {
+          "id": "flow-4a614663befe062b:n1",
+          "kind": "entry",
+          "label": "Component: BlogPage",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/CustomPages.tsx",
+            "start_line": 21,
+            "end_line": 45
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-frontend.src.components.profile.CustomPages:BlogPage",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-4a614663befe062b:n2",
+          "kind": "terminal",
+          "label": "Return ( <div className=\"custom-page blog-page\"> <div className=\"widget-header\"> <span className=\"widget-title\">📝 Blog<...",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/CustomPages.tsx",
+            "start_line": 32,
+            "end_line": 44
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <div className=\"custom-page blog-page\"> <div className=\"widget-header\"> <span className=\"widget-title\">📝 Blog</span> </div> <ProfileFeed username={username} isOwn={isOwn} onOpenComposer={onOpenComposer} onOpenImport={onOpenImport} /> </div> );",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-4a614663befe062b:e1",
+          "source": "flow-4a614663befe062b:n1",
+          "target": "flow-4a614663befe062b:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": true,
+        "default_export": false,
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-75a8a19f77287cc5",
+      "name": "mediaFromPost",
+      "symbol": "bytescape-frontend.src.components.profile.CustomPages:mediaFromPost",
+      "language": "typescript",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": false,
+      "location": {
+        "path": "bytescape-frontend/src/components/profile/CustomPages.tsx",
+        "start_line": 59,
+        "end_line": 92
+      },
+      "nodes": [
+        {
+          "id": "flow-75a8a19f77287cc5:n1",
+          "kind": "entry",
+          "label": "mediaFromPost",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/CustomPages.tsx",
+            "start_line": 59,
+            "end_line": 92
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-frontend.src.components.profile.CustomPages:mediaFromPost",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-75a8a19f77287cc5:n2",
+          "kind": "action",
+          "label": "Set out",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/CustomPages.tsx",
+            "start_line": 60,
+            "end_line": 60
+          },
+          "evidence": "VERIFIED",
+          "detail": "const out: GalleryPhoto[] = [];",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-75a8a19f77287cc5:n3",
+          "kind": "action",
+          "label": "Set embeds",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/CustomPages.tsx",
+            "start_line": 61,
+            "end_line": 64
+          },
+          "evidence": "VERIFIED",
+          "detail": "const embeds = post.embeds as | { images?: { thumb?: string; fullsize?: string; alt?: string }[]; video?: { thumbnail?: string } } | null | undefined;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-75a8a19f77287cc5:n4",
+          "kind": "action",
+          "label": "Set pushImage",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/CustomPages.tsx",
+            "start_line": 66,
+            "end_line": 68
+          },
+          "evidence": "VERIFIED",
+          "detail": "const pushImage = (url?: string, alt?: string) => { if (url) out.push({ src: url, alt: alt ?? \"\", video: false }); };",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-75a8a19f77287cc5:n5",
+          "kind": "action",
+          "label": "Set pushVideo",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/CustomPages.tsx",
+            "start_line": 69,
+            "end_line": 71
+          },
+          "evidence": "VERIFIED",
+          "detail": "const pushVideo = (url?: string) => { if (url) out.push({ src: url, alt: \"\", video: true }); };",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-75a8a19f77287cc5:n6",
+          "kind": "action",
+          "label": "Repeat: for (const img of embeds?.images ?? [])",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/CustomPages.tsx",
+            "start_line": 73,
+            "end_line": 75
+          },
+          "evidence": "INFERRED",
+          "detail": "for (const img of embeds?.images ?? []) { pushImage(img.fullsize ?? img.thumb, img.alt); }",
+          "metadata": {
+            "loop": true,
+            "body_outcome": "falls_through",
+            "has_else": false,
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-75a8a19f77287cc5:n7",
+          "kind": "call",
+          "label": "Call pushImage()",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/CustomPages.tsx",
+            "start_line": 74,
+            "end_line": 74
+          },
+          "evidence": "VERIFIED",
+          "detail": "pushImage(img.fullsize ?? img.thumb, img.alt);",
+          "metadata": {
+            "calls": [
+              "pushImage"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.profile.CustomPages:pushImage"
+            ]
+          }
+        },
+        {
+          "id": "flow-75a8a19f77287cc5:n8",
+          "kind": "call",
+          "label": "Call pushVideo()",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/CustomPages.tsx",
+            "start_line": 76,
+            "end_line": 76
+          },
+          "evidence": "VERIFIED",
+          "detail": "pushVideo(embeds?.video?.thumbnail);",
+          "metadata": {
+            "calls": [
+              "pushVideo"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.profile.CustomPages:pushVideo"
+            ]
+          }
+        },
+        {
+          "id": "flow-75a8a19f77287cc5:n9",
+          "kind": "action",
+          "label": "// Imported archive posts carry media blob CIDs (or http URLs when indexed",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/CustomPages.tsx",
+            "start_line": 78,
+            "end_line": 78
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Imported archive posts carry media blob CIDs (or http URLs when indexed",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-75a8a19f77287cc5:n10",
+          "kind": "action",
+          "label": "// by the firehose) in `media_urls` — resolve through the blob endpoint.",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/CustomPages.tsx",
+            "start_line": 79,
+            "end_line": 79
+          },
+          "evidence": "VERIFIED",
+          "detail": "// by the firehose) in `media_urls` — resolve through the blob endpoint.",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-75a8a19f77287cc5:n11",
+          "kind": "action",
+          "label": "// Some legacy rows stored the CIDs wrapped in literal quotes; strip those",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/CustomPages.tsx",
+            "start_line": 80,
+            "end_line": 80
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Some legacy rows stored the CIDs wrapped in literal quotes; strip those",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-75a8a19f77287cc5:n12",
+          "kind": "action",
+          "label": "// so the blob endpoint gets a clean CID.",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/CustomPages.tsx",
+            "start_line": 81,
+            "end_line": 81
+          },
+          "evidence": "VERIFIED",
+          "detail": "// so the blob endpoint gets a clean CID.",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-75a8a19f77287cc5:n13",
+          "kind": "action",
+          "label": "Repeat: for (const ref of post.media_urls ?? [])",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/CustomPages.tsx",
+            "start_line": 82,
+            "end_line": 90
+          },
+          "evidence": "INFERRED",
+          "detail": "for (const ref of post.media_urls ?? []) { const cleaned = ref.replace(/^\"+|\"+$/g, \"\").trim(); if (!cleaned) continue; out.push({ src: isHttpUrl(cleaned) ? cleaned : blobUrl(cleaned), alt: \"\", video: false, }); }",
+          "metadata": {
+            "loop": true,
+            "body_outcome": "falls_through",
+            "has_else": false,
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-75a8a19f77287cc5:n14",
+          "kind": "call",
+          "label": "Call ref.replace(/^\"+|\"+$/g, \"\").trim()",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/CustomPages.tsx",
+            "start_line": 83,
+            "end_line": 83
+          },
+          "evidence": "VERIFIED",
+          "detail": "const cleaned = ref.replace(/^\"+|\"+$/g, \"\").trim();",
+          "metadata": {
+            "calls": [
+              "ref.replace(/^\"+|\"+$/g, \"\").trim",
+              "ref.replace"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.profile.CustomPages:ref.replace(/^\"+|\"+$/g, \"\").trim",
+              "bytescape-frontend.src.components.profile.CustomPages:ref.replace"
+            ]
+          }
+        },
+        {
+          "id": "flow-75a8a19f77287cc5:n15",
+          "kind": "action",
+          "label": "Handle internal condition: !cleaned",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/CustomPages.tsx",
+            "start_line": 84,
+            "end_line": 84
+          },
+          "evidence": "INFERRED",
+          "detail": "if (!cleaned) continue;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-75a8a19f77287cc5:n16",
+          "kind": "call",
+          "label": "Call out.push()",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/CustomPages.tsx",
+            "start_line": 85,
+            "end_line": 89
+          },
+          "evidence": "VERIFIED",
+          "detail": "out.push({ src: isHttpUrl(cleaned) ? cleaned : blobUrl(cleaned), alt: \"\", video: false, });",
+          "metadata": {
+            "calls": [
+              "out.push",
+              "isHttpUrl",
+              "blobUrl"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.profile.CustomPages:out.push",
+              "bytescape-frontend.src.lib.format:isHttpUrl",
+              "bytescape-frontend.src.lib.import-api:blobUrl"
+            ]
+          }
+        },
+        {
+          "id": "flow-75a8a19f77287cc5:n17",
+          "kind": "terminal",
+          "label": "Return out",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/CustomPages.tsx",
+            "start_line": 91,
+            "end_line": 91
+          },
+          "evidence": "VERIFIED",
+          "detail": "return out;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-75a8a19f77287cc5:e1",
+          "source": "flow-75a8a19f77287cc5:n1",
+          "target": "flow-75a8a19f77287cc5:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-75a8a19f77287cc5:e2",
+          "source": "flow-75a8a19f77287cc5:n2",
+          "target": "flow-75a8a19f77287cc5:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-75a8a19f77287cc5:e3",
+          "source": "flow-75a8a19f77287cc5:n3",
+          "target": "flow-75a8a19f77287cc5:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-75a8a19f77287cc5:e4",
+          "source": "flow-75a8a19f77287cc5:n4",
+          "target": "flow-75a8a19f77287cc5:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-75a8a19f77287cc5:e5",
+          "source": "flow-75a8a19f77287cc5:n5",
+          "target": "flow-75a8a19f77287cc5:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-75a8a19f77287cc5:e6",
+          "source": "flow-75a8a19f77287cc5:n6",
+          "target": "flow-75a8a19f77287cc5:n7",
+          "label": "Iteration",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-75a8a19f77287cc5:e7",
+          "source": "flow-75a8a19f77287cc5:n6",
+          "target": "flow-75a8a19f77287cc5:n8",
+          "label": "Done",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-75a8a19f77287cc5:e8",
+          "source": "flow-75a8a19f77287cc5:n7",
+          "target": "flow-75a8a19f77287cc5:n8",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-75a8a19f77287cc5:e9",
+          "source": "flow-75a8a19f77287cc5:n8",
+          "target": "flow-75a8a19f77287cc5:n9",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-75a8a19f77287cc5:e10",
+          "source": "flow-75a8a19f77287cc5:n9",
+          "target": "flow-75a8a19f77287cc5:n10",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-75a8a19f77287cc5:e11",
+          "source": "flow-75a8a19f77287cc5:n10",
+          "target": "flow-75a8a19f77287cc5:n11",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-75a8a19f77287cc5:e12",
+          "source": "flow-75a8a19f77287cc5:n11",
+          "target": "flow-75a8a19f77287cc5:n12",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-75a8a19f77287cc5:e13",
+          "source": "flow-75a8a19f77287cc5:n12",
+          "target": "flow-75a8a19f77287cc5:n13",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-75a8a19f77287cc5:e14",
+          "source": "flow-75a8a19f77287cc5:n13",
+          "target": "flow-75a8a19f77287cc5:n14",
+          "label": "Iteration",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-75a8a19f77287cc5:e15",
+          "source": "flow-75a8a19f77287cc5:n14",
+          "target": "flow-75a8a19f77287cc5:n15",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-75a8a19f77287cc5:e16",
+          "source": "flow-75a8a19f77287cc5:n15",
+          "target": "flow-75a8a19f77287cc5:n16",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-75a8a19f77287cc5:e17",
+          "source": "flow-75a8a19f77287cc5:n13",
+          "target": "flow-75a8a19f77287cc5:n17",
+          "label": "Done",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-75a8a19f77287cc5:e18",
+          "source": "flow-75a8a19f77287cc5:n16",
+          "target": "flow-75a8a19f77287cc5:n17",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": false,
+        "default_export": false,
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-4298b4ea75f81353",
+      "name": "GalleryPage",
+      "symbol": "bytescape-frontend.src.components.profile.CustomPages:GalleryPage",
+      "language": "typescript",
+      "framework": "react",
+      "entry_kind": "component",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-frontend/src/components/profile/CustomPages.tsx",
+        "start_line": 94,
+        "end_line": 204
+      },
+      "nodes": [
+        {
+          "id": "flow-4298b4ea75f81353:n1",
+          "kind": "entry",
+          "label": "Component: GalleryPage",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/CustomPages.tsx",
+            "start_line": 94,
+            "end_line": 204
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-frontend.src.components.profile.CustomPages:GalleryPage",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-4298b4ea75f81353:n2",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/CustomPages.tsx",
+            "start_line": 95,
+            "end_line": 95
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [photos, setPhotos] = useState<GalleryPhoto[]>([]);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.profile.CustomPages:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-4298b4ea75f81353:n3",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/CustomPages.tsx",
+            "start_line": 96,
+            "end_line": 96
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [loading, setLoading] = useState(true);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.profile.CustomPages:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-4298b4ea75f81353:n4",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/CustomPages.tsx",
+            "start_line": 97,
+            "end_line": 97
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [error, setError] = useState<string | null>(null);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.profile.CustomPages:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-4298b4ea75f81353:n5",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/CustomPages.tsx",
+            "start_line": 98,
+            "end_line": 98
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [lightbox, setLightbox] = useState<GalleryPhoto | null>(null);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.profile.CustomPages:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-4298b4ea75f81353:n6",
+          "kind": "call",
+          "label": "Call useEffect()",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/CustomPages.tsx",
+            "start_line": 100,
+            "end_line": 137
+          },
+          "evidence": "VERIFIED",
+          "detail": "useEffect(() => { let cancelled = false; setLoading(true); setError(null); (async () => { try { const seen = new Set<string>(); const collected: GalleryPhoto[] = []; let cursor: string | null = null; // Up to 5 pages of 100 — a full-timeline media sweep. for (let page = 0; page < 5; page += 1) { const resp = await fetchProfileFeed(username, { cursor: cursor ?? undefined, limit: 100, }); for (const post of resp.posts) { for (const photo of mediaFromPost(post)) { if (seen.has(photo.src)) continue...",
+          "metadata": {
+            "calls": [
+              "useEffect"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.profile.CustomPages:useEffect"
+            ]
+          }
+        },
+        {
+          "id": "flow-4298b4ea75f81353:n7",
+          "kind": "decision",
+          "label": "loading",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/CustomPages.tsx",
+            "start_line": 139,
+            "end_line": 139
+          },
+          "evidence": "VERIFIED",
+          "detail": "loading",
+          "metadata": {
+            "condition": "loading",
+            "domain": "",
+            "values": [],
+            "subject": "loading",
+            "operator": "",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "returns",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-4298b4ea75f81353:n8",
+          "kind": "call",
+          "label": "Call Array.from()",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/CustomPages.tsx",
+            "start_line": 140,
+            "end_line": 151
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <div className=\"custom-page gallery-page\"> <div className=\"widget-header\"> <span className=\"widget-title\">🖼️ Gallery</span> </div> <div className=\"gallery-page-grid\"> {Array.from({ length: 8 }, (_, i) => ( <div className=\"skeleton gallery-page-skeleton\" key={i} /> ))} </div> </div> );",
+          "metadata": {
+            "calls": [
+              "Array.from"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.profile.CustomPages:Array.from"
+            ]
+          }
+        },
+        {
+          "id": "flow-4298b4ea75f81353:n9",
+          "kind": "terminal",
+          "label": "Return ( <div className=\"custom-page gallery-page\"> <div className=\"widget-header\"> <span className=\"widget-title\">🖼️ G...",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/CustomPages.tsx",
+            "start_line": 140,
+            "end_line": 151
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <div className=\"custom-page gallery-page\"> <div className=\"widget-header\"> <span className=\"widget-title\">🖼️ Gallery</span> </div> <div className=\"gallery-page-grid\"> {Array.from({ length: 8 }, (_, i) => ( <div className=\"skeleton gallery-page-skeleton\" key={i} /> ))} </div> </div> );",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-4298b4ea75f81353:n10",
+          "kind": "decision",
+          "label": "error && photos.length === 0",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/CustomPages.tsx",
+            "start_line": 154,
+            "end_line": 154
+          },
+          "evidence": "VERIFIED",
+          "detail": "error && photos.length === 0",
+          "metadata": {
+            "condition": "error && photos.length === 0",
+            "domain": "",
+            "values": [],
+            "subject": "error && photos.length",
+            "operator": "==",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "returns",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-4298b4ea75f81353:n11",
+          "kind": "terminal",
+          "label": "Return ( <div className=\"custom-page gallery-page\"> <div className=\"widget-header\"> <span className=\"widget-title\">🖼️ G...",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/CustomPages.tsx",
+            "start_line": 155,
+            "end_line": 166
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <div className=\"custom-page gallery-page\"> <div className=\"widget-header\"> <span className=\"widget-title\">🖼️ Gallery</span> </div> <div className=\"feed-empty\"> <div className=\"fe-icon\">⚠️</div> <div className=\"fe-title\">Couldn't load gallery</div> <div className=\"fe-desc\">{error}</div> </div> </div> );",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-4298b4ea75f81353:n12",
+          "kind": "call",
+          "label": "Call photos.map()",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/CustomPages.tsx",
+            "start_line": 169,
+            "end_line": 203
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <div className=\"custom-page gallery-page\"> <div className=\"widget-header\"> <span className=\"widget-title\">🖼️ Gallery</span> <span className=\"gallery-page-count\">{photos.length} media</span> </div> {photos.length === 0 ? ( <div className=\"feed-empty\"> <div className=\"fe-icon\">🖼️</div> <div className=\"fe-title\">No media yet</div> <div className=\"fe-desc\">Photos from live posts and imported archives appear here.</div> </div> ) : ( <div className=\"gallery-page-grid\"> {photos.map((p) => ( <...",
+          "metadata": {
+            "calls": [
+              "photos.map"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.profile.CustomPages:photos.map"
+            ]
+          }
+        },
+        {
+          "id": "flow-4298b4ea75f81353:n13",
+          "kind": "terminal",
+          "label": "Return ( <div className=\"custom-page gallery-page\"> <div className=\"widget-header\"> <span className=\"widget-title\">🖼️ G...",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/CustomPages.tsx",
+            "start_line": 169,
+            "end_line": 203
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <div className=\"custom-page gallery-page\"> <div className=\"widget-header\"> <span className=\"widget-title\">🖼️ Gallery</span> <span className=\"gallery-page-count\">{photos.length} media</span> </div> {photos.length === 0 ? ( <div className=\"feed-empty\"> <div className=\"fe-icon\">🖼️</div> <div className=\"fe-title\">No media yet</div> <div className=\"fe-desc\">Photos from live posts and imported archives appear here.</div> </div> ) : ( <div className=\"gallery-page-grid\"> {photos.map((p) => ( <...",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-4298b4ea75f81353:e1",
+          "source": "flow-4298b4ea75f81353:n1",
+          "target": "flow-4298b4ea75f81353:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4298b4ea75f81353:e2",
+          "source": "flow-4298b4ea75f81353:n2",
+          "target": "flow-4298b4ea75f81353:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4298b4ea75f81353:e3",
+          "source": "flow-4298b4ea75f81353:n3",
+          "target": "flow-4298b4ea75f81353:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4298b4ea75f81353:e4",
+          "source": "flow-4298b4ea75f81353:n4",
+          "target": "flow-4298b4ea75f81353:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4298b4ea75f81353:e5",
+          "source": "flow-4298b4ea75f81353:n5",
+          "target": "flow-4298b4ea75f81353:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4298b4ea75f81353:e6",
+          "source": "flow-4298b4ea75f81353:n6",
+          "target": "flow-4298b4ea75f81353:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4298b4ea75f81353:e7",
+          "source": "flow-4298b4ea75f81353:n7",
+          "target": "flow-4298b4ea75f81353:n8",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4298b4ea75f81353:e8",
+          "source": "flow-4298b4ea75f81353:n8",
+          "target": "flow-4298b4ea75f81353:n9",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4298b4ea75f81353:e9",
+          "source": "flow-4298b4ea75f81353:n7",
+          "target": "flow-4298b4ea75f81353:n10",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4298b4ea75f81353:e10",
+          "source": "flow-4298b4ea75f81353:n10",
+          "target": "flow-4298b4ea75f81353:n11",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4298b4ea75f81353:e11",
+          "source": "flow-4298b4ea75f81353:n10",
+          "target": "flow-4298b4ea75f81353:n12",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4298b4ea75f81353:e12",
+          "source": "flow-4298b4ea75f81353:n12",
+          "target": "flow-4298b4ea75f81353:n13",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": true,
+        "default_export": false,
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-4b3538533173180f",
+      "name": "LinkPage",
+      "symbol": "bytescape-frontend.src.components.profile.CustomPages:LinkPage",
+      "language": "typescript",
+      "framework": "react",
+      "entry_kind": "component",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-frontend/src/components/profile/CustomPages.tsx",
+        "start_line": 211,
+        "end_line": 297
+      },
+      "nodes": [
+        {
+          "id": "flow-4b3538533173180f:n1",
+          "kind": "entry",
+          "label": "Component: LinkPage",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/CustomPages.tsx",
+            "start_line": 211,
+            "end_line": 297
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-frontend.src.components.profile.CustomPages:LinkPage",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-4b3538533173180f:n2",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/CustomPages.tsx",
+            "start_line": 222,
+            "end_line": 222
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [draft, setDraft] = useState(item.url ?? \"\");",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.profile.CustomPages:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-4b3538533173180f:n3",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/CustomPages.tsx",
+            "start_line": 223,
+            "end_line": 223
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [countdown, setCountdown] = useState(5);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.profile.CustomPages:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-4b3538533173180f:n4",
+          "kind": "call",
+          "label": "Call useRef()",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/CustomPages.tsx",
+            "start_line": 224,
+            "end_line": 224
+          },
+          "evidence": "VERIFIED",
+          "detail": "const redirected = useRef(false);",
+          "metadata": {
+            "calls": [
+              "useRef"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.profile.CustomPages:useRef"
+            ]
+          }
+        },
+        {
+          "id": "flow-4b3538533173180f:n5",
+          "kind": "call",
+          "label": "Call item.url?.trim()",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/CustomPages.tsx",
+            "start_line": 225,
+            "end_line": 225
+          },
+          "evidence": "VERIFIED",
+          "detail": "const target = item.url?.trim() ?? \"\";",
+          "metadata": {
+            "calls": [
+              "item.url?.trim"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.profile.CustomPages:item.url?.trim"
+            ]
+          }
+        },
+        {
+          "id": "flow-4b3538533173180f:n6",
+          "kind": "call",
+          "label": "Call useEffect()",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/CustomPages.tsx",
+            "start_line": 227,
+            "end_line": 230
+          },
+          "evidence": "VERIFIED",
+          "detail": "useEffect(() => { redirected.current = false; setCountdown(5); }, [target]);",
+          "metadata": {
+            "calls": [
+              "useEffect"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.profile.CustomPages:useEffect"
+            ]
+          }
+        },
+        {
+          "id": "flow-4b3538533173180f:n7",
+          "kind": "call",
+          "label": "Call useCallback()",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/CustomPages.tsx",
+            "start_line": 232,
+            "end_line": 236
+          },
+          "evidence": "VERIFIED",
+          "detail": "const openNow = useCallback(() => { if (!target || redirected.current) return; redirected.current = true; window.location.href = target; }, [target]);",
+          "metadata": {
+            "calls": [
+              "useCallback"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.profile.CustomPages:useCallback"
+            ]
+          }
+        },
+        {
+          "id": "flow-4b3538533173180f:n8",
+          "kind": "call",
+          "label": "Call useEffect()",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/CustomPages.tsx",
+            "start_line": 238,
+            "end_line": 251
+          },
+          "evidence": "VERIFIED",
+          "detail": "useEffect(() => { if (!target) return; const timer = setInterval(() => { setCountdown((c) => { if (c <= 1) { clearInterval(timer); openNow(); return 0; } return c - 1; }); }, 1000); return () => clearInterval(timer); }, [target, openNow]);",
+          "metadata": {
+            "calls": [
+              "useEffect"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.profile.CustomPages:useEffect"
+            ]
+          }
+        },
+        {
+          "id": "flow-4b3538533173180f:n9",
+          "kind": "action",
+          "label": "Set save",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/CustomPages.tsx",
+            "start_line": 253,
+            "end_line": 256
+          },
+          "evidence": "VERIFIED",
+          "detail": "const save = () => { if (!draft.trim()) return; onUpdateUrl?.(draft.trim()); };",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-4b3538533173180f:n10",
+          "kind": "call",
+          "label": "Call draft.trim()",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/CustomPages.tsx",
+            "start_line": 258,
+            "end_line": 296
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <div className=\"custom-page link-page\"> <div className=\"widget-header\"> <span className=\"widget-title\">🔗 {item.label}</span> </div> {target ? ( <> <div className=\"link-page-url\">{target}</div> <button className=\"link-page-open\" onClick={openNow} aria-label=\"Open link\"> Open {item.label} ↗ </button> <div className=\"link-page-count\"> Redirecting in {countdown}s… if your browser doesn't, click above. </div> </> ) : ( <div className=\"feed-empty\"> <div className=\"fe-icon\">🔗</div> <div class...",
+          "metadata": {
+            "calls": [
+              "draft.trim"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.profile.CustomPages:draft.trim"
+            ]
+          }
+        },
+        {
+          "id": "flow-4b3538533173180f:n11",
+          "kind": "terminal",
+          "label": "Return ( <div className=\"custom-page link-page\"> <div className=\"widget-header\"> <span className=\"widget-title\">🔗 {item...",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/CustomPages.tsx",
+            "start_line": 258,
+            "end_line": 296
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <div className=\"custom-page link-page\"> <div className=\"widget-header\"> <span className=\"widget-title\">🔗 {item.label}</span> </div> {target ? ( <> <div className=\"link-page-url\">{target}</div> <button className=\"link-page-open\" onClick={openNow} aria-label=\"Open link\"> Open {item.label} ↗ </button> <div className=\"link-page-count\"> Redirecting in {countdown}s… if your browser doesn't, click above. </div> </> ) : ( <div className=\"feed-empty\"> <div className=\"fe-icon\">🔗</div> <div class...",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-4b3538533173180f:e1",
+          "source": "flow-4b3538533173180f:n1",
+          "target": "flow-4b3538533173180f:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4b3538533173180f:e2",
+          "source": "flow-4b3538533173180f:n2",
+          "target": "flow-4b3538533173180f:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4b3538533173180f:e3",
+          "source": "flow-4b3538533173180f:n3",
+          "target": "flow-4b3538533173180f:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4b3538533173180f:e4",
+          "source": "flow-4b3538533173180f:n4",
+          "target": "flow-4b3538533173180f:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4b3538533173180f:e5",
+          "source": "flow-4b3538533173180f:n5",
+          "target": "flow-4b3538533173180f:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4b3538533173180f:e6",
+          "source": "flow-4b3538533173180f:n6",
+          "target": "flow-4b3538533173180f:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4b3538533173180f:e7",
+          "source": "flow-4b3538533173180f:n7",
+          "target": "flow-4b3538533173180f:n8",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4b3538533173180f:e8",
+          "source": "flow-4b3538533173180f:n8",
+          "target": "flow-4b3538533173180f:n9",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4b3538533173180f:e9",
+          "source": "flow-4b3538533173180f:n9",
+          "target": "flow-4b3538533173180f:n10",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4b3538533173180f:e10",
+          "source": "flow-4b3538533173180f:n10",
+          "target": "flow-4b3538533173180f:n11",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": true,
+        "default_export": false,
+        "test": false,
+        "performs_auth_check": false
+      }
+    }
+  ],
+  "enums": {},
+  "constants": {},
+  "dependencies": [
+    "bytescape-frontend/src/lib/profile-types.ts",
+    "bytescape-frontend/src/lib/profile-api.ts",
+    "bytescape-frontend/src/lib/import-api.ts",
+    "bytescape-frontend/src/lib/format.ts",
+    "bytescape-frontend/src/components/profile/ProfileFeed.tsx"
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "path": "bytescape-frontend/src/components/tabs.ts",
+  "language": "typescript",
+  "sha256": "55f2d8b01beb0f1375459f0ca9ae9773a41c2a191aec93a8e0c851df292195fe",
+  "flows": [],
+  "enums": {
+    "TabName": [
+      "Feed",
+      "Forums",
+      "Exchange",
+      "Events",
+      "Accounts",
+      "Profile",
+      "Chat",
+      "Vault"
+    ]
+  },
+  "constants": {},
+  "dependencies": []
+}

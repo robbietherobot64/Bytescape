@@ -1,0 +1,1045 @@
+{
+  "path": "apps/web/src/screens/LoginFlow.tsx",
+  "language": "typescript",
+  "sha256": "706c2c90ac00078b59cdff7c7ac332ae676f84278a667c5b4aa9ee515367214d",
+  "flows": [
+    {
+      "id": "flow-f710de6c051a4ca5",
+      "name": "BootErrorBoundary.constructor",
+      "symbol": "apps.web.src.screens.LoginFlow:BootErrorBoundary.constructor",
+      "language": "typescript",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": false,
+      "location": {
+        "path": "apps/web/src/screens/LoginFlow.tsx",
+        "start_line": 11,
+        "end_line": 11
+      },
+      "nodes": [
+        {
+          "id": "flow-f710de6c051a4ca5:n1",
+          "kind": "entry",
+          "label": "BootErrorBoundary.constructor",
+          "location": {
+            "path": "apps/web/src/screens/LoginFlow.tsx",
+            "start_line": 11,
+            "end_line": 11
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "apps.web.src.screens.LoginFlow:BootErrorBoundary.constructor",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-f710de6c051a4ca5:n2",
+          "kind": "call",
+          "label": "Call super()",
+          "location": {
+            "path": "apps/web/src/screens/LoginFlow.tsx",
+            "start_line": 11,
+            "end_line": 11
+          },
+          "evidence": "VERIFIED",
+          "detail": "super(props);",
+          "metadata": {
+            "calls": [
+              "super"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.screens.LoginFlow:super"
+            ]
+          }
+        },
+        {
+          "id": "flow-f710de6c051a4ca5:n3",
+          "kind": "action",
+          "label": "this.state = { error: null }",
+          "location": {
+            "path": "apps/web/src/screens/LoginFlow.tsx",
+            "start_line": 11,
+            "end_line": 11
+          },
+          "evidence": "VERIFIED",
+          "detail": "this.state = { error: null };",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-f710de6c051a4ca5:n4",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "apps/web/src/screens/LoginFlow.tsx",
+            "start_line": 11,
+            "end_line": 11
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-f710de6c051a4ca5:e1",
+          "source": "flow-f710de6c051a4ca5:n1",
+          "target": "flow-f710de6c051a4ca5:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-f710de6c051a4ca5:e2",
+          "source": "flow-f710de6c051a4ca5:n2",
+          "target": "flow-f710de6c051a4ca5:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-f710de6c051a4ca5:e3",
+          "source": "flow-f710de6c051a4ca5:n3",
+          "target": "flow-f710de6c051a4ca5:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": false,
+        "default_export": false,
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-83cd003aaf60e51c",
+      "name": "BootErrorBoundary.getDerivedStateFromError",
+      "symbol": "apps.web.src.screens.LoginFlow:BootErrorBoundary.getDerivedStateFromError",
+      "language": "typescript",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": false,
+      "location": {
+        "path": "apps/web/src/screens/LoginFlow.tsx",
+        "start_line": 12,
+        "end_line": 12
+      },
+      "nodes": [
+        {
+          "id": "flow-83cd003aaf60e51c:n1",
+          "kind": "entry",
+          "label": "BootErrorBoundary.getDerivedStateFromError",
+          "location": {
+            "path": "apps/web/src/screens/LoginFlow.tsx",
+            "start_line": 12,
+            "end_line": 12
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "apps.web.src.screens.LoginFlow:BootErrorBoundary.getDerivedStateFromError",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-83cd003aaf60e51c:n2",
+          "kind": "terminal",
+          "label": "Return { error }",
+          "location": {
+            "path": "apps/web/src/screens/LoginFlow.tsx",
+            "start_line": 12,
+            "end_line": 12
+          },
+          "evidence": "VERIFIED",
+          "detail": "return { error };",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-83cd003aaf60e51c:e1",
+          "source": "flow-83cd003aaf60e51c:n1",
+          "target": "flow-83cd003aaf60e51c:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": false,
+        "default_export": false,
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-e23b95f76403b844",
+      "name": "BootErrorBoundary.render",
+      "symbol": "apps.web.src.screens.LoginFlow:BootErrorBoundary.render",
+      "language": "typescript",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": false,
+      "location": {
+        "path": "apps/web/src/screens/LoginFlow.tsx",
+        "start_line": 13,
+        "end_line": 19
+      },
+      "nodes": [
+        {
+          "id": "flow-e23b95f76403b844:n1",
+          "kind": "entry",
+          "label": "BootErrorBoundary.render",
+          "location": {
+            "path": "apps/web/src/screens/LoginFlow.tsx",
+            "start_line": 13,
+            "end_line": 19
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "apps.web.src.screens.LoginFlow:BootErrorBoundary.render",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-e23b95f76403b844:n2",
+          "kind": "decision",
+          "label": "this.state.error",
+          "location": {
+            "path": "apps/web/src/screens/LoginFlow.tsx",
+            "start_line": 14,
+            "end_line": 14
+          },
+          "evidence": "VERIFIED",
+          "detail": "this.state.error",
+          "metadata": {
+            "condition": "this.state.error",
+            "domain": "state",
+            "values": [],
+            "subject": "this.state.error",
+            "operator": "",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "returns",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-e23b95f76403b844:n3",
+          "kind": "call",
+          "label": "Call console.error()",
+          "location": {
+            "path": "apps/web/src/screens/LoginFlow.tsx",
+            "start_line": 15,
+            "end_line": 15
+          },
+          "evidence": "VERIFIED",
+          "detail": "console.error('[BootErrorBoundary]', this.state.error);",
+          "metadata": {
+            "calls": [
+              "console.error"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.screens.LoginFlow:console.error"
+            ]
+          }
+        },
+        {
+          "id": "flow-e23b95f76403b844:n4",
+          "kind": "terminal",
+          "label": "Return <div className=\"fullscreen\"><div className=\"terminal-title\">BOOT ERROR</div><pre style={{ color: '#f33' }}>{this...",
+          "location": {
+            "path": "apps/web/src/screens/LoginFlow.tsx",
+            "start_line": 16,
+            "end_line": 16
+          },
+          "evidence": "VERIFIED",
+          "detail": "return <div className=\"fullscreen\"><div className=\"terminal-title\">BOOT ERROR</div><pre style={{ color: '#f33' }}>{this.state.error.message}</pre></div>;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-e23b95f76403b844:n5",
+          "kind": "terminal",
+          "label": "Return this.props.children",
+          "location": {
+            "path": "apps/web/src/screens/LoginFlow.tsx",
+            "start_line": 18,
+            "end_line": 18
+          },
+          "evidence": "VERIFIED",
+          "detail": "return this.props.children;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-e23b95f76403b844:e1",
+          "source": "flow-e23b95f76403b844:n1",
+          "target": "flow-e23b95f76403b844:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-e23b95f76403b844:e2",
+          "source": "flow-e23b95f76403b844:n2",
+          "target": "flow-e23b95f76403b844:n3",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-e23b95f76403b844:e3",
+          "source": "flow-e23b95f76403b844:n3",
+          "target": "flow-e23b95f76403b844:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-e23b95f76403b844:e4",
+          "source": "flow-e23b95f76403b844:n2",
+          "target": "flow-e23b95f76403b844:n5",
+          "label": "No",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": false,
+        "default_export": false,
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-6e509ccd306b3779",
+      "name": "LoginFlow",
+      "symbol": "apps.web.src.screens.LoginFlow:LoginFlow",
+      "language": "typescript",
+      "framework": "react",
+      "entry_kind": "component",
+      "is_entrypoint": true,
+      "location": {
+        "path": "apps/web/src/screens/LoginFlow.tsx",
+        "start_line": 28,
+        "end_line": 179
+      },
+      "nodes": [
+        {
+          "id": "flow-6e509ccd306b3779:n1",
+          "kind": "entry",
+          "label": "Component: LoginFlow",
+          "location": {
+            "path": "apps/web/src/screens/LoginFlow.tsx",
+            "start_line": 28,
+            "end_line": 179
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "apps.web.src.screens.LoginFlow:LoginFlow",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-6e509ccd306b3779:n2",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "apps/web/src/screens/LoginFlow.tsx",
+            "start_line": 29,
+            "end_line": 29
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [phase, setPhase] = useState<Phase>('landing');",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.screens.LoginFlow:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-6e509ccd306b3779:n3",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "apps/web/src/screens/LoginFlow.tsx",
+            "start_line": 30,
+            "end_line": 30
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [error, setError] = useState('');",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.screens.LoginFlow:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-6e509ccd306b3779:n4",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "apps/web/src/screens/LoginFlow.tsx",
+            "start_line": 31,
+            "end_line": 31
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [loading, setLoading] = useState(false);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.screens.LoginFlow:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-6e509ccd306b3779:n5",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "apps/web/src/screens/LoginFlow.tsx",
+            "start_line": 32,
+            "end_line": 32
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [pendingTempToken, setPendingTempToken] = useState('');",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.screens.LoginFlow:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-6e509ccd306b3779:n6",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "apps/web/src/screens/LoginFlow.tsx",
+            "start_line": 33,
+            "end_line": 33
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [pendingProvider, setPendingProvider] = useState('');",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.screens.LoginFlow:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-6e509ccd306b3779:n7",
+          "kind": "action",
+          "label": "// Invite code persists across reloads / OAuth redirects (sessionStorage) so a",
+          "location": {
+            "path": "apps/web/src/screens/LoginFlow.tsx",
+            "start_line": 34,
+            "end_line": 34
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Invite code persists across reloads / OAuth redirects (sessionStorage) so a",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-6e509ccd306b3779:n8",
+          "kind": "action",
+          "label": "// page reload mid-flow never forces re-entering it.",
+          "location": {
+            "path": "apps/web/src/screens/LoginFlow.tsx",
+            "start_line": 35,
+            "end_line": 35
+          },
+          "evidence": "VERIFIED",
+          "detail": "// page reload mid-flow never forces re-entering it.",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-6e509ccd306b3779:n9",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "apps/web/src/screens/LoginFlow.tsx",
+            "start_line": 36,
+            "end_line": 36
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [invite, setInvite] = useState(() => sessionStorage.getItem('bytescape_invite') || '');",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.screens.LoginFlow:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-6e509ccd306b3779:n10",
+          "kind": "call",
+          "label": "Call useEffect()",
+          "location": {
+            "path": "apps/web/src/screens/LoginFlow.tsx",
+            "start_line": 37,
+            "end_line": 39
+          },
+          "evidence": "VERIFIED",
+          "detail": "useEffect(() => { if (invite) sessionStorage.setItem('bytescape_invite', invite); }, [invite]);",
+          "metadata": {
+            "calls": [
+              "useEffect"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.screens.LoginFlow:useEffect"
+            ]
+          }
+        },
+        {
+          "id": "flow-6e509ccd306b3779:n11",
+          "kind": "action",
+          "label": "// Handle OAuth callback — when Bluesky redirects back",
+          "location": {
+            "path": "apps/web/src/screens/LoginFlow.tsx",
+            "start_line": 41,
+            "end_line": 41
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Handle OAuth callback — when Bluesky redirects back",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-6e509ccd306b3779:n12",
+          "kind": "call",
+          "label": "Call useEffect()",
+          "location": {
+            "path": "apps/web/src/screens/LoginFlow.tsx",
+            "start_line": 42,
+            "end_line": 123
+          },
+          "evidence": "VERIFIED",
+          "detail": "useEffect(() => { // Session tokens arrive in the URL FRAGMENT (SEC-1: fragments never reach // servers, history or Referer). Query first is kept as the tolerant // fallback so redirects issued by a pre-deploy server (which put the // tokens in ?access_token=…) survive the deploy window. const search = new URLSearchParams(window.location.search); const hash = window.location.hash ? new URLSearchParams(window.location.hash.replace(/^#/, '')) : null; const params = new URLSearchParams(); for (con...",
+          "metadata": {
+            "calls": [
+              "useEffect"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.screens.LoginFlow:useEffect"
+            ]
+          }
+        },
+        {
+          "id": "flow-6e509ccd306b3779:n13",
+          "kind": "action",
+          "label": "// Google OAuth popup callback — legacy, kept for compatibility",
+          "location": {
+            "path": "apps/web/src/screens/LoginFlow.tsx",
+            "start_line": 125,
+            "end_line": 125
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Google OAuth popup callback — legacy, kept for compatibility",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-6e509ccd306b3779:n14",
+          "kind": "call",
+          "label": "Call useEffect()",
+          "location": {
+            "path": "apps/web/src/screens/LoginFlow.tsx",
+            "start_line": 126,
+            "end_line": 137
+          },
+          "evidence": "VERIFIED",
+          "detail": "useEffect(() => { const hash = window.location.hash; if (hash && window.opener) { const fragment = hash.replace('#', ''); const hashParams = new URLSearchParams(fragment); const idToken = hashParams.get('id_token'); if (idToken) { window.opener.postMessage({ type: 'google_oauth', id_token: idToken }, window.location.origin); window.close(); } } }, []);",
+          "metadata": {
+            "calls": [
+              "useEffect"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.screens.LoginFlow:useEffect"
+            ]
+          }
+        },
+        {
+          "id": "flow-6e509ccd306b3779:n15",
+          "kind": "action",
+          "label": "// After boot animation finishes → enter the app",
+          "location": {
+            "path": "apps/web/src/screens/LoginFlow.tsx",
+            "start_line": 139,
+            "end_line": 139
+          },
+          "evidence": "VERIFIED",
+          "detail": "// After boot animation finishes → enter the app",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-6e509ccd306b3779:n16",
+          "kind": "call",
+          "label": "Call useCallback()",
+          "location": {
+            "path": "apps/web/src/screens/LoginFlow.tsx",
+            "start_line": 140,
+            "end_line": 146
+          },
+          "evidence": "VERIFIED",
+          "detail": "const handleBootDone = useCallback(() => { // The invite code is consumed once the user is authenticated — drop it so it // doesn't linger (e.g. on a shared machine) or leak into a later signup. sessionStorage.removeItem('bytescape_invite'); const u = userFromToken(); onComplete(u?.username || 'user'); }, [onComplete]);",
+          "metadata": {
+            "calls": [
+              "useCallback"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.screens.LoginFlow:useCallback"
+            ]
+          }
+        },
+        {
+          "id": "flow-6e509ccd306b3779:n17",
+          "kind": "action",
+          "label": "// Phase: Boot animation",
+          "location": {
+            "path": "apps/web/src/screens/LoginFlow.tsx",
+            "start_line": 148,
+            "end_line": 148
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Phase: Boot animation",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-6e509ccd306b3779:n18",
+          "kind": "decision",
+          "label": "phase === 'boot'",
+          "location": {
+            "path": "apps/web/src/screens/LoginFlow.tsx",
+            "start_line": 149,
+            "end_line": 149
+          },
+          "evidence": "VERIFIED",
+          "detail": "phase === 'boot'",
+          "metadata": {
+            "condition": "phase === 'boot'",
+            "domain": "",
+            "values": [
+              "boot"
+            ],
+            "subject": "phase",
+            "operator": "==",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "returns",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-6e509ccd306b3779:n19",
+          "kind": "terminal",
+          "label": "Return <BootErrorBoundary><TerminalBoot onComplete={handleBootDone} /></BootErrorBoundary>",
+          "location": {
+            "path": "apps/web/src/screens/LoginFlow.tsx",
+            "start_line": 150,
+            "end_line": 150
+          },
+          "evidence": "VERIFIED",
+          "detail": "return <BootErrorBoundary><TerminalBoot onComplete={handleBootDone} /></BootErrorBoundary>;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-6e509ccd306b3779:n20",
+          "kind": "action",
+          "label": "// Phase: Complete — pick a username to finish a Mastodon/Bluesky new signup.",
+          "location": {
+            "path": "apps/web/src/screens/LoginFlow.tsx",
+            "start_line": 153,
+            "end_line": 153
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Phase: Complete — pick a username to finish a Mastodon/Bluesky new signup.",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-6e509ccd306b3779:n21",
+          "kind": "decision",
+          "label": "phase === 'complete'",
+          "location": {
+            "path": "apps/web/src/screens/LoginFlow.tsx",
+            "start_line": 154,
+            "end_line": 154
+          },
+          "evidence": "VERIFIED",
+          "detail": "phase === 'complete'",
+          "metadata": {
+            "condition": "phase === 'complete'",
+            "domain": "",
+            "values": [
+              "complete"
+            ],
+            "subject": "phase",
+            "operator": "==",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "returns",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-6e509ccd306b3779:n22",
+          "kind": "terminal",
+          "label": "Return ( <UsernameComplete tempToken={pendingTempToken} provider={pendingProvider} error={error} loading={loading} onDo...",
+          "location": {
+            "path": "apps/web/src/screens/LoginFlow.tsx",
+            "start_line": 155,
+            "end_line": 174
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <UsernameComplete tempToken={pendingTempToken} provider={pendingProvider} error={error} loading={loading} onDone={() => { // oauth_signup is always a FRESH account — reset onboarding state so // the Import onboarding screen is shown (mirrors the oauth_complete // fresh-account path + email finishFreshSignup). localStorage.setItem('onboarding_complete', 'false'); localStorage.removeItem('bytescape_interests'); localStorage.removeItem('bytescape_interests_configured'); sessionStorage.rem...",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-6e509ccd306b3779:n23",
+          "kind": "action",
+          "label": "// Phase: Landing — multi-provider login (email-first, Bluesky + fediverse secondary)",
+          "location": {
+            "path": "apps/web/src/screens/LoginFlow.tsx",
+            "start_line": 177,
+            "end_line": 177
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Phase: Landing — multi-provider login (email-first, Bluesky + fediverse secondary)",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-6e509ccd306b3779:n24",
+          "kind": "terminal",
+          "label": "Return <LoginScreen loading={loading} invite={invite} onInviteChange={setInvite} />",
+          "location": {
+            "path": "apps/web/src/screens/LoginFlow.tsx",
+            "start_line": 178,
+            "end_line": 178
+          },
+          "evidence": "VERIFIED",
+          "detail": "return <LoginScreen loading={loading} invite={invite} onInviteChange={setInvite} />;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-6e509ccd306b3779:e1",
+          "source": "flow-6e509ccd306b3779:n1",
+          "target": "flow-6e509ccd306b3779:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6e509ccd306b3779:e2",
+          "source": "flow-6e509ccd306b3779:n2",
+          "target": "flow-6e509ccd306b3779:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6e509ccd306b3779:e3",
+          "source": "flow-6e509ccd306b3779:n3",
+          "target": "flow-6e509ccd306b3779:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6e509ccd306b3779:e4",
+          "source": "flow-6e509ccd306b3779:n4",
+          "target": "flow-6e509ccd306b3779:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6e509ccd306b3779:e5",
+          "source": "flow-6e509ccd306b3779:n5",
+          "target": "flow-6e509ccd306b3779:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6e509ccd306b3779:e6",
+          "source": "flow-6e509ccd306b3779:n6",
+          "target": "flow-6e509ccd306b3779:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6e509ccd306b3779:e7",
+          "source": "flow-6e509ccd306b3779:n7",
+          "target": "flow-6e509ccd306b3779:n8",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6e509ccd306b3779:e8",
+          "source": "flow-6e509ccd306b3779:n8",
+          "target": "flow-6e509ccd306b3779:n9",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6e509ccd306b3779:e9",
+          "source": "flow-6e509ccd306b3779:n9",
+          "target": "flow-6e509ccd306b3779:n10",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6e509ccd306b3779:e10",
+          "source": "flow-6e509ccd306b3779:n10",
+          "target": "flow-6e509ccd306b3779:n11",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6e509ccd306b3779:e11",
+          "source": "flow-6e509ccd306b3779:n11",
+          "target": "flow-6e509ccd306b3779:n12",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6e509ccd306b3779:e12",
+          "source": "flow-6e509ccd306b3779:n12",
+          "target": "flow-6e509ccd306b3779:n13",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6e509ccd306b3779:e13",
+          "source": "flow-6e509ccd306b3779:n13",
+          "target": "flow-6e509ccd306b3779:n14",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6e509ccd306b3779:e14",
+          "source": "flow-6e509ccd306b3779:n14",
+          "target": "flow-6e509ccd306b3779:n15",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6e509ccd306b3779:e15",
+          "source": "flow-6e509ccd306b3779:n15",
+          "target": "flow-6e509ccd306b3779:n16",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6e509ccd306b3779:e16",
+          "source": "flow-6e509ccd306b3779:n16",
+          "target": "flow-6e509ccd306b3779:n17",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6e509ccd306b3779:e17",
+          "source": "flow-6e509ccd306b3779:n17",
+          "target": "flow-6e509ccd306b3779:n18",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6e509ccd306b3779:e18",
+          "source": "flow-6e509ccd306b3779:n18",
+          "target": "flow-6e509ccd306b3779:n19",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6e509ccd306b3779:e19",
+          "source": "flow-6e509ccd306b3779:n18",
+          "target": "flow-6e509ccd306b3779:n20",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6e509ccd306b3779:e20",
+          "source": "flow-6e509ccd306b3779:n20",
+          "target": "flow-6e509ccd306b3779:n21",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6e509ccd306b3779:e21",
+          "source": "flow-6e509ccd306b3779:n21",
+          "target": "flow-6e509ccd306b3779:n22",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6e509ccd306b3779:e22",
+          "source": "flow-6e509ccd306b3779:n21",
+          "target": "flow-6e509ccd306b3779:n23",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6e509ccd306b3779:e23",
+          "source": "flow-6e509ccd306b3779:n23",
+          "target": "flow-6e509ccd306b3779:n24",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": true,
+        "default_export": true,
+        "test": false,
+        "performs_auth_check": false
+      }
+    }
+  ],
+  "enums": {
+    "Phase": [
+      "landing",
+      "oauth-callback",
+      "complete",
+      "boot",
+      "done"
+    ]
+  },
+  "constants": {},
+  "dependencies": [
+    "apps/web/src/components/TerminalBoot.tsx",
+    "apps/web/src/screens/LoginScreen.tsx",
+    "apps/web/src/screens/UsernameComplete.tsx",
+    "apps/web/src/utils/api.ts"
+  ]
+}

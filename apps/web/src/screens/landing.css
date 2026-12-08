@@ -1,0 +1,1063 @@
+/* ═══ Public landing (logged-out `/`) — Retrofuturistic GeoCities ═══
+   Self-contained: this file ships only with LandingPage.tsx. It applies the
+   app's Retrofuturistic theme tokens (see styles.css .app-theme-retrofuturistic)
+   — amber phosphor content on a near-black console, green chrome, CRT
+   scanlines, chunky hard-edged instrument-panel borders — and dresses them
+   as a hand-made GeoCities personal page: ticker, guestbook, starfield,
+   honest counters.
+
+   EVERY selector is prefixed `.lp ` (specificity 0-2-0) so it outranks the
+   shared `.lp` block in styles.css regardless of stylesheet order. */
+
+/* `.lp.lp` (0-2-0) outranks the legacy shared `.lp` block in styles.css
+   (0-1-0) so palette/scroll rules apply regardless of stylesheet order. */
+.lp.lp {
+  /* Retrofuturistic palette — mirrors .app-theme-retrofuturistic. */
+  --lp-bg: #0d0f12;
+  --lp-panel: #16191d;
+  --lp-panel-2: #12151a;
+  --lp-panel-3: #1c2026;
+  --lp-text: #ffb000;
+  --lp-text-2: #e09020;
+  --lp-muted: #a06a10;
+  --lp-faint: #7a5410;
+  --lp-accent: #ffb000;
+  --lp-accent-ink: #0d0f12;
+  --lp-accent-2: #33ff66;
+  --lp-accent-2-ink: #0d0f12;
+  /* Art token: skins re-theme chrome, not the art. Deliberately NOT
+     overridden in the xp/myspace blocks so graffiti art stays the same
+     green under every skin (chrome-agnostic). */
+  --lp-art-accent: #33ff66;
+  --lp-hover: #66ff99;
+  --lp-line: #ffb000;
+  --lp-line-dim: #4a3200;
+  --lp-glow: rgba(255, 176, 0, 0.35);
+  --lp-radius: 0px;
+  --lp-radius-sm: 0px;
+  --lp-display: 'VT323', 'Share Tech Mono', 'Courier New', monospace;
+  --lp-pixel: 'Press Start 2P', 'Courier New', monospace;
+  --lp-body: 'Share Tech Mono', 'Courier New', monospace;
+
+  height: 100%;
+  overflow-x: hidden;
+  overflow-y: auto;
+  background-color: var(--lp-bg);
+  background-image:
+    radial-gradient(1.5px 1.5px at 18% 26%, rgba(255, 176, 0, 0.55), transparent),
+    radial-gradient(1px 1px at 72% 58%, rgba(51, 255, 102, 0.45), transparent),
+    radial-gradient(1px 1px at 44% 82%, rgba(255, 255, 255, 0.35), transparent),
+    radial-gradient(1.4px 1.4px at 88% 14%, rgba(255, 176, 0, 0.4), transparent),
+    radial-gradient(1px 1px at 8% 66%, rgba(51, 255, 102, 0.35), transparent),
+    radial-gradient(1.2px 1.2px at 60% 8%, rgba(255, 255, 255, 0.3), transparent),
+    repeating-linear-gradient(
+      to bottom,
+      rgba(13, 15, 18, 0) 0px,
+      rgba(13, 15, 18, 0) 2px,
+      rgba(13, 15, 18, 0.35) 3px
+    );
+  color: var(--lp-text);
+  font-family: var(--lp-body);
+  text-shadow: 0 0 4px var(--lp-glow);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* CRT scanline overlay — fixed like the app theme's. */
+.lp::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0) 0px,
+    rgba(0, 0, 0, 0) 2px,
+    rgba(0, 0, 0, 0.18) 3px
+  );
+  z-index: 40;
+}
+
+.lp *,
+.lp *::before,
+.lp *::after {
+  box-sizing: border-box;
+}
+
+.lp .lp-shell {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 0 28px 72px;
+}
+
+/* ── GeoCities ticker ─────────────────────────────────────────────── */
+.lp .lp-marquee {
+  margin: 0 -28px;
+  padding: 7px 0;
+  overflow: hidden;
+  white-space: nowrap;
+  background: #000;
+  border-bottom: 2px solid var(--lp-line-dim);
+  color: var(--lp-accent-2);
+  font-size: 13px;
+  letter-spacing: 0.06em;
+  text-shadow: 0 0 6px rgba(51, 255, 102, 0.5);
+}
+.lp .lp-marquee span {
+  display: inline-block;
+  padding-left: 100%;
+  white-space: nowrap;
+  animation: lp-ticker 30s linear infinite;
+}
+@keyframes lp-ticker {
+  from { transform: translateX(0); }
+  to { transform: translateX(-100%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lp .lp-marquee span { padding-left: 0; animation: none; }
+}
+
+/* ── Nav ──────────────────────────────────────────────────────────── */
+.lp .lp-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 0;
+  border-bottom: 2px solid var(--lp-line-dim);
+}
+.lp .lp-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--lp-text);
+  font-family: var(--lp-pixel);
+  font-size: 15px;
+  text-decoration: none;
+  text-transform: lowercase;
+  text-shadow: 0 0 8px var(--lp-glow);
+}
+.lp .lp-brand:hover { color: var(--lp-hover); }
+.lp .lp-brand-mark {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 2px solid var(--lp-line);
+  border-radius: 0;
+  color: var(--lp-text);
+}
+.lp .lp-cursor {
+  color: var(--lp-accent-2);
+  animation: lp-blink 1.1s steps(1) infinite;
+}
+@keyframes lp-blink {
+  0%, 49% { opacity: 1; }
+  50%, 100% { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lp .lp-cursor { animation: none; }
+}
+.lp .lp-nav-actions { display: flex; align-items: center; gap: 14px; }
+.lp .lp-textbtn {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--lp-text-2);
+  font: inherit;
+  font-size: 14px;
+  letter-spacing: 0.05em;
+  cursor: pointer;
+  text-shadow: inherit;
+}
+.lp .lp-textbtn:hover { color: var(--lp-hover); text-decoration: underline; }
+
+/* ── Buttons: chunky instrument-panel keys ────────────────────────── */
+.lp .lp-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 0 22px;
+  border: 2px solid var(--lp-line);
+  border-radius: 0;
+  background: transparent;
+  color: var(--lp-text);
+  font-family: var(--lp-body);
+  font-size: 15px;
+  letter-spacing: 0.06em;
+  text-transform: lowercase;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 0.12s, color 0.12s;
+  text-shadow: inherit;
+}
+.lp .lp-btn:hover { transform: none; box-shadow: none; }
+.lp .lp-btn:focus-visible {
+  outline: 2px solid var(--lp-accent-2);
+  outline-offset: 3px;
+}
+.lp .lp-btn-primary {
+  background: var(--lp-accent);
+  border-color: var(--lp-accent);
+  color: var(--lp-accent-ink);
+  font-weight: 700;
+  text-shadow: none;
+}
+.lp .lp-btn-primary:hover { background: #e07000; border-color: #e07000; }
+.lp .lp-btn-ghost { border-color: var(--lp-line); color: var(--lp-text); }
+.lp .lp-btn-ghost:hover { background: var(--lp-panel); color: var(--lp-hover); border-color: var(--lp-accent-2); }
+.lp .lp-btn-small { min-height: 38px; padding: 0 14px; font-size: 13px; }
+
+/* ── Hero ─────────────────────────────────────────────────────────── */
+.lp .lp-hero {
+  /* Positioned so the hero paints above .lp-field (a position:absolute,
+     z-index:0 decorative backdrop) - in-flow static content would otherwise
+     be painted over by the field and the final hero would be invisible. */
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 38px;
+  align-items: start;
+  padding: 56px 0 44px;
+}
+.lp .lp-eyebrow {
+  margin: 0 0 20px;
+  color: var(--lp-accent-2);
+  font-size: 13px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  text-shadow: 0 0 6px rgba(51, 255, 102, 0.5);
+}
+.lp .lp-hero h1 {
+  margin: 0 0 22px;
+  color: var(--lp-text);
+  font-family: var(--lp-display);
+  font-size: clamp(54px, 7.5vw, 88px);
+  font-weight: 400;
+  line-height: 0.92;
+  letter-spacing: 0;
+  text-transform: uppercase;
+  text-shadow: 0 0 12px var(--lp-glow);
+}
+.lp .lp-hero h1 em {
+  color: var(--lp-accent-2);
+  font-style: normal;
+  text-shadow: 0 0 14px rgba(51, 255, 102, 0.45);
+}
+.lp .lp-lede {
+  max-width: 560px;
+  margin: 0 0 18px;
+  color: var(--lp-text-2);
+  font-size: 16px;
+  line-height: 1.65;
+}
+.lp .lp-lede-follow {
+  max-width: 560px;
+  margin: 0 0 28px;
+  color: var(--lp-text-2);
+  font-size: 16px;
+  line-height: 1.65;
+}
+.lp .lp-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.lp .lp-fine {
+  margin: 18px 0 0;
+  color: var(--lp-muted);
+  font-size: 12px;
+  letter-spacing: 0.05em;
+}
+
+/* Landing skin switch (?theme=xp | ?theme=myspace). */
+.lp .lp-skinswitch {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 14px 0 0;
+}
+.lp .lp-skinswitch-label {
+  color: var(--lp-muted);
+  font-family: var(--lp-pixel);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.lp .lp-skinswitch-btn {
+  padding: 4px 10px;
+  border: 2px solid var(--lp-line);
+  background: var(--lp-panel);
+  color: var(--lp-text-2);
+  font-family: var(--lp-pixel);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+}
+.lp .lp-skinswitch-btn:hover { color: var(--lp-text); border-color: var(--lp-accent-2); }
+.lp .lp-skinswitch-btn[aria-pressed='true'] {
+  background: var(--lp-accent-2);
+  border-color: var(--lp-accent-2);
+  color: var(--lp-bg);
+}
+
+.lp .lp-window {
+  overflow: hidden;
+  border: 2px solid var(--lp-line);
+  border-radius: 0;
+  background: var(--lp-panel-2);
+  box-shadow: none;
+  transform: none;
+}
+.lp .lp-window-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 12px;
+  background: var(--lp-panel);
+  border-bottom: 2px solid var(--lp-line);
+}
+.lp .lp-dot {
+  width: 8px;
+  height: 8px;
+  border: 1px solid var(--lp-accent-2);
+  border-radius: 0;
+  background: rgba(51, 255, 102, 0.35);
+}
+.lp .lp-window-url {
+  margin-left: 8px;
+  overflow: hidden;
+  color: var(--lp-text-2);
+  font-size: 11px;
+  letter-spacing: 0.05em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lp .lp-window-tag {
+  margin-left: auto;
+  padding: 2px 6px;
+  background: var(--lp-line-dim);
+  color: var(--lp-text);
+  font-size: 9px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.lp .lp-window-body {
+  display: block;
+  grid-template-columns: none;
+  min-height: 0;
+}
+
+/* ── Flow steps ────────────────────────────────────────────────────── */
+.lp .lp-flow {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.lp .lp-flow-step {
+  position: relative;
+  padding: 22px 18px;
+  border: 2px solid var(--lp-line-dim);
+  background: rgba(18, 21, 26, 0.85);
+}
+.lp .lp-flow-step-number {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  color: var(--lp-accent-2);
+  font-family: var(--lp-pixel);
+  font-size: 11px;
+  text-shadow: 0 0 6px rgba(51, 255, 102, 0.4);
+}
+.lp .lp-flow-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border: 2px solid var(--lp-accent-2);
+  background: rgba(22, 25, 29, 0.72);
+  color: var(--lp-accent-2);
+  image-rendering: pixelated;
+}
+.lp .lp-flow-step h3 {
+  margin: 14px 0 8px;
+  color: var(--lp-text);
+  font-family: var(--lp-display);
+  font-size: 20px;
+  font-weight: 400;
+  text-transform: uppercase;
+}
+.lp .lp-flow-step p {
+  margin: 0;
+  color: var(--lp-text-2);
+  font-size: 13.5px;
+  line-height: 1.6;
+}
+
+/* ── Interests window (still themed per skin via .lp-theme-window) ── */
+.lp .lp-theme-window { max-width: 860px; }
+.lp .lp-window-customize {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 20px;
+}
+.lp .lp-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.lp .lp-chip {
+  padding: 5px 10px;
+  border: 2px solid var(--lp-line-dim);
+  background: var(--lp-panel);
+  color: var(--lp-text-2);
+  font-size: 12px;
+}
+.lp .lp-chip:nth-child(odd) { color: var(--lp-accent-2); }
+
+/* ── Sections ─────────────────────────────────────────────────────── */
+.lp .lp-features,
+.lp .lp-escape,
+.lp .lp-interests { padding-bottom: 72px; }
+.lp .lp-section-head { max-width: 700px; margin-bottom: 30px; }
+.lp .lp-kicker {
+  margin: 0 0 10px;
+  color: var(--lp-accent-2);
+  font-size: 12px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  text-shadow: 0 0 6px rgba(51, 255, 102, 0.5);
+}
+.lp .lp-section-head h2 {
+  margin: 0;
+  color: var(--lp-text);
+  font-family: var(--lp-display);
+  font-size: clamp(30px, 4vw, 44px);
+  font-weight: 400;
+  line-height: 1;
+  text-transform: uppercase;
+  text-shadow: 0 0 10px var(--lp-glow);
+}
+.lp .lp-section-sub {
+  margin: 12px 0 0;
+  color: var(--lp-muted);
+  font-size: 14px;
+  line-height: 1.6;
+}
+.lp .lp-feature-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+}
+.lp .lp-feature {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 22px 20px;
+  border: 2px solid var(--lp-line-dim);
+  border-radius: 0;
+  background: rgba(18, 21, 26, 0.85);
+  box-shadow: none;
+  transform: none;
+  transition: border-color 0.12s;
+}
+.lp .lp-feature:hover { border-color: var(--lp-line); }
+.lp .lp-feature-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 2px solid var(--lp-line-dim);
+  background: rgba(22, 25, 29, 0.72);
+  color: var(--lp-accent-2);
+  image-rendering: pixelated;
+}
+.lp .lp-feature h3 {
+  margin: 14px 0 8px;
+  color: var(--lp-text);
+  font-family: var(--lp-display);
+  font-size: 26px;
+  font-weight: 400;
+  line-height: 1.05;
+  text-transform: uppercase;
+}
+.lp .lp-feature p {
+  margin: 0;
+  color: var(--lp-text-2);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+/* ── Screenshot gallery ───────────────────────────────────────────── */
+.lp .lp-shots { padding-bottom: 72px; }
+.lp .lp-shot-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 22px;
+}
+.lp .lp-shot { margin: 0; }
+.lp .lp-shot-wide { grid-column: 1 / -1; }
+.lp .lp-shot-frame {
+  padding: 8px;
+  border: 2px solid var(--lp-line);
+  background: #000;
+  transition: border-color 0.12s;
+}
+.lp .lp-shot:hover .lp-shot-frame { border-color: var(--lp-accent-2); }
+.lp .lp-shot-frame img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.lp .lp-shot-mobile { max-width: 360px; justify-self: center; }
+.lp .lp-shot-cap {
+  display: block;
+  margin-top: 10px;
+  color: var(--lp-text-2);
+  font-size: 13.5px;
+  line-height: 1.6;
+}
+.lp .lp-shot-cap strong { color: var(--lp-accent-2); font-weight: 400; }
+.lp .lp-shot-cap em { color: var(--lp-text); font-style: normal; text-decoration: underline; }
+.lp .lp-shot-tag {
+  display: inline-block;
+  margin-right: 8px;
+  padding: 2px 6px;
+  background: var(--lp-line-dim);
+  color: var(--lp-text);
+  font-size: 9px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+/* ── Guestbook / counter (honest) ─────────────────────────────────── */
+.lp .lp-guestbook { padding-bottom: 72px; }
+.lp .lp-guestbook-inner {
+  padding: 26px 28px;
+  border: 2px dashed var(--lp-accent-2);
+  background: rgba(51, 255, 102, 0.04);
+  text-align: center;
+}
+.lp .lp-guestbook-title {
+  margin: 0 0 10px;
+  color: var(--lp-accent-2);
+  font-family: var(--lp-display);
+  font-size: 26px;
+  text-shadow: 0 0 8px rgba(51, 255, 102, 0.45);
+}
+.lp .lp-guestbook-title strong { font-weight: 400; letter-spacing: 0.1em; }
+.lp .lp-guestbook-text {
+  margin: 0 auto;
+  max-width: 640px;
+  color: var(--lp-text-2);
+  font-size: 13.5px;
+  line-height: 1.7;
+}
+.lp .lp-guestbook-text a {
+  color: var(--lp-text);
+  text-decoration: underline;
+}
+.lp .lp-guestbook-text a:hover { color: var(--lp-hover); }
+
+/* ── CTA panel ────────────────────────────────────────────────────── */
+.lp .lp-cta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 32px;
+  padding: 34px 32px;
+  border: 2px solid var(--lp-line);
+  background: rgba(22, 25, 29, 0.85);
+  margin-bottom: 56px;
+}
+.lp .lp-cta h2 { margin-bottom: 10px; }
+.lp .lp-cta p {
+  max-width: 620px;
+  margin: 0;
+  color: var(--lp-text-2);
+  font-size: 15px;
+  line-height: 1.6;
+}
+.lp .lp-cta .lp-actions { flex: none; }
+
+/* ── Footer ───────────────────────────────────────────────────────── */
+.lp .lp-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding-top: 22px;
+  border-top: 2px solid var(--lp-line-dim);
+  color: var(--lp-muted);
+  font-size: 12.5px;
+  letter-spacing: 0.04em;
+}
+.lp .lp-footer a { color: var(--lp-text-2); text-decoration: none; }
+.lp .lp-footer a:hover { color: var(--lp-hover); text-decoration: underline; }
+.lp .lp-footer nav { display: flex; gap: 18px; }
+
+/* ── Responsive ───────────────────────────────────────────────────── */
+@media (max-width: 980px) {
+  .lp .lp-hero {
+    grid-template-columns: 1fr;
+    gap: 38px;
+    padding: 44px 0 38px;
+  }
+  .lp .lp-feature-grid { grid-template-columns: repeat(2, 1fr); }
+  .lp .lp-flow { grid-template-columns: repeat(2, 1fr); }
+  .lp .lp-cta { flex-direction: column; align-items: flex-start; }
+}
+
+@media (max-width: 640px) {
+  .lp .lp-shell { padding: 0 16px 56px; }
+  .lp .lp-marquee { margin: 0 -16px; font-size: 11px; }
+  .lp .lp-hero h1 { font-size: clamp(44px, 13vw, 60px); }
+  .lp .lp-lede { font-size: 15px; }
+  .lp .lp-nav-actions .lp-btn-small { display: none; }
+  .lp .lp-actions { width: 100%; }
+  .lp .lp-actions .lp-btn { width: 100%; }
+  .lp .lp-feature-grid { grid-template-columns: 1fr; }
+  .lp .lp-flow { grid-template-columns: 1fr; }
+  .lp .lp-shot-grid { grid-template-columns: 1fr; }
+  .lp .lp-shot-mobile { max-width: 100%; }
+  .lp .lp-features,
+  .lp .lp-escape,
+  .lp .lp-interests,
+  .lp .lp-shots,
+  .lp .lp-guestbook { padding-bottom: 52px; }
+  .lp .lp-cta { padding: 24px 20px; margin-bottom: 40px; }
+  .lp .lp-footer { flex-direction: column; align-items: flex-start; }
+}
+
+/* ═══ Skin: ?theme=xp — Windows XP Luna over the same layout ═══
+   Only reachable when <html> + root .lp carry `lp-skin-xp`, so the
+   default retrofuturistic landing is untouched. */
+.lp-skin-xp.lp {
+  --lp-bg: #245edc;
+  --lp-panel: #ece9d8;
+  --lp-panel-2: #d6d2c2;
+  --lp-panel-3: #faf8f0;
+  --lp-text: #0a1f5c;
+  --lp-text-2: #173a8f;
+  --lp-muted: #3a5590;
+  --lp-faint: #6b7fb5;
+  --lp-accent: #0a318f;
+  --lp-accent-ink: #ffffff;
+  --lp-accent-2: #3a6ea5;
+  --lp-accent-2-ink: #ffffff;
+  --lp-hover: #0a318f;
+  --lp-line: #0a318f;
+  --lp-line-dim: #8fa8d4;
+  --lp-glow: rgba(255, 255, 255, 0.5);
+  --lp-display: Tahoma, 'Segoe UI', Verdana, sans-serif;
+  --lp-pixel: Tahoma, 'Segoe UI', Verdana, sans-serif;
+  --lp-body: Tahoma, 'Segoe UI', Verdana, sans-serif;
+
+  /* Bliss sky instead of starfield + kill the CRT scanline overlay. */
+  background-color: #245edc;
+  background-image: linear-gradient(#1f5ad0, #6fa8e8);
+  text-shadow: none;
+}
+.lp-skin-xp.lp::after { content: none; }
+
+/* Luna gradient titlebar instead of the amber window bar. */
+.lp-skin-xp.lp .lp-window-bar,
+.lp-skin-xp.lp .lp-theme-window .lp-window-bar {
+  background: linear-gradient(to bottom, #0a5bd7, #2474e4 8%, #0a5bd7 45%, #0847a8);
+  border-bottom: 2px solid #0a318f;
+  border-radius: 6px 6px 0 0;
+  color: #fff;
+}
+.lp-skin-xp.lp .lp-window-url { color: #dce9ff; }
+.lp-skin-xp.lp .lp-window-tag { background: #0a318f; color: #fff; }
+.lp-skin-xp.lp .lp-dot { border-color: #fff; background: #ffce54; }
+
+/* XP 3D buttons. */
+.lp-skin-xp.lp .lp-btn {
+  border: 2px solid;
+  border-color: #0a318f #061f5c #061f5c #0a318f;
+  border-radius: 3px;
+  background: linear-gradient(to bottom, #5a8fee, #3a6ea5);
+  color: #fff;
+  text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.35);
+}
+.lp-skin-xp.lp .lp-btn-primary {
+  background: linear-gradient(to bottom, #ffd75e, #f0a81e);
+  border-color: #a86e00 #6b4600 #6b4600 #a86e00;
+  color: #3a2600;
+}
+.lp-skin-xp.lp .lp-btn-primary:hover { background: linear-gradient(to bottom, #ffe487, #f5b833); border-color: #a86e00 #6b4600 #6b4600 #a86e00; }
+.lp-skin-xp.lp .lp-btn-ghost { background: linear-gradient(to bottom, #5a8fee, #3a6ea5); border-color: #0a318f #061f5c #061f5c #0a318f; color: #fff; }
+.lp-skin-xp.lp .lp-btn-ghost:hover { background: linear-gradient(to bottom, #7aa5f5, #4a7ed0); border-color: #0a318f #061f5c #061f5c #0a318f; }
+
+/* XP scrollbars (webkit). */
+.lp-skin-xp.lp::-webkit-scrollbar { width: 16px; height: 16px; }
+.lp-skin-xp.lp::-webkit-scrollbar-track { background: #d6d2c2; border-left: 1px solid #8fa8d4; }
+.lp-skin-xp.lp::-webkit-scrollbar-thumb {
+  background: linear-gradient(to right, #ece9d8, #d6d2c2 60%, #b9b4a0);
+  border: 2px solid; border-color: #fff #6b6858 #6b6858 #fff;
+}
+
+/* ═══ Skin: ?theme=myspace — 2005 profile page over the same layout ═══ */
+.lp-skin-myspace.lp {
+  --lp-bg: #ffd9f0;
+  --lp-panel: #ffffff;
+  --lp-panel-2: #ffeef8;
+  --lp-panel-3: #fff6fb;
+  --lp-text: #333333;
+  --lp-text-2: #555555;
+  --lp-muted: #8a7a86;
+  --lp-faint: #b3a3af;
+  --lp-accent: #ff00cc;
+  --lp-accent-ink: #ffffff;
+  --lp-accent-2: #003399;
+  --lp-accent-2-ink: #ffffff;
+  --lp-hover: #cc00a3;
+  --lp-line: #ff00cc;
+  --lp-line-dim: #f2a3d8;
+  --lp-glow: rgba(255, 0, 204, 0.3);
+  --lp-display: 'Comic Sans MS', 'Comic Sans', 'Chalkboard SE', cursive;
+  --lp-pixel: 'Comic Sans MS', 'Comic Sans', 'Chalkboard SE', cursive;
+  --lp-body: Verdana, Geneva, sans-serif;
+
+  /* Tiled sparkle background instead of starfield/scanlines. */
+  background-color: #ffd9f0;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72'%3E%3Ctext x='8' y='22' font-size='12' fill='%23ff99dd'%3E%26%2310022%3B%3C/text%3E%3Ctext x='44' y='52' font-size='9' fill='%23ffffff'%3E%26%2310022%3B%3C/text%3E%3C/svg%3E");
+  color: var(--lp-text);
+  text-shadow: none;
+}
+.lp-skin-myspace.lp::after { content: none; }
+
+/* Links stay 2005 blue, headings glitter pink. */
+.lp-skin-myspace.lp a,
+.lp-skin-myspace.lp .lp-brand { color: #003399; text-shadow: none; }
+.lp-skin-myspace.lp a:hover,
+.lp-skin-myspace.lp .lp-brand:hover { color: var(--lp-hover); }
+.lp-skin-myspace.lp .lp-marquee {
+  background: #003399;
+  color: #ffff00;
+  border-bottom-color: #ff00cc;
+  text-shadow: none;
+}
+.lp-skin-myspace.lp .lp-eyebrow,
+.lp-skin-myspace.lp .lp-kicker,
+.lp-skin-myspace.lp .lp-guestbook-title strong {
+  background: linear-gradient(90deg, #ff00cc, #ff9900, #ffcc00, #ff00cc);
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  text-shadow: none;
+  animation: lp-glitter 4s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .lp-skin-myspace.lp .lp-eyebrow,
+  .lp-skin-myspace.lp .lp-kicker,
+  .lp-skin-myspace.lp .lp-guestbook-title strong { animation: none; }
+}
+@keyframes lp-glitter {
+  from { background-position: 0% 0; }
+  to { background-position: 200% 0; }
+}
+
+/* Swap hardcoded retrofuturistic greens/panel tones for pink/white. */
+.lp-skin-myspace.lp .lp-window-bar,
+.lp-skin-myspace.lp .lp-theme-window .lp-window-bar { background: #ff66cc; border-bottom-color: #ff00cc; }
+.lp-skin-myspace.lp .lp-dot { border-color: #ff00cc; background: #ffffff; }
+.lp-skin-myspace.lp .lp-shot-frame { background: #ffffff; border-color: #ff00cc; }
+.lp-skin-myspace.lp .lp-guestbook-inner { background: rgba(255, 255, 255, 0.85); border-color: #003399; }
+.lp-skin-myspace.lp .lp-flow-step,
+.lp-skin-myspace.lp .lp-feature { background: rgba(255, 255, 255, 0.85); }
+.lp-skin-myspace.lp .lp-flow-icon,
+.lp-skin-myspace.lp .lp-feature-icon { background: #fff0fa; border-color: #ff00cc; color: #ff00cc; }
+.lp-skin-myspace.lp .lp-cta { background: #ffe6f7; border-color: #ff00cc; }
+
+/* Glossy outset buttons. */
+.lp-skin-myspace.lp .lp-btn {
+  border: 2px outset #ff66cc;
+  border-radius: 4px;
+  background: linear-gradient(to bottom, #ffb3e6, #ff66cc);
+  color: #33001f;
+  text-shadow: none;
+}
+.lp-skin-myspace.lp .lp-btn-primary {
+  background: linear-gradient(to bottom, #ff99e0, #ff00cc);
+  border-color: #cc00a3;
+  color: #ffffff;
+}
+.lp-skin-myspace.lp .lp-btn-ghost {
+  background: linear-gradient(to bottom, #cce0ff, #6699ff);
+  border-color: #003399;
+  color: #003399;
+}
+.lp-skin-myspace.lp .lp-btn-ghost:hover { background: linear-gradient(to bottom, #e0eeff, #88b3ff); }
+
+/* Cursor sparkle trail (spawns on <body> via JS; fixed position). */
+.lp-sparkle-trail {
+  position: fixed;
+  z-index: 90;
+  pointer-events: none;
+  font-size: 14px;
+  transform: translate(-50%, -50%);
+  animation: lp-sparkle-fade 700ms ease-out forwards;
+}
+@keyframes lp-sparkle-fade {
+  from { opacity: 1; margin-top: 0; }
+  to { opacity: 0; margin-top: -16px; }
+}
+
+/* Hero chrome (song player + top 8) — rendered only with ?theme=myspace,
+   and scoped here so default markup stays byte-identical either way. */
+.lp-skin-myspace.lp .lp-song-player {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 18px;
+  padding: 8px 12px;
+  border: 2px outset #ff66cc;
+  border-radius: 4px;
+  background: linear-gradient(to bottom, #ffffff, #ffe6f7);
+  color: #33001f;
+  font-size: 13px;
+}
+.lp-skin-myspace.lp .lp-song-eq {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 16px;
+}
+.lp-skin-myspace.lp .lp-song-eq i {
+  display: block;
+  width: 4px;
+  background: #ff00cc;
+  animation: lp-eq 0.8s ease-in-out infinite alternate;
+}
+.lp-skin-myspace.lp .lp-song-eq i:nth-child(1) { height: 6px; }
+.lp-skin-myspace.lp .lp-song-eq i:nth-child(2) { height: 14px; animation-delay: 0.2s; }
+.lp-skin-myspace.lp .lp-song-eq i:nth-child(3) { height: 9px; animation-delay: 0.4s; }
+.lp-skin-myspace.lp .lp-song-eq i:nth-child(4) { height: 12px; animation-delay: 0.1s; }
+@media (prefers-reduced-motion: reduce) {
+  .lp-skin-myspace.lp .lp-song-eq i { animation: none; }
+}
+@keyframes lp-eq {
+  from { transform: scaleY(0.4); }
+  to { transform: scaleY(1); }
+}
+.lp-skin-myspace.lp .lp-song-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.lp-skin-myspace.lp .lp-top8 {
+  margin-top: 14px;
+  padding: 12px 14px;
+  border: 2px dotted #ff00cc;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.9);
+}
+.lp-skin-myspace.lp .lp-top8-title {
+  margin: 0 0 8px;
+  color: #ff00cc;
+  font-family: var(--lp-display);
+  font-size: 18px;
+  text-align: center;
+  text-shadow: none;
+}
+.lp-skin-myspace.lp .lp-top8-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+}
+.lp-skin-myspace.lp .lp-top8-item b { color: #003399; font-weight: 700; }
+@media (max-width: 640px) {
+  .lp-skin-myspace.lp .lp-top8-list { grid-template-columns: 1fr; }
+}
+
+
+
+
+/* ── Sticky scroll-driven intro wall (graffiti -> aperture -> hero) ──── */
+.lp .lp-intro {
+  position: relative;
+}
+.lp .lp-intro-stage {
+  position: sticky;
+  top: 0;
+  min-height: 100vh;
+  display: grid;
+  align-content: center;
+  overflow: hidden;
+}
+/* Self-made pixel field: hard-stop gradient bands - pixel sun, sky rows,
+   grass steps - behind the wall; the opening quadrants reveal it. */
+.lp .lp-field {
+  display: none;
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  image-rendering: pixelated;
+  background-color: #16233d;
+  background-image:
+    radial-gradient(circle at 76% 20%, #5d7e6e 0 5vmin, transparent 5vmin),
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.06) 0 6px, transparent 6px 36px),
+    repeating-linear-gradient(0deg, #1b3a24 0 14px, #16212a 14px 28px);
+  background-size: 100% 100%, 100% 100%, 100% 30%;
+  background-position: top, top, bottom;
+  background-repeat: no-repeat, no-repeat, no-repeat;
+}
+.lp .lp-intro[data-intro-mode='run'] .lp-field {
+  display: block;
+}
+.lp .lp-intro[data-intro-mode='run'] {
+  min-height: calc(100vh + var(--lp-runway, 0px));
+}
+/* Desktop field peek (review SHOULD-FIX 1): in run mode the hero fades in
+   only during the last stretch of the scroll - starting where the graffiti
+   lands on the h1 (graffiti is gone by p~=0.293), mostly transparent at
+   mid-scroll so the pixel field (sun/sky/grass) shows through the aperture,
+   fully opaque at p=0.95 (before the fragment crossfade at 0.965).
+   Opacity only - layout untouched; reduced mode never applies this rule,
+   so the final (p=1) hero is exactly the original full-opacity layout. */
+.lp .lp-intro[data-intro-mode='run'] .lp-hero {
+  opacity: clamp(0, calc((var(--p, 0) - 0.3) / 0.65), 1);
+}
+/* Aperture: four brick quadrants translate outward and fade - transform +
+   opacity only, no per-frame mask repaint. */
+.lp .lp-wall {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: none;
+  /* Decorative overlay: at p=1 its quads are translated away but the empty
+     container still covers the stage - it must not swallow clicks on the
+     revealed hero. */
+  pointer-events: none;
+}
+.lp .lp-intro[data-intro-mode='run'] .lp-wall {
+  display: block;
+}
+.lp .lp-wall-q {
+  position: absolute;
+  width: 50%;
+  height: 50%;
+  /* Transform+opacity change every frame of the aperture - promote once
+     (run mode only: display:none at rest, so harmless there). */
+  will-change: transform, opacity;
+  background-color: #3a2a1a;
+  background-image:
+    repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.75) 0 2px, transparent 2px 26px),
+    repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.75) 0 2px, transparent 2px 62px);
+  opacity: max(0, calc(1 - var(--p, 0) * 1.6));
+}
+.lp .lp-wall-q-tl { top: 0; left: 0; transform: translate(calc(var(--p, 0) * -60vw), calc(var(--p, 0) * -60vh)); }
+.lp .lp-wall-q-tr { top: 0; right: 0; transform: translate(calc(var(--p, 0) * 60vw), calc(var(--p, 0) * -60vh)); }
+.lp .lp-wall-q-bl { bottom: 0; left: 0; transform: translate(calc(var(--p, 0) * -60vw), calc(var(--p, 0) * 60vh)); }
+.lp .lp-wall-q-br { bottom: 0; right: 0; transform: translate(calc(var(--p, 0) * 60vw), calc(var(--p, 0) * 60vh)); }
+/* Graffiti: two words, mid-screen; JS eases --gx/--gy from its measured
+   rect onto the h1's first line while it fades out on the same easeOutCubic
+   curve via --eased (gone by p=0.667).
+   Dark outline (chrome-agnostic, not a skin recolor): a multi-layer ink
+   text-shadow keeps navy or blue fills legible on the fixed brown wall
+   under every skin. */
+.lp .lp-h1-graffiti {
+  display: none;
+  position: absolute;
+  left: 7vw;
+  top: 50vh;
+  z-index: 3;
+  margin: 0;
+  color: var(--lp-art-accent);
+  font-family: var(--lp-display);
+  font-size: clamp(40px, 8vw, 128px);
+  line-height: 0.95;
+  text-transform: uppercase;
+  white-space: nowrap;
+  text-shadow:
+    0 0 18px color-mix(in srgb, var(--lp-art-accent) 45%, transparent),
+    -2px -2px 0 #16191d,
+    2px -2px 0 #16191d,
+    -2px 2px 0 #16191d,
+    2px 2px 0 #16191d,
+    0 -3px 0 #16191d,
+    0 3px 0 #16191d,
+    -3px 0 0 #16191d,
+    3px 0 0 #16191d;
+  pointer-events: none;
+  transform: translate(var(--gx, 0px), calc(var(--gy, 0px) - 50%)) scaleX(0.9);
+  transform-origin: left center;
+  opacity: max(0, calc(1 - var(--eased, 0) * 1.5));
+}
+.lp .lp-intro[data-intro-mode='run'] .lp-h1-graffiti {
+  display: block;
+}
+/* Thumb fragment: identical pixel art to the slot; flies from its measured
+start to the slot (--fx/--fy) and crossfades IN over the last 3.5% - hidden
+at rest so no hole/box overlaps the scroll hint before the break begins. */
+.lp .lp-frag {
+  display: none;
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 3;
+  margin: 0;
+  border: 2px solid var(--lp-line);
+  background: var(--lp-panel-2);
+  overflow: hidden;
+  pointer-events: none;
+  transform: translate(var(--fx, 0px), var(--fy, 0px));
+  opacity: clamp(0, calc((var(--p, 0) - 0.965) * 28.57), 1);
+}
+.lp .lp-intro[data-intro-mode='run'] .lp-frag {
+  display: block;
+}
+.lp .lp-scroll-hint {
+  display: none;
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 7vh;
+  z-index: 3;
+  margin: 0;
+  text-align: center;
+  color: var(--lp-accent-2);
+  font-family: var(--lp-pixel);
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  pointer-events: none;
+  opacity: max(0, calc(1 - var(--p, 0) * 8));
+}
+.lp .lp-intro[data-intro-mode='run'] .lp-scroll-hint {
+  display: block;
+}
+.lp .lp-hero-thumb {
+  margin: 0;
+  border: 2px solid var(--lp-line);
+  background: var(--lp-panel-2);
+  overflow: hidden;
+}
+.lp-thumb-art {
+  display: block;
+  width: 100%;
+  height: auto;
+  image-rendering: pixelated;
+}
+@media (min-width: 980px) {
+  .lp .lp-hero {
+    grid-template-columns: 1fr minmax(300px, 380px);
+    gap: 48px;
+    align-items: center;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lp .lp-h1-graffiti,
+  .lp .lp-scroll-hint {
+    animation: none;
+  }
+}

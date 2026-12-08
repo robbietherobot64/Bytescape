@@ -1,0 +1,615 @@
+{
+  "path": "bytescape-server/src/db/events.rs",
+  "language": "rust",
+  "sha256": "2aee8199b2b0008a6d8dab7750c8033f03d2fb2573ef45ae49e7da4d0ce9b4fe",
+  "flows": [
+    {
+      "id": "flow-d81747e07809873c",
+      "name": "build_feed_query",
+      "symbol": "bytescape-server.src.db:build_feed_query",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": false,
+      "location": {
+        "path": "bytescape-server/src/db/events.rs",
+        "start_line": 24,
+        "end_line": 62
+      },
+      "nodes": [
+        {
+          "id": "flow-d81747e07809873c:n1",
+          "kind": "entry",
+          "label": "build_feed_query",
+          "location": {
+            "path": "bytescape-server/src/db/events.rs",
+            "start_line": 24,
+            "end_line": 62
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:build_feed_query",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-d81747e07809873c:n2",
+          "kind": "action",
+          "label": "let status_clause = match status { \"upcoming\" => \"start_time > NOW()\", \"past\" => \"start_t...",
+          "location": {
+            "path": "bytescape-server/src/db/events.rs",
+            "start_line": 32,
+            "end_line": 36
+          },
+          "evidence": "VERIFIED",
+          "detail": "let status_clause = match status { \"upcoming\" => \"start_time > NOW()\", \"past\" => \"start_time <= NOW()\", _ => \"TRUE\", };",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-d81747e07809873c:n3",
+          "kind": "action",
+          "label": "let order = match status { \"upcoming\" => \"ORDER BY start_time ASC\", \"past\" => \"ORDER BY s...",
+          "location": {
+            "path": "bytescape-server/src/db/events.rs",
+            "start_line": 37,
+            "end_line": 41
+          },
+          "evidence": "VERIFIED",
+          "detail": "let order = match status { \"upcoming\" => \"ORDER BY start_time ASC\", \"past\" => \"ORDER BY start_time ASC\", _ => \"ORDER BY COALESCE(start_time, created_at) ASC\", };",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-d81747e07809873c:n4",
+          "kind": "action",
+          "label": "let select = if for_count { \"SELECT COUNT(*)\" } else { \"SELECT *\" }",
+          "location": {
+            "path": "bytescape-server/src/db/events.rs",
+            "start_line": 43,
+            "end_line": 47
+          },
+          "evidence": "VERIFIED",
+          "detail": "let select = if for_count { \"SELECT COUNT(*)\" } else { \"SELECT *\" };",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-d81747e07809873c:n5",
+          "kind": "action",
+          "label": "let from = \"FROM events\"",
+          "location": {
+            "path": "bytescape-server/src/db/events.rs",
+            "start_line": 48,
+            "end_line": 48
+          },
+          "evidence": "VERIFIED",
+          "detail": "let from = \"FROM events\";",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-d81747e07809873c:n6",
+          "kind": "action",
+          "label": "let where_clause = format!( \"({}) AND ($1::text IS NULL OR name ILIKE '%' || $1 || '%') A...",
+          "location": {
+            "path": "bytescape-server/src/db/events.rs",
+            "start_line": 49,
+            "end_line": 52
+          },
+          "evidence": "VERIFIED",
+          "detail": "let where_clause = format!( \"({}) AND ($1::text IS NULL OR name ILIKE '%' || $1 || '%') AND ($2::timestamptz IS NULL OR start_time >= $2::timestamptz) AND ($3::timestamptz IS NULL OR start_time <= $3::timestamptz) AND ($4::text IS NULL OR location::text ILIKE '%' || $4 || '%')\", status_clause );",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-d81747e07809873c:n7",
+          "kind": "action",
+          "label": "Handle internal condition: for_count",
+          "location": {
+            "path": "bytescape-server/src/db/events.rs",
+            "start_line": 54,
+            "end_line": 61
+          },
+          "evidence": "INFERRED",
+          "detail": "if for_count { format!(\"{} {} WHERE {}\", select, from, where_clause) } else { format!( \"{} {} WHERE {} {} LIMIT $5 OFFSET $6\", select, from, where_clause, order ) }",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-d81747e07809873c:n8",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/events.rs",
+            "start_line": 24,
+            "end_line": 62
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-d81747e07809873c:e1",
+          "source": "flow-d81747e07809873c:n1",
+          "target": "flow-d81747e07809873c:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-d81747e07809873c:e2",
+          "source": "flow-d81747e07809873c:n2",
+          "target": "flow-d81747e07809873c:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-d81747e07809873c:e3",
+          "source": "flow-d81747e07809873c:n3",
+          "target": "flow-d81747e07809873c:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-d81747e07809873c:e4",
+          "source": "flow-d81747e07809873c:n4",
+          "target": "flow-d81747e07809873c:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-d81747e07809873c:e5",
+          "source": "flow-d81747e07809873c:n5",
+          "target": "flow-d81747e07809873c:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-d81747e07809873c:e6",
+          "source": "flow-d81747e07809873c:n6",
+          "target": "flow-d81747e07809873c:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-d81747e07809873c:e7",
+          "source": "flow-d81747e07809873c:n7",
+          "target": "flow-d81747e07809873c:n8",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-6c4c727b1acf286f",
+      "name": "EventRow.upsert",
+      "symbol": "bytescape-server.src.db:EventRow.upsert",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/events.rs",
+        "start_line": 65,
+        "end_line": 116
+      },
+      "nodes": [
+        {
+          "id": "flow-6c4c727b1acf286f:n1",
+          "kind": "entry",
+          "label": "EventRow.upsert",
+          "location": {
+            "path": "bytescape-server/src/db/events.rs",
+            "start_line": 65,
+            "end_line": 116
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:EventRow.upsert",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-6c4c727b1acf286f:n2",
+          "kind": "call",
+          "label": "Call sqlx::query_as( r#\" INSERT INTO events (ap_object_id, attributed_to, name, content, content_html, start_time, end_...",
+          "location": {
+            "path": "bytescape-server/src/db/events.rs",
+            "start_line": 80,
+            "end_line": 115
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query_as( r#\" INSERT INTO events (ap_object_id, attributed_to, name, content, content_html, start_time, end_time, location, source_url, picture_url, source, received_by) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) ON CONFLICT (ap_object_id) DO UPDATE SET attributed_to = EXCLUDED.attributed_to, name = EXCLUDED.name, content = EXCLUDED.content, content_html = EXCLUDED.content_html, start_time = EXCLUDED.start_time, end_time = EXCLUDED.end_time, location = EXCLUDED.location, s...",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as( r#\" INSERT INTO events (ap_object_id, attributed_to, name, content, content_html, start_time, end_time, location, source_url, picture_url, source, received_by) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) ON CONFLICT (ap_object_id) DO UPDATE SET attributed_to = EXCLUDED.attributed_to, name = EXCLUDED.name, content = EXCLUDED.content, content_html = EXCLUDED.content_html, start_time = EXCLUDED.start_time, end_time = EXCLUDED.end_time, location = EXCLUDED.location, s...",
+              "sqlx::query_as( r#\" INSERT INTO events (ap_object_id, attributed_to, name, content, content_html, start_time, end_time, location, source_url, picture_url, source, received_by) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) ON CONFLICT (ap_object_id) DO UPDATE SET attributed_to = EXCLUDED.attributed_to, name = EXCLUDED.name, content = EXCLUDED.content, content_html = EXCLUDED.content_html, start_time = EXCLUDED.start_time, end_time = EXCLUDED.end_time, location = EXCLUDED.location, s...",
+              "sqlx::query_as( r#\" INSERT INTO events (ap_object_id, attributed_to, name, content, content_html, start_time, end_time, location, source_url, picture_url, source, received_by) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) ON CONFLICT (ap_object_id) DO UPDATE SET attributed_to = EXCLUDED.attributed_to, name = EXCLUDED.name, content = EXCLUDED.content, content_html = EXCLUDED.content_html, start_time = EXCLUDED.start_time, end_time = EXCLUDED.end_time, location = EXCLUDED.location, s...",
+              "sqlx::query_as( r#\" INSERT INTO events (ap_object_id, attributed_to, name, content, content_html, start_time, end_time, location, source_url, picture_url, source, received_by) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) ON CONFLICT (ap_object_id) DO UPDATE SET attributed_to = EXCLUDED.attributed_to, name = EXCLUDED.name, content = EXCLUDED.content, content_html = EXCLUDED.content_html, start_time = EXCLUDED.start_time, end_time = EXCLUDED.end_time, location = EXCLUDED.location, s...",
+              "sqlx::query_as( r#\" INSERT INTO events (ap_object_id, attributed_to, name, content, content_html, start_time, end_time, location, source_url, picture_url, source, received_by) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) ON CONFLICT (ap_object_id) DO UPDATE SET attributed_to = EXCLUDED.attributed_to, name = EXCLUDED.name, content = EXCLUDED.content, content_html = EXCLUDED.content_html, start_time = EXCLUDED.start_time, end_time = EXCLUDED.end_time, location = EXCLUDED.location, s...",
+              "sqlx::query_as( r#\" INSERT INTO events (ap_object_id, attributed_to, name, content, content_html, start_time, end_time, location, source_url, picture_url, source, received_by) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) ON CONFLICT (ap_object_id) DO UPDATE SET attributed_to = EXCLUDED.attributed_to, name = EXCLUDED.name, content = EXCLUDED.content, content_html = EXCLUDED.content_html, start_time = EXCLUDED.start_time, end_time = EXCLUDED.end_time, location = EXCLUDED.location, s...",
+              "sqlx::query_as( r#\" INSERT INTO events (ap_object_id, attributed_to, name, content, content_html, start_time, end_time, location, source_url, picture_url, source, received_by) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) ON CONFLICT (ap_object_id) DO UPDATE SET attributed_to = EXCLUDED.attributed_to, name = EXCLUDED.name, content = EXCLUDED.content, content_html = EXCLUDED.content_html, start_time = EXCLUDED.start_time, end_time = EXCLUDED.end_time, location = EXCLUDED.location, s...",
+              "sqlx::query_as( r#\" INSERT INTO events (ap_object_id, attributed_to, name, content, content_html, start_time, end_time, location, source_url, picture_url, source, received_by) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) ON CONFLICT (ap_object_id) DO UPDATE SET attributed_to = EXCLUDED.attributed_to, name = EXCLUDED.name, content = EXCLUDED.content, content_html = EXCLUDED.content_html, start_time = EXCLUDED.start_time, end_time = EXCLUDED.end_time, location = EXCLUDED.location, s...",
+              "sqlx::query_as( r#\" INSERT INTO events (ap_object_id, attributed_to, name, content, content_html, start_time, end_time, location, source_url, picture_url, source, received_by) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) ON CONFLICT (ap_object_id) DO UPDATE SET attributed_to = EXCLUDED.attributed_to, name = EXCLUDED.name, content = EXCLUDED.content, content_html = EXCLUDED.content_html, start_time = EXCLUDED.start_time, end_time = EXCLUDED.end_time, location = EXCLUDED.location, s...",
+              "sqlx::query_as( r#\" INSERT INTO events (ap_object_id, attributed_to, name, content, content_html, start_time, end_time, location, source_url, picture_url, source, received_by) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) ON CONFLICT (ap_object_id) DO UPDATE SET attributed_to = EXCLUDED.attributed_to, name = EXCLUDED.name, content = EXCLUDED.content, content_html = EXCLUDED.content_html, start_time = EXCLUDED.start_time, end_time = EXCLUDED.end_time, location = EXCLUDED.location, s...",
+              "sqlx::query_as( r#\" INSERT INTO events (ap_object_id, attributed_to, name, content, content_html, start_time, end_time, location, source_url, picture_url, source, received_by) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) ON CONFLICT (ap_object_id) DO UPDATE SET attributed_to = EXCLUDED.attributed_to, name = EXCLUDED.name, content = EXCLUDED.content, content_html = EXCLUDED.content_html, start_time = EXCLUDED.start_time, end_time = EXCLUDED.end_time, location = EXCLUDED.location, s...",
+              "sqlx::query_as( r#\" INSERT INTO events (ap_object_id, attributed_to, name, content, content_html, start_time, end_time, location, source_url, picture_url, source, received_by) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) ON CONFLICT (ap_object_id) DO UPDATE SET attributed_to = EXCLUDED.attributed_to, name = EXCLUDED.name, content = EXCLUDED.content, content_html = EXCLUDED.content_html, start_time = EXCLUDED.start_time, end_time = EXCLUDED.end_time, location = EXCLUDED.location, s...",
+              "sqlx::query_as( r#\" INSERT INTO events (ap_object_id, attributed_to, name, content, content_html, start_time, end_time, location, source_url, picture_url, source, received_by) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) ON CONFLICT (ap_object_id) DO UPDATE SET attributed_to = EXCLUDED.attributed_to, name = EXCLUDED.name, content = EXCLUDED.content, content_html = EXCLUDED.content_html, start_time = EXCLUDED.start_time, end_time = EXCLUDED.end_time, location = EXCLUDED.location, s...",
+              "sqlx::query_as"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query_as( r#\" INSERT INTO events (ap_object_id, attributed_to, name, content, content_html, start_time, end_time, location, source_url, picture_url, source, received_by) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) ON CONFLICT (ap_object_id) DO UPDATE SET attributed_to = EXCLUDED.attributed_to, name = EXCLUDED.name, content = EXCLUDED.content, content_html = EXCLUDED.content_html, start_time = EXCLUDED.start_time, end_time = EXCLUDED.end_time, location = EXCLUDED.location, s...",
+              "bytescape-server.src.db:sqlx::query_as( r#\" INSERT INTO events (ap_object_id, attributed_to, name, content, content_html, start_time, end_time, location, source_url, picture_url, source, received_by) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) ON CONFLICT (ap_object_id) DO UPDATE SET attributed_to = EXCLUDED.attributed_to, name = EXCLUDED.name, content = EXCLUDED.content, content_html = EXCLUDED.content_html, start_time = EXCLUDED.start_time, end_time = EXCLUDED.end_time, location = EXCLUDED.location, s...",
+              "bytescape-server.src.db:sqlx::query_as( r#\" INSERT INTO events (ap_object_id, attributed_to, name, content, content_html, start_time, end_time, location, source_url, picture_url, source, received_by) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) ON CONFLICT (ap_object_id) DO UPDATE SET attributed_to = EXCLUDED.attributed_to, name = EXCLUDED.name, content = EXCLUDED.content, content_html = EXCLUDED.content_html, start_time = EXCLUDED.start_time, end_time = EXCLUDED.end_time, location = EXCLUDED.location, s...",
+              "bytescape-server.src.db:sqlx::query_as( r#\" INSERT INTO events (ap_object_id, attributed_to, name, content, content_html, start_time, end_time, location, source_url, picture_url, source, received_by) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) ON CONFLICT (ap_object_id) DO UPDATE SET attributed_to = EXCLUDED.attributed_to, name = EXCLUDED.name, content = EXCLUDED.content, content_html = EXCLUDED.content_html, start_time = EXCLUDED.start_time, end_time = EXCLUDED.end_time, location = EXCLUDED.location, s...",
+              "bytescape-server.src.db:sqlx::query_as( r#\" INSERT INTO events (ap_object_id, attributed_to, name, content, content_html, start_time, end_time, location, source_url, picture_url, source, received_by) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) ON CONFLICT (ap_object_id) DO UPDATE SET attributed_to = EXCLUDED.attributed_to, name = EXCLUDED.name, content = EXCLUDED.content, content_html = EXCLUDED.content_html, start_time = EXCLUDED.start_time, end_time = EXCLUDED.end_time, location = EXCLUDED.location, s...",
+              "bytescape-server.src.db:sqlx::query_as( r#\" INSERT INTO events (ap_object_id, attributed_to, name, content, content_html, start_time, end_time, location, source_url, picture_url, source, received_by) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) ON CONFLICT (ap_object_id) DO UPDATE SET attributed_to = EXCLUDED.attributed_to, name = EXCLUDED.name, content = EXCLUDED.content, content_html = EXCLUDED.content_html, start_time = EXCLUDED.start_time, end_time = EXCLUDED.end_time, location = EXCLUDED.location, s...",
+              "bytescape-server.src.db:sqlx::query_as( r#\" INSERT INTO events (ap_object_id, attributed_to, name, content, content_html, start_time, end_time, location, source_url, picture_url, source, received_by) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) ON CONFLICT (ap_object_id) DO UPDATE SET attributed_to = EXCLUDED.attributed_to, name = EXCLUDED.name, content = EXCLUDED.content, content_html = EXCLUDED.content_html, start_time = EXCLUDED.start_time, end_time = EXCLUDED.end_time, location = EXCLUDED.location, s...",
+              "bytescape-server.src.db:sqlx::query_as( r#\" INSERT INTO events (ap_object_id, attributed_to, name, content, content_html, start_time, end_time, location, source_url, picture_url, source, received_by) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) ON CONFLICT (ap_object_id) DO UPDATE SET attributed_to = EXCLUDED.attributed_to, name = EXCLUDED.name, content = EXCLUDED.content, content_html = EXCLUDED.content_html, start_time = EXCLUDED.start_time, end_time = EXCLUDED.end_time, location = EXCLUDED.location, s...",
+              "bytescape-server.src.db:sqlx::query_as( r#\" INSERT INTO events (ap_object_id, attributed_to, name, content, content_html, start_time, end_time, location, source_url, picture_url, source, received_by) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) ON CONFLICT (ap_object_id) DO UPDATE SET attributed_to = EXCLUDED.attributed_to, name = EXCLUDED.name, content = EXCLUDED.content, content_html = EXCLUDED.content_html, start_time = EXCLUDED.start_time, end_time = EXCLUDED.end_time, location = EXCLUDED.location, s...",
+              "bytescape-server.src.db:sqlx::query_as( r#\" INSERT INTO events (ap_object_id, attributed_to, name, content, content_html, start_time, end_time, location, source_url, picture_url, source, received_by) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) ON CONFLICT (ap_object_id) DO UPDATE SET attributed_to = EXCLUDED.attributed_to, name = EXCLUDED.name, content = EXCLUDED.content, content_html = EXCLUDED.content_html, start_time = EXCLUDED.start_time, end_time = EXCLUDED.end_time, location = EXCLUDED.location, s...",
+              "bytescape-server.src.db:sqlx::query_as( r#\" INSERT INTO events (ap_object_id, attributed_to, name, content, content_html, start_time, end_time, location, source_url, picture_url, source, received_by) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) ON CONFLICT (ap_object_id) DO UPDATE SET attributed_to = EXCLUDED.attributed_to, name = EXCLUDED.name, content = EXCLUDED.content, content_html = EXCLUDED.content_html, start_time = EXCLUDED.start_time, end_time = EXCLUDED.end_time, location = EXCLUDED.location, s...",
+              "bytescape-server.src.db:sqlx::query_as( r#\" INSERT INTO events (ap_object_id, attributed_to, name, content, content_html, start_time, end_time, location, source_url, picture_url, source, received_by) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) ON CONFLICT (ap_object_id) DO UPDATE SET attributed_to = EXCLUDED.attributed_to, name = EXCLUDED.name, content = EXCLUDED.content, content_html = EXCLUDED.content_html, start_time = EXCLUDED.start_time, end_time = EXCLUDED.end_time, location = EXCLUDED.location, s...",
+              "bytescape-server.src.db:sqlx::query_as( r#\" INSERT INTO events (ap_object_id, attributed_to, name, content, content_html, start_time, end_time, location, source_url, picture_url, source, received_by) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) ON CONFLICT (ap_object_id) DO UPDATE SET attributed_to = EXCLUDED.attributed_to, name = EXCLUDED.name, content = EXCLUDED.content, content_html = EXCLUDED.content_html, start_time = EXCLUDED.start_time, end_time = EXCLUDED.end_time, location = EXCLUDED.location, s...",
+              "bytescape-server.src.db:sqlx::query_as"
+            ]
+          }
+        },
+        {
+          "id": "flow-6c4c727b1acf286f:n3",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/events.rs",
+            "start_line": 65,
+            "end_line": 116
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-6c4c727b1acf286f:e1",
+          "source": "flow-6c4c727b1acf286f:n1",
+          "target": "flow-6c4c727b1acf286f:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6c4c727b1acf286f:e2",
+          "source": "flow-6c4c727b1acf286f:n2",
+          "target": "flow-6c4c727b1acf286f:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-d62460fa10fc9bf9",
+      "name": "EventRow.feed",
+      "symbol": "bytescape-server.src.db:EventRow.feed",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/events.rs",
+        "start_line": 118,
+        "end_line": 138
+      },
+      "nodes": [
+        {
+          "id": "flow-d62460fa10fc9bf9:n1",
+          "kind": "entry",
+          "label": "EventRow.feed",
+          "location": {
+            "path": "bytescape-server/src/db/events.rs",
+            "start_line": 118,
+            "end_line": 138
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:EventRow.feed",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-d62460fa10fc9bf9:n2",
+          "kind": "call",
+          "label": "Call build_feed_query()",
+          "location": {
+            "path": "bytescape-server/src/db/events.rs",
+            "start_line": 128,
+            "end_line": 128
+          },
+          "evidence": "VERIFIED",
+          "detail": "let query = build_feed_query(status, q, date_from, date_to, location, false);",
+          "metadata": {
+            "calls": [
+              "build_feed_query"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.db:build_feed_query"
+            ]
+          }
+        },
+        {
+          "id": "flow-d62460fa10fc9bf9:n3",
+          "kind": "call",
+          "label": "Call sqlx::query_as(&query) .bind(q) .bind(date_from) .bind(date_to) .bind(location) .bind(limit) .bind(offset) .fetch_...",
+          "location": {
+            "path": "bytescape-server/src/db/events.rs",
+            "start_line": 129,
+            "end_line": 137
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query_as(&query) .bind(q) .bind(date_from) .bind(date_to) .bind(location) .bind(limit) .bind(offset) .fetch_all(pool) .await",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as(&query) .bind(q) .bind(date_from) .bind(date_to) .bind(location) .bind(limit) .bind(offset) .fetch_all",
+              "sqlx::query_as(&query) .bind(q) .bind(date_from) .bind(date_to) .bind(location) .bind(limit) .bind",
+              "sqlx::query_as(&query) .bind(q) .bind(date_from) .bind(date_to) .bind(location) .bind",
+              "sqlx::query_as(&query) .bind(q) .bind(date_from) .bind(date_to) .bind",
+              "sqlx::query_as(&query) .bind(q) .bind(date_from) .bind",
+              "sqlx::query_as(&query) .bind(q) .bind",
+              "sqlx::query_as(&query) .bind",
+              "sqlx::query_as"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query_as(&query) .bind(q) .bind(date_from) .bind(date_to) .bind(location) .bind(limit) .bind(offset) .fetch_all",
+              "bytescape-server.src.db:sqlx::query_as(&query) .bind(q) .bind(date_from) .bind(date_to) .bind(location) .bind(limit) .bind",
+              "bytescape-server.src.db:sqlx::query_as(&query) .bind(q) .bind(date_from) .bind(date_to) .bind(location) .bind",
+              "bytescape-server.src.db:sqlx::query_as(&query) .bind(q) .bind(date_from) .bind(date_to) .bind",
+              "bytescape-server.src.db:sqlx::query_as(&query) .bind(q) .bind(date_from) .bind",
+              "bytescape-server.src.db:sqlx::query_as(&query) .bind(q) .bind",
+              "bytescape-server.src.db:sqlx::query_as(&query) .bind",
+              "bytescape-server.src.db:sqlx::query_as"
+            ]
+          }
+        },
+        {
+          "id": "flow-d62460fa10fc9bf9:n4",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/events.rs",
+            "start_line": 118,
+            "end_line": 138
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-d62460fa10fc9bf9:e1",
+          "source": "flow-d62460fa10fc9bf9:n1",
+          "target": "flow-d62460fa10fc9bf9:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-d62460fa10fc9bf9:e2",
+          "source": "flow-d62460fa10fc9bf9:n2",
+          "target": "flow-d62460fa10fc9bf9:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-d62460fa10fc9bf9:e3",
+          "source": "flow-d62460fa10fc9bf9:n3",
+          "target": "flow-d62460fa10fc9bf9:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-19ff44e420332b90",
+      "name": "EventRow.feed_count",
+      "symbol": "bytescape-server.src.db:EventRow.feed_count",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/events.rs",
+        "start_line": 140,
+        "end_line": 156
+      },
+      "nodes": [
+        {
+          "id": "flow-19ff44e420332b90:n1",
+          "kind": "entry",
+          "label": "EventRow.feed_count",
+          "location": {
+            "path": "bytescape-server/src/db/events.rs",
+            "start_line": 140,
+            "end_line": 156
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:EventRow.feed_count",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-19ff44e420332b90:n2",
+          "kind": "call",
+          "label": "Call build_feed_query()",
+          "location": {
+            "path": "bytescape-server/src/db/events.rs",
+            "start_line": 148,
+            "end_line": 148
+          },
+          "evidence": "VERIFIED",
+          "detail": "let query = build_feed_query(status, q, date_from, date_to, location, true);",
+          "metadata": {
+            "calls": [
+              "build_feed_query"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.db:build_feed_query"
+            ]
+          }
+        },
+        {
+          "id": "flow-19ff44e420332b90:n3",
+          "kind": "call",
+          "label": "Call sqlx::query_scalar(&query) .bind(q) .bind(date_from) .bind(date_to) .bind(location) .fetch_one()",
+          "location": {
+            "path": "bytescape-server/src/db/events.rs",
+            "start_line": 149,
+            "end_line": 155
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query_scalar(&query) .bind(q) .bind(date_from) .bind(date_to) .bind(location) .fetch_one(pool) .await",
+          "metadata": {
+            "calls": [
+              "sqlx::query_scalar(&query) .bind(q) .bind(date_from) .bind(date_to) .bind(location) .fetch_one",
+              "sqlx::query_scalar(&query) .bind(q) .bind(date_from) .bind(date_to) .bind",
+              "sqlx::query_scalar(&query) .bind(q) .bind(date_from) .bind",
+              "sqlx::query_scalar(&query) .bind(q) .bind",
+              "sqlx::query_scalar(&query) .bind",
+              "sqlx::query_scalar"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query_scalar(&query) .bind(q) .bind(date_from) .bind(date_to) .bind(location) .fetch_one",
+              "bytescape-server.src.db:sqlx::query_scalar(&query) .bind(q) .bind(date_from) .bind(date_to) .bind",
+              "bytescape-server.src.db:sqlx::query_scalar(&query) .bind(q) .bind(date_from) .bind",
+              "bytescape-server.src.db:sqlx::query_scalar(&query) .bind(q) .bind",
+              "bytescape-server.src.db:sqlx::query_scalar(&query) .bind",
+              "bytescape-server.src.db:sqlx::query_scalar"
+            ]
+          }
+        },
+        {
+          "id": "flow-19ff44e420332b90:n4",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/events.rs",
+            "start_line": 140,
+            "end_line": 156
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-19ff44e420332b90:e1",
+          "source": "flow-19ff44e420332b90:n1",
+          "target": "flow-19ff44e420332b90:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-19ff44e420332b90:e2",
+          "source": "flow-19ff44e420332b90:n2",
+          "target": "flow-19ff44e420332b90:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-19ff44e420332b90:e3",
+          "source": "flow-19ff44e420332b90:n3",
+          "target": "flow-19ff44e420332b90:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    }
+  ],
+  "enums": {},
+  "constants": {},
+  "dependencies": []
+}

@@ -9,6 +9,7 @@
 
 use axum::{
     extract::{Form, Query, State},
+    http::HeaderMap,
     http::header,
     response::{IntoResponse, Redirect, Response},
     routing::{get, post},
@@ -20,12 +21,14 @@ use sha2::{Sha256, Digest};
 
 use crate::AppState;
 
+mod consent;
+
 pub fn routes() -> Router<AppState> {
     Router::new()
         .route("/.well-known/oauth-protected-resource", get(resource_metadata))
         .route("/.well-known/oauth-authorization-server", get(auth_server_metadata))
         .route("/oauth/par", post(par_endpoint))
-        .route("/oauth/authorize", get(authorize_endpoint))
+        .route("/oauth/authorize", get(authorize_endpoint).post(consent_decision))
         .route("/oauth/token", post(token_endpoint))
 }
 
@@ -82,6 +85,7 @@ struct ParResponse {
 
 async fn par_endpoint(
     State(state): State<AppState>,
+    headers: axum::http::HeaderMap,
     Form(req): Form<ParRequest>,
 ) -> Result<axum::response::Response, crate::error::AppError> {
     // Validate response_type
@@ -101,7 +105,14 @@ async fn par_endpoint(
 
     // Fetch client metadata from client_id URL
     let client_metadata = fetch_client_metadata(&req.client_id).await
-        .map_err(|e| crate::error::AppError::Internal(format!("Failed to fetch client metadata: {e}")))?;
+        .map_err(|e| match e {
+            FetchError::Rejected(reason) => {
+                crate::error::AppError::BadRequest(format!("client_id rejected: {reason}"))
+            }
+            FetchError::Fetch(msg) => {
+                crate::error::AppError::Internal(format!("Failed to fetch client metadata: {msg}"))
+            }
+        })?;
 
     // Verify redirect_uri is in client metadata
     let redirect_uris: Vec<&str> = client_metadata
@@ -117,7 +128,7 @@ async fn par_endpoint(
     }
 
     // Extract DPoP key thumbprint from DPoP header
-    let dpop_jkt = extract_dpop_jkt_from_header()
+    let dpop_jkt = extract_dpop_jkt_from_header(&headers)
         .map_err(|e| crate::error::AppError::BadRequest(format!("DPoP required: {e}")))?;
 
     // Generate request_uri
@@ -166,75 +177,139 @@ async fn par_endpoint(
 
 #[derive(Debug, Deserialize)]
 struct AuthorizeParams {
+    /// Advisory only: the PAR row's client_id is authoritative (the query
+    /// copy comes from the browser and is never trusted).
+    #[allow(dead_code)]
     client_id: Option<String>,
     request_uri: String,
 }
 
+/// One row of the PAR request the consent gate reads.
+struct ParRow {
+    client_id: String,
+    state: String,
+    redirect_uri: String,
+    scope: String,
+    dpop_jkt: String,
+}
+
+async fn load_par(state: &AppState, request_uri: &str) -> Option<ParRow> {
+    let row: Option<(String, String, String, String, String)> = sqlx::query_as(
+        "SELECT client_id, state, redirect_uri, scope, dpop_jkt
+         FROM oauth_par_requests WHERE request_uri = $1 AND expires_at > NOW()",
+    )
+    .bind(request_uri)
+    .fetch_optional(&state.db)
+    .await
+    .ok()
+    .flatten();
+    row.map(|(client_id, state, redirect_uri, scope, dpop_jkt)| ParRow {
+        client_id,
+        state,
+        redirect_uri,
+        scope,
+        dpop_jkt,
+    })
+}
+
+/// `GET /oauth/authorize` — requires a signed-in Bytescape user, then shows
+/// the consent screen. Nothing is approved on this request: without a
+/// session the visitor is sent to login and the PAR row is untouched.
 async fn authorize_endpoint(
     State(state): State<AppState>,
+    headers: HeaderMap,
     Query(params): Query<AuthorizeParams>,
 ) -> Response {
-    // Look up the PAR request
-    let par_row: Option<(String, String, String, String, String, String, Option<String>, String, chrono::DateTime<chrono::Utc>)> =
-        sqlx::query_as(
-            "SELECT client_id, response_type, code_challenge, code_challenge_method, state, redirect_uri, login_hint, scope, expires_at
-             FROM oauth_par_requests WHERE request_uri = $1 AND expires_at > NOW()",
-        )
-        .bind(&params.request_uri)
-        .fetch_optional(&state.db)
-        .await
-        .ok()
-        .flatten();
+    let Some(par) = load_par(&state, &params.request_uri).await else {
+        return (axum::http::StatusCode::BAD_REQUEST, "Invalid or expired request_uri")
+            .into_response();
+    };
 
-    let (client_id, _response_type, _code_challenge, _code_challenge_method, par_state, redirect_uri, login_hint, scope, _expires_at) =
-        match par_row {
-            Some(r) => r,
-            None => {
-                return (axum::http::StatusCode::BAD_REQUEST, "Invalid or expired request_uri").into_response();
-            }
-        };
+    let Some(viewer) = consent::viewer(&state, &headers).await else {
+        return consent::login_redirect(
+            &state,
+            &params.request_uri,
+            &crate::api::auth::request_host(&headers),
+        );
+    };
 
-    // For now, auto-approve and generate code (no login UI in this sprint)
-    // TODO: proper login UI in post-Sprint-3
-    // For now, use login_hint to identify the account, or first account if no hint
+    consent::consent_page(&viewer, &par.client_id, &par.scope, &params.request_uri)
+}
 
-    let did = if let Some(hint) = login_hint.as_ref() {
-        // Try to find account by handle or DID
-        let handle = hint.strip_prefix("did:web:").and_then(|d| d.split('.').next()).unwrap_or(hint);
-        find_account(&state.db, handle).await
+/// `POST /oauth/authorize` — the consent form's decision. Re-checks the
+/// session (a stale tab cannot approve for someone else) and re-reads the PAR
+/// row; on approve the code is minted for the SIGNED-IN user's DID with the
+/// PAR's original jkt binding untouched.
+async fn consent_decision(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(submission): Form<consent::ConsentSubmission>,
+) -> Response {
+    let Some(par) = load_par(&state, &submission.request_uri).await else {
+        return (axum::http::StatusCode::BAD_REQUEST, "Invalid or expired request_uri")
+            .into_response();
+    };
+
+    let Some(viewer) = consent::viewer(&state, &headers).await else {
+        // Session expired between the page and the decision: nothing minted.
+        return consent::login_redirect(
+            &state,
+            &submission.request_uri,
+            &crate::api::auth::request_host(&headers),
+        );
+    };
+
+    if submission.decision != "approve" {
+        return consent::error_redirect(
+            &par.redirect_uri,
+            "access_denied",
+            "The user denied the authorization request",
+            &par.state,
+        );
+    }
+
+    // The DID the code is minted for is the signed-in user's own identity.
+    let did = if !viewer.did.is_empty() {
+        viewer.did.clone()
     } else {
-        // Use first active account
-        find_any_account(&state.db).await
+        // A session without any AT identity cannot lend one: mint nothing.
+        return consent::error_redirect(
+            &par.redirect_uri,
+            "access_denied",
+            "The signed-in account has no AT Protocol identity",
+            &par.state,
+        );
     };
 
-    let did = match did {
-        Some(d) => d,
-        None => {
-            return (axum::http::StatusCode::BAD_REQUEST, "No account found for login_hint").into_response();
-        }
-    };
-
-    // Generate auth code
     let code = uuid::Uuid::new_v4().to_string();
     let expires_at = chrono::Utc::now() + chrono::Duration::minutes(10);
-
-    sqlx::query(
+    let inserted = sqlx::query(
         "INSERT INTO oauth_auth_codes (code, request_uri, did, scope, dpop_jkt, expires_at)
          VALUES ($1, $2, $3, $4, $5, $6)",
     )
     .bind(&code)
-    .bind(&params.request_uri)
+    .bind(&submission.request_uri)
     .bind(&did)
-    .bind(&scope)
-    .bind("") // dpop_jkt from PAR request
+    .bind(&par.scope)
+    .bind(&par.dpop_jkt) // the key the session will be bound to
     .bind(expires_at)
     .execute(&state.db)
     .await
     .ok();
+    if inserted.is_none() {
+        return consent::error_redirect(
+            &par.redirect_uri,
+            "server_error",
+            "Could not record the authorization",
+            &par.state,
+        );
+    }
 
     let issuer = format!("https://{}", state.config.domain);
-    let redirect_url = format!("{}?code={}&state={}&iss={}", redirect_uri, code, par_state, issuer);
-
+    let redirect_url = format!(
+        "{}?code={}&state={}&iss={}",
+        par.redirect_uri, code, par.state, issuer
+    );
     Redirect::to(&redirect_url).into_response()
 }
 
@@ -244,6 +319,9 @@ async fn authorize_endpoint(
 struct TokenRequest {
     grant_type: String,
     code: Option<String>,
+    /// Sent by clients per RFC 6749, but the code's own PAR row carries the
+    /// redirect_uri the client registered — that copy is authoritative.
+    #[allow(dead_code)]
     redirect_uri: Option<String>,
     client_id: Option<String>,
     code_verifier: Option<String>,
@@ -334,8 +412,8 @@ async fn handle_code_grant(
     let access_expires_at = chrono::Utc::now() + chrono::Duration::seconds(900); // 15 min
 
     sqlx::query(
-        "INSERT INTO oauth_sessions (did, client_id, scope, dpop_jkt, access_token, refresh_token, access_expires_at, refresh_expires_at)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)",
+        "INSERT INTO oauth_sessions (did, client_id, scope, dpop_jkt, access_token, refresh_token, access_expires_at, refresh_expires_at, access_jkt)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $4)",
     )
     .bind(&did)
     .bind(client_id)
@@ -367,8 +445,8 @@ async fn handle_refresh_grant(
     let client_id = req.client_id.as_deref().ok_or_else(|| crate::error::AppError::BadRequest("client_id required".into()))?;
 
     // Look up session by refresh token
-    let row: Option<(uuid::Uuid, String, String, String, chrono::DateTime<chrono::Utc>, bool)> = sqlx::query_as(
-        "SELECT id, did, scope, dpop_jkt, access_expires_at, revoked
+    let row: Option<(uuid::Uuid, String, String, String, Option<String>, chrono::DateTime<chrono::Utc>, bool)> = sqlx::query_as(
+        "SELECT id, did, scope, dpop_jkt, access_jkt, access_expires_at, revoked
          FROM oauth_sessions WHERE refresh_token = $1 AND revoked = FALSE",
     )
     .bind(refresh_token)
@@ -377,7 +455,7 @@ async fn handle_refresh_grant(
     .ok()
     .flatten();
 
-    let (session_id, did, scope, dpop_jkt, _old_access_expires, _revoked) =
+    let (session_id, did, scope, dpop_jkt, access_jkt, _old_access_expires, _revoked) =
         match row {
             Some(r) => r,
             None => return Err(crate::error::AppError::BadRequest("invalid_grant: refresh token not found".into())),
@@ -396,8 +474,8 @@ async fn handle_refresh_grant(
         .ok();
 
     sqlx::query(
-        "INSERT INTO oauth_sessions (did, client_id, scope, dpop_jkt, access_token, refresh_token, access_expires_at, refresh_expires_at)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)",
+        "INSERT INTO oauth_sessions (did, client_id, scope, dpop_jkt, access_token, refresh_token, access_expires_at, refresh_expires_at, access_jkt)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)",
     )
     .bind(&did)
     .bind(client_id)
@@ -407,6 +485,7 @@ async fn handle_refresh_grant(
     .bind(&new_refresh_token)
     .bind(access_expires_at)
     .bind(access_expires_at + chrono::Duration::days(14))
+    .bind(&access_jkt)
     .execute(&state.db)
     .await
     .ok();
@@ -423,8 +502,26 @@ async fn handle_refresh_grant(
 
 // ─── Helpers ────────────────────────────────────────────────
 
-async fn fetch_client_metadata(client_id: &str) -> Result<Value, String> {
-    // For localhost dev clients, construct virtual metadata
+/// Outcome of a client-metadata lookup: `Rejected` = the guard refused the
+/// URL before any network call (bad input, 4xx); `Fetch` = an actual
+/// fetch/parse failure (5xx).
+#[derive(Debug)]
+enum FetchError {
+    Rejected(String),
+    Fetch(String),
+}
+
+impl std::fmt::Display for FetchError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            FetchError::Rejected(e) => write!(f, "rejected: {e}"),
+            FetchError::Fetch(e) => write!(f, "{e}"),
+        }
+    }
+}
+
+async fn fetch_client_metadata(client_id: &str) -> Result<Value, FetchError> {
+    // For localhost dev clients, construct virtual metadata (no fetch)
     if client_id.starts_with("http://localhost") {
         return Ok(json!({
             "client_id": client_id,
@@ -438,9 +535,23 @@ async fn fetch_client_metadata(client_id: &str) -> Result<Value, String> {
         }));
     }
 
-    // Fetch from URL
-    let resp = reqwest::get(client_id).await.map_err(|e| format!("HTTP error: {e}"))?;
-    let metadata: Value = resp.json().await.map_err(|e| format!("JSON parse error: {e}"))?;
+    // SSRF guard: reject loopback / private / link-local / cloud-metadata
+    // targets (and non-https) BEFORE any fetch — PAR passes attacker-
+    // controlled client_id straight through here.
+    crate::ap::remote::guard_url(client_id).map_err(FetchError::Rejected)?;
+
+    // Guarded client re-validates every redirect hop (bare reqwest::get
+    // would follow redirects to blocked addresses unguarded).
+    let client = crate::ap::remote::guarded_client().map_err(FetchError::Fetch)?;
+    let resp = client
+        .get(client_id)
+        .send()
+        .await
+        .map_err(|e| FetchError::Fetch(format!("HTTP error: {e}")))?;
+    let metadata: Value = resp
+        .json()
+        .await
+        .map_err(|e| FetchError::Fetch(format!("JSON parse error: {e}")))?;
     Ok(metadata)
 }
 
@@ -453,10 +564,27 @@ fn is_redirect_uri_valid(redirect_uri: &str, registered_uris: &[&str], client_id
     registered_uris.iter().any(|u| *u == redirect_uri)
 }
 
-fn extract_dpop_jkt_from_header() -> Result<String, String> {
-    // TODO: extract DPoP JWT from header, parse JWK, compute thumbprint
-    // For now, return a placeholder — full DPoP verification in Task 5
-    Ok("placeholder_jkt".to_string())
+/// Compute the JWK thumbprint a client's DPoP proof advertises, from the
+/// proof header's `jwk` (RFC 7638). This is the issuance-side binding: the
+/// token later only validates when presented with a proof signed by the same
+/// key. A full signature/timestamp check on the PAR proof is not required to
+/// bind — the binding itself is what closes the stolen-token hole.
+fn extract_dpop_jkt_from_header(headers: &axum::http::HeaderMap) -> Result<String, String> {
+    let proof = headers
+        .get("dpop")
+        .and_then(|v| v.to_str().ok())
+        .ok_or("DPoP header required")?;
+    let header_b64 = proof
+        .split('.')
+        .next()
+        .ok_or("malformed DPoP proof")?;
+    let header: Value = serde_json::from_slice(&crate::oauth::dpop::b64_decode(header_b64)?)
+        .map_err(|_| "DPoP proof header is not JSON".to_string())?;
+    if header.get("typ").and_then(Value::as_str) != Some("dpop+jwt") {
+        return Err("DPoP proof typ must be dpop+jwt".into());
+    }
+    let jwk = header.get("jwk").ok_or("DPoP proof header missing jwk")?;
+    crate::oauth::dpop::jwk_thumbprint(jwk)
 }
 
 async fn issue_dpop_nonce(pool: &sqlx::PgPool) -> Result<String, sqlx::Error> {
@@ -473,30 +601,99 @@ async fn issue_dpop_nonce(pool: &sqlx::PgPool) -> Result<String, sqlx::Error> {
     Ok(nonce)
 }
 
-async fn find_account(pool: &sqlx::PgPool, handle: &str) -> Option<String> {
-    let row: Option<(String,)> = sqlx::query_as(
-        "SELECT did FROM pds_accounts WHERE handle = $1 AND status = 'active'",
-    )
-    .bind(handle)
-    .fetch_optional(pool)
-    .await
-    .ok()
-    .flatten();
-    row.map(|(did,)| did)
-}
 
-async fn find_any_account(pool: &sqlx::PgPool) -> Option<String> {
-    let row: Option<(String,)> = sqlx::query_as(
-        "SELECT did FROM pds_accounts WHERE status = 'active' AND handle != '_instance' LIMIT 1",
-    )
-    .fetch_optional(pool)
-    .await
-    .ok()
-    .flatten();
-    row.map(|(did,)| did)
-}
 
 fn base64_url_encode(data: &[u8]) -> String {
     use base64::Engine;
     base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(data)
+}
+
+#[cfg(test)]
+mod ssrf_tests {
+    use super::fetch_client_metadata;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    use std::sync::Arc;
+
+    /// Guard rejects loopback / private / link-local / cloud-metadata targets
+    /// and non-https URLs — and does so WITHOUT opening any connection
+    /// (a local listener sees zero connections).
+    #[tokio::test]
+    async fn fetch_client_metadata_rejects_guarded_targets_without_connecting() {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let port = listener.local_addr().unwrap().port();
+        let conns = Arc::new(AtomicUsize::new(0));
+        let counter = conns.clone();
+        tokio::spawn(async move {
+            loop {
+                match listener.accept().await {
+                    Ok(_) => {
+                        counter.fetch_add(1, Ordering::SeqCst);
+                    }
+                    Err(_) => break,
+                }
+            }
+        });
+
+        let targets = [
+            format!("http://127.0.0.1:{port}/metadata.json"), // listener URL
+            "http://169.254.169.254/latest/meta-data/".into(),
+            "http://10.0.1.3/x".into(),
+            "http://192.168.1.1/x".into(),
+            "http://[::1]/x".into(),
+            "https://127.0.0.1/x".into(),
+            "https://10.0.0.1/x".into(),
+            "https://[fd00::1]/x".into(),
+            "non-http".into(),
+        ];
+        for url in targets {
+            let err = fetch_client_metadata(&url)
+                .await
+                .expect_err("must reject {url}");
+            assert!(
+                matches!(err, super::FetchError::Rejected(_)),
+                "{url} must be guard-rejected, got: {err}"
+            );
+        }
+
+        // No connection ever reached the listener.
+        match tokio::time::timeout(
+            std::time::Duration::from_millis(200),
+            async {
+                tokio::task::yield_now().await;
+                conns.load(Ordering::SeqCst)
+            },
+        )
+        .await
+        {
+            Ok(count) => assert_eq!(count, 0, "guard must reject before any fetch"),
+            Err(_) => panic!("timeout"),
+        }
+    }
+
+    /// Localhost dev shortcut unchanged: virtual metadata, no fetch, no guard.
+    #[tokio::test]
+    async fn fetch_client_metadata_keeps_localhost_virtual_metadata() {
+        let md = fetch_client_metadata("http://localhost:1420/oauth-client-metadata.json")
+            .await
+            .expect("localhost shortcut must stay green");
+        assert_eq!(
+            md["client_id"],
+            "http://localhost:1420/oauth-client-metadata.json"
+        );
+        assert!(md.get("redirect_uris").is_some());
+    }
+
+    /// Well-formed https URL with a literal public IP passes the guard stage
+    /// (fetch itself fails against a non-listener address — that's fine, this
+    /// asserts it is no longer a Rejection).
+    #[tokio::test]
+    async fn fetch_client_metadata_guard_passes_public_targets() {
+        let err = fetch_client_metadata("https://93.184.216.34/meta.json")
+            .await
+            .expect_err("fetch fails (no server) but must not be guard-rejected");
+        assert!(
+            matches!(err, super::FetchError::Fetch(_)),
+            "public https target must pass guard, got: {err}"
+        );
+    }
 }

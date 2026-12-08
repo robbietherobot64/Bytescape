@@ -1,0 +1,354 @@
+{
+  "path": "apps/web/src/components/profile/InterestWidget.tsx",
+  "language": "typescript",
+  "sha256": "8beb16ce0ef3385e286b95c57b350a5acc45738565fe2cd39acd4485b3dd7bf6",
+  "flows": [
+    {
+      "id": "flow-55adb7d6b42e77ba",
+      "name": "InterestWidget",
+      "symbol": "apps.web.src.components.profile.InterestWidget:InterestWidget",
+      "language": "typescript",
+      "framework": "react",
+      "entry_kind": "component",
+      "is_entrypoint": true,
+      "location": {
+        "path": "apps/web/src/components/profile/InterestWidget.tsx",
+        "start_line": 15,
+        "end_line": 170
+      },
+      "nodes": [
+        {
+          "id": "flow-55adb7d6b42e77ba:n1",
+          "kind": "entry",
+          "label": "Component: InterestWidget",
+          "location": {
+            "path": "apps/web/src/components/profile/InterestWidget.tsx",
+            "start_line": 15,
+            "end_line": 170
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "apps.web.src.components.profile.InterestWidget:InterestWidget",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-55adb7d6b42e77ba:n2",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "apps/web/src/components/profile/InterestWidget.tsx",
+            "start_line": 16,
+            "end_line": 16
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [interests, setInterests] = useState<string[]>(initialInterests);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.profile.InterestWidget:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-55adb7d6b42e77ba:n3",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "apps/web/src/components/profile/InterestWidget.tsx",
+            "start_line": 17,
+            "end_line": 17
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [showPicker, setShowPicker] = useState(false);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.profile.InterestWidget:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-55adb7d6b42e77ba:n4",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "apps/web/src/components/profile/InterestWidget.tsx",
+            "start_line": 18,
+            "end_line": 18
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [saving, setSaving] = useState(false);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.profile.InterestWidget:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-55adb7d6b42e77ba:n5",
+          "kind": "action",
+          "label": "// Sync from parent",
+          "location": {
+            "path": "apps/web/src/components/profile/InterestWidget.tsx",
+            "start_line": 20,
+            "end_line": 20
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Sync from parent",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-55adb7d6b42e77ba:n6",
+          "kind": "call",
+          "label": "Call useEffect()",
+          "location": {
+            "path": "apps/web/src/components/profile/InterestWidget.tsx",
+            "start_line": 21,
+            "end_line": 23
+          },
+          "evidence": "VERIFIED",
+          "detail": "useEffect(() => { setInterests(initialInterests); }, [initialInterests]);",
+          "metadata": {
+            "calls": [
+              "useEffect"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.profile.InterestWidget:useEffect"
+            ]
+          }
+        },
+        {
+          "id": "flow-55adb7d6b42e77ba:n7",
+          "kind": "action",
+          "label": "// Listen for tour-driven InterestStep open",
+          "location": {
+            "path": "apps/web/src/components/profile/InterestWidget.tsx",
+            "start_line": 25,
+            "end_line": 25
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Listen for tour-driven InterestStep open",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-55adb7d6b42e77ba:n8",
+          "kind": "call",
+          "label": "Call useEffect()",
+          "location": {
+            "path": "apps/web/src/components/profile/InterestWidget.tsx",
+            "start_line": 26,
+            "end_line": 33
+          },
+          "evidence": "VERIFIED",
+          "detail": "useEffect(() => { const handler = (e: Event) => { const detail = (e as CustomEvent).detail; if (detail?.action === 'openInterests') setShowPicker(true); }; window.addEventListener('bytescape:tourAction', handler); return () => window.removeEventListener('bytescape:tourAction', handler); }, []);",
+          "metadata": {
+            "calls": [
+              "useEffect"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.profile.InterestWidget:useEffect"
+            ]
+          }
+        },
+        {
+          "id": "flow-55adb7d6b42e77ba:n9",
+          "kind": "call",
+          "label": "Call useCallback()",
+          "location": {
+            "path": "apps/web/src/components/profile/InterestWidget.tsx",
+            "start_line": 35,
+            "end_line": 41
+          },
+          "evidence": "VERIFIED",
+          "detail": "const getLabel = useCallback((id: string): string => { for (const cat of INTEREST_CATEGORIES) { const found = cat.interests.find(i => i.id === id); if (found) return `${found.emoji} ${found.label}`; } return id; }, []);",
+          "metadata": {
+            "calls": [
+              "useCallback"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.profile.InterestWidget:useCallback"
+            ]
+          }
+        },
+        {
+          "id": "flow-55adb7d6b42e77ba:n10",
+          "kind": "action",
+          "label": "Set handleSave",
+          "location": {
+            "path": "apps/web/src/components/profile/InterestWidget.tsx",
+            "start_line": 43,
+            "end_line": 61
+          },
+          "evidence": "VERIFIED",
+          "detail": "const handleSave = async (newInterests: string[]) => { setSaving(true); try { const limited = newInterests.slice(0, MAX_INTERESTS); // bootstrap() is the single write (sets interests + reconciles sources); // it must run even for an empty selection so deselection unsubscribes. await subscriptionApi.bootstrap(limited); setInterests(limited); cacheInterests(limited); window.dispatchEvent(new Event('bytescape:interestsUpdated')); window.dispatchEvent(new Event('bytescape:refreshFeed')); onInterest...",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-55adb7d6b42e77ba:n11",
+          "kind": "call",
+          "label": "Call interests.map()",
+          "location": {
+            "path": "apps/web/src/components/profile/InterestWidget.tsx",
+            "start_line": 63,
+            "end_line": 169
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <div data-tour=\"interests\" style={{ background: 'var(--surface)', border: '1px solid var(--border-color)', borderRadius: 6, padding: 16, position: 'relative', }} > {/* Header */} <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}> <span style={{ fontFamily: 'var(--font-retro)', fontSize: 15, color: 'var(--text-primary)' }}> ⭐ Interests </span> {isOwnProfile && ( <button onClick={() => setShowPicker(true)} title=\"Edit interests\" sty...",
+          "metadata": {
+            "calls": [
+              "interests.map"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.profile.InterestWidget:interests.map"
+            ]
+          }
+        },
+        {
+          "id": "flow-55adb7d6b42e77ba:n12",
+          "kind": "terminal",
+          "label": "Return ( <div data-tour=\"interests\" style={{ background: 'var(--surface)', border: '1px solid var(--border-color)', bor...",
+          "location": {
+            "path": "apps/web/src/components/profile/InterestWidget.tsx",
+            "start_line": 63,
+            "end_line": 169
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <div data-tour=\"interests\" style={{ background: 'var(--surface)', border: '1px solid var(--border-color)', borderRadius: 6, padding: 16, position: 'relative', }} > {/* Header */} <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}> <span style={{ fontFamily: 'var(--font-retro)', fontSize: 15, color: 'var(--text-primary)' }}> ⭐ Interests </span> {isOwnProfile && ( <button onClick={() => setShowPicker(true)} title=\"Edit interests\" sty...",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-55adb7d6b42e77ba:e1",
+          "source": "flow-55adb7d6b42e77ba:n1",
+          "target": "flow-55adb7d6b42e77ba:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-55adb7d6b42e77ba:e2",
+          "source": "flow-55adb7d6b42e77ba:n2",
+          "target": "flow-55adb7d6b42e77ba:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-55adb7d6b42e77ba:e3",
+          "source": "flow-55adb7d6b42e77ba:n3",
+          "target": "flow-55adb7d6b42e77ba:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-55adb7d6b42e77ba:e4",
+          "source": "flow-55adb7d6b42e77ba:n4",
+          "target": "flow-55adb7d6b42e77ba:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-55adb7d6b42e77ba:e5",
+          "source": "flow-55adb7d6b42e77ba:n5",
+          "target": "flow-55adb7d6b42e77ba:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-55adb7d6b42e77ba:e6",
+          "source": "flow-55adb7d6b42e77ba:n6",
+          "target": "flow-55adb7d6b42e77ba:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-55adb7d6b42e77ba:e7",
+          "source": "flow-55adb7d6b42e77ba:n7",
+          "target": "flow-55adb7d6b42e77ba:n8",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-55adb7d6b42e77ba:e8",
+          "source": "flow-55adb7d6b42e77ba:n8",
+          "target": "flow-55adb7d6b42e77ba:n9",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-55adb7d6b42e77ba:e9",
+          "source": "flow-55adb7d6b42e77ba:n9",
+          "target": "flow-55adb7d6b42e77ba:n10",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-55adb7d6b42e77ba:e10",
+          "source": "flow-55adb7d6b42e77ba:n10",
+          "target": "flow-55adb7d6b42e77ba:n11",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-55adb7d6b42e77ba:e11",
+          "source": "flow-55adb7d6b42e77ba:n11",
+          "target": "flow-55adb7d6b42e77ba:n12",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": true,
+        "default_export": true,
+        "test": false,
+        "performs_auth_check": false
+      }
+    }
+  ],
+  "enums": {},
+  "constants": {},
+  "dependencies": [
+    "apps/web/src/utils/api.ts",
+    "apps/web/src/components/FeedColumn.tsx",
+    "apps/web/src/utils/interests.ts",
+    "apps/web/src/components/InterestStep.tsx"
+  ]
+}

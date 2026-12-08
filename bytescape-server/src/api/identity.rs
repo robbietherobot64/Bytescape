@@ -1,6 +1,6 @@
 //! API — Identity routes.
 
-use axum::{Router, routing::get};
+use axum::{Router, http::StatusCode, routing::get};
 use crate::AppState;
 
 pub fn routes() -> Router<AppState> {
@@ -9,5 +9,9 @@ pub fn routes() -> Router<AppState> {
         .route("/api/identity/also-known-as", get(get_aka).post(update_aka))
 }
 
-async fn get_aka() -> &'static str { "TODO" }
-async fn update_aka() -> &'static str { "TODO" }
+async fn get_aka() -> (StatusCode, &'static str) {
+    (StatusCode::NOT_IMPLEMENTED, "also-known-as lookup is not implemented yet")
+}
+async fn update_aka() -> (StatusCode, &'static str) {
+    (StatusCode::NOT_IMPLEMENTED, "also-known-as updates are not implemented yet")
+}

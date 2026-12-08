@@ -1,8 +1,8 @@
 #![allow(dead_code)]
 
 pub mod bluesky;
+pub mod dpop;
 pub mod mastodon;
-pub mod nodeinfo;
 
 use base64::Engine;
 use ed25519_dalek::Signer;

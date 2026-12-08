@@ -1,0 +1,296 @@
+{
+  "path": "apps/web/src/components/profile/ProfileToolbar.tsx",
+  "language": "typescript",
+  "sha256": "c36cff61cf69721a8709e044f79553f856bbfcad3f272ae5e6c16729f0ed8acb",
+  "flows": [
+    {
+      "id": "flow-938fe398addd08a9",
+      "name": "ProfileToolbar",
+      "symbol": "apps.web.src.components.profile.ProfileToolbar:ProfileToolbar",
+      "language": "typescript",
+      "framework": "react",
+      "entry_kind": "component",
+      "is_entrypoint": true,
+      "location": {
+        "path": "apps/web/src/components/profile/ProfileToolbar.tsx",
+        "start_line": 37,
+        "end_line": 126
+      },
+      "nodes": [
+        {
+          "id": "flow-938fe398addd08a9:n1",
+          "kind": "entry",
+          "label": "Component: ProfileToolbar",
+          "location": {
+            "path": "apps/web/src/components/profile/ProfileToolbar.tsx",
+            "start_line": 37,
+            "end_line": 126
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "apps.web.src.components.profile.ProfileToolbar:ProfileToolbar",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-938fe398addd08a9:n2",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "apps/web/src/components/profile/ProfileToolbar.tsx",
+            "start_line": 51,
+            "end_line": 51
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [showPalette, setShowPalette] = useState(false);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.profile.ProfileToolbar:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-938fe398addd08a9:n3",
+          "kind": "decision",
+          "label": "!isOwn",
+          "location": {
+            "path": "apps/web/src/components/profile/ProfileToolbar.tsx",
+            "start_line": 53,
+            "end_line": 53
+          },
+          "evidence": "VERIFIED",
+          "detail": "!isOwn",
+          "metadata": {
+            "condition": "!isOwn",
+            "domain": "",
+            "values": [],
+            "subject": "isOwn",
+            "operator": "",
+            "negation": true,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "returns",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-938fe398addd08a9:n4",
+          "kind": "terminal",
+          "label": "Return null",
+          "location": {
+            "path": "apps/web/src/components/profile/ProfileToolbar.tsx",
+            "start_line": 53,
+            "end_line": 53
+          },
+          "evidence": "VERIFIED",
+          "detail": "return null;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-938fe398addd08a9:n5",
+          "kind": "decision",
+          "label": "!editMode",
+          "location": {
+            "path": "apps/web/src/components/profile/ProfileToolbar.tsx",
+            "start_line": 55,
+            "end_line": 55
+          },
+          "evidence": "VERIFIED",
+          "detail": "!editMode",
+          "metadata": {
+            "condition": "!editMode",
+            "domain": "",
+            "values": [],
+            "subject": "editMode",
+            "operator": "",
+            "negation": true,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "returns",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-938fe398addd08a9:n6",
+          "kind": "call",
+          "label": "Call THEME_PRESETS.map()",
+          "location": {
+            "path": "apps/web/src/components/profile/ProfileToolbar.tsx",
+            "start_line": 56,
+            "end_line": 82
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <div className=\"profile-toolbar\"> <button className=\"btn profile-toolbar-btn\" onClick={onEdit} data-tour=\"edit-profile\"> ✏️ Edit Profile </button> <button className=\"btn profile-toolbar-btn\" data-tour=\"import-button\" onClick={() => window.dispatchEvent(new Event('bytescape:openImport'))} > 📦 Import archive </button> <div className=\"profile-theme-picker\" style={{ display: 'flex', gap: 6, alignItems: 'center', marginLeft: 'auto' }}> <span style={{ fontSize: 11, color: 'var(--text-muted)'...",
+          "metadata": {
+            "calls": [
+              "THEME_PRESETS.map"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.profile.ProfileToolbar:THEME_PRESETS.map"
+            ]
+          }
+        },
+        {
+          "id": "flow-938fe398addd08a9:n7",
+          "kind": "terminal",
+          "label": "Return ( <div className=\"profile-toolbar\"> <button className=\"btn profile-toolbar-btn\" onClick={onEdit} data-tour=\"edit...",
+          "location": {
+            "path": "apps/web/src/components/profile/ProfileToolbar.tsx",
+            "start_line": 56,
+            "end_line": 82
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <div className=\"profile-toolbar\"> <button className=\"btn profile-toolbar-btn\" onClick={onEdit} data-tour=\"edit-profile\"> ✏️ Edit Profile </button> <button className=\"btn profile-toolbar-btn\" data-tour=\"import-button\" onClick={() => window.dispatchEvent(new Event('bytescape:openImport'))} > 📦 Import archive </button> <div className=\"profile-theme-picker\" style={{ display: 'flex', gap: 6, alignItems: 'center', marginLeft: 'auto' }}> <span style={{ fontSize: 11, color: 'var(--text-muted)'...",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-938fe398addd08a9:n8",
+          "kind": "call",
+          "label": "Call WIDGET_PALETTE.map()",
+          "location": {
+            "path": "apps/web/src/components/profile/ProfileToolbar.tsx",
+            "start_line": 85,
+            "end_line": 125
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <div className=\"profile-toolbar profile-toolbar-editing\"> <div className=\"profile-toolbar-left\"> <button className={`btn profile-toolbar-btn ${previewMode ? '' : 'active'}`} onClick={onPreview} > {previewMode ? '👁 Edit' : '👁 Preview'} </button> </div> <div className=\"profile-toolbar-right\"> <div className=\"profile-toolbar-add\"> <button className=\"btn profile-toolbar-btn\" onClick={() => setShowPalette(!showPalette)}> + Add Widget </button> {showPalette && ( <div className=\"profile-toolb...",
+          "metadata": {
+            "calls": [
+              "WIDGET_PALETTE.map"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.profile.ProfileToolbar:WIDGET_PALETTE.map"
+            ]
+          }
+        },
+        {
+          "id": "flow-938fe398addd08a9:n9",
+          "kind": "terminal",
+          "label": "Return ( <div className=\"profile-toolbar profile-toolbar-editing\"> <div className=\"profile-toolbar-left\"> <button class...",
+          "location": {
+            "path": "apps/web/src/components/profile/ProfileToolbar.tsx",
+            "start_line": 85,
+            "end_line": 125
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <div className=\"profile-toolbar profile-toolbar-editing\"> <div className=\"profile-toolbar-left\"> <button className={`btn profile-toolbar-btn ${previewMode ? '' : 'active'}`} onClick={onPreview} > {previewMode ? '👁 Edit' : '👁 Preview'} </button> </div> <div className=\"profile-toolbar-right\"> <div className=\"profile-toolbar-add\"> <button className=\"btn profile-toolbar-btn\" onClick={() => setShowPalette(!showPalette)}> + Add Widget </button> {showPalette && ( <div className=\"profile-toolb...",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-938fe398addd08a9:e1",
+          "source": "flow-938fe398addd08a9:n1",
+          "target": "flow-938fe398addd08a9:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-938fe398addd08a9:e2",
+          "source": "flow-938fe398addd08a9:n2",
+          "target": "flow-938fe398addd08a9:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-938fe398addd08a9:e3",
+          "source": "flow-938fe398addd08a9:n3",
+          "target": "flow-938fe398addd08a9:n4",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-938fe398addd08a9:e4",
+          "source": "flow-938fe398addd08a9:n3",
+          "target": "flow-938fe398addd08a9:n5",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-938fe398addd08a9:e5",
+          "source": "flow-938fe398addd08a9:n5",
+          "target": "flow-938fe398addd08a9:n6",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-938fe398addd08a9:e6",
+          "source": "flow-938fe398addd08a9:n6",
+          "target": "flow-938fe398addd08a9:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-938fe398addd08a9:e7",
+          "source": "flow-938fe398addd08a9:n5",
+          "target": "flow-938fe398addd08a9:n8",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-938fe398addd08a9:e8",
+          "source": "flow-938fe398addd08a9:n8",
+          "target": "flow-938fe398addd08a9:n9",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": true,
+        "default_export": true,
+        "test": false,
+        "performs_auth_check": false
+      }
+    }
+  ],
+  "enums": {},
+  "constants": {},
+  "dependencies": [
+    "apps/web/src/components/profile/widgetTypes.ts"
+  ]
+}

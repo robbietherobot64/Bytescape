@@ -1,0 +1,2920 @@
+{
+  "path": "bytescape-server/src/db/accounts.rs",
+  "language": "rust",
+  "sha256": "469db42d3c854f2228908649e4eedb035e6d88e1de8b9757f823ef612e80736e",
+  "flows": [
+    {
+      "id": "flow-1584c4bf4c7f4d49",
+      "name": "LinkedAccountRow.from_row",
+      "symbol": "bytescape-server.src.db:LinkedAccountRow.from_row",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": false,
+      "location": {
+        "path": "bytescape-server/src/db/accounts.rs",
+        "start_line": 39,
+        "end_line": 75
+      },
+      "nodes": [
+        {
+          "id": "flow-1584c4bf4c7f4d49:n1",
+          "kind": "entry",
+          "label": "LinkedAccountRow.from_row",
+          "location": {
+            "path": "bytescape-server/src/db/accounts.rs",
+            "start_line": 39,
+            "end_line": 75
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:LinkedAccountRow.from_row",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-1584c4bf4c7f4d49:n2",
+          "kind": "action",
+          "label": "use sqlx::Row",
+          "location": {
+            "path": "bytescape-server/src/db/accounts.rs",
+            "start_line": 40,
+            "end_line": 40
+          },
+          "evidence": "VERIFIED",
+          "detail": "use sqlx::Row;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-1584c4bf4c7f4d49:n3",
+          "kind": "call",
+          "label": "Call jwt_secret()",
+          "location": {
+            "path": "bytescape-server/src/db/accounts.rs",
+            "start_line": 41,
+            "end_line": 41
+          },
+          "evidence": "VERIFIED",
+          "detail": "let secret = jwt_secret();",
+          "metadata": {
+            "calls": [
+              "jwt_secret"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:jwt_secret"
+            ]
+          }
+        },
+        {
+          "id": "flow-1584c4bf4c7f4d49:n4",
+          "kind": "action",
+          "label": "let decode_err = |col: &str, e: String| -> sqlx::Error { sqlx::Error::ColumnDecode { inde...",
+          "location": {
+            "path": "bytescape-server/src/db/accounts.rs",
+            "start_line": 42,
+            "end_line": 44
+          },
+          "evidence": "VERIFIED",
+          "detail": "let decode_err = |col: &str, e: String| -> sqlx::Error { sqlx::Error::ColumnDecode { index: col.to_string(), source: e.into() } };",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-1584c4bf4c7f4d49:n5",
+          "kind": "action",
+          "label": "// Tolerant open: legacy plaintext rows pass through unchanged.",
+          "location": {
+            "path": "bytescape-server/src/db/accounts.rs",
+            "start_line": 45,
+            "end_line": 45
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Tolerant open: legacy plaintext rows pass through unchanged.",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-1584c4bf4c7f4d49:n6",
+          "kind": "action",
+          "label": "let open = |col: &str| -> Result<String, sqlx::Error> { let v: String = row.try_get(col)?...",
+          "location": {
+            "path": "bytescape-server/src/db/accounts.rs",
+            "start_line": 46,
+            "end_line": 50
+          },
+          "evidence": "VERIFIED",
+          "detail": "let open = |col: &str| -> Result<String, sqlx::Error> { let v: String = row.try_get(col)?; crate::secret::open(&v, &secret) .map_err(|e| decode_err(col, format!(\"linked_accounts.{col}: {e}\"))) };",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-1584c4bf4c7f4d49:n7",
+          "kind": "action",
+          "label": "let open_opt = |col: &str| -> Result<Option<String>, sqlx::Error> { let v: Option<String>...",
+          "location": {
+            "path": "bytescape-server/src/db/accounts.rs",
+            "start_line": 51,
+            "end_line": 58
+          },
+          "evidence": "VERIFIED",
+          "detail": "let open_opt = |col: &str| -> Result<Option<String>, sqlx::Error> { let v: Option<String> = row.try_get(col)?; v.map(|v| { crate::secret::open(&v, &secret) .map_err(|e| decode_err(col, format!(\"linked_accounts.{col}: {e}\"))) }) .transpose() };",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-1584c4bf4c7f4d49:n8",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/db/accounts.rs",
+            "start_line": 59,
+            "end_line": 74
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(LinkedAccountRow { id: row.try_get(\"id\")?, user_id: row.try_get(\"user_id\")?, provider: row.try_get(\"provider\")?, external_id: row.try_get(\"external_id\")?, external_username: row.try_get(\"external_username\")?, token_type: row.try_get(\"token_type\")?, access_token: open(\"access_token\")?, refresh_token: open_opt(\"refresh_token\")?, token_expires_at: row.try_get(\"token_expires_at\")?, scope: row.try_get(\"scope\")?, dpop_private_key: open_opt(\"dpop_private_key\")?, metadata: row.try_get(\"metadata\")?,....",
+          "metadata": {
+            "calls": [
+              "Ok",
+              "row.try_get",
+              "row.try_get",
+              "row.try_get",
+              "row.try_get",
+              "row.try_get",
+              "row.try_get",
+              "open",
+              "open_opt",
+              "row.try_get",
+              "row.try_get",
+              "open_opt",
+              "row.try_get",
+              "row.try_get",
+              "row.try_get"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:Ok",
+              "bytescape-server.src.db:row.try_get",
+              "bytescape-server.src.db:row.try_get",
+              "bytescape-server.src.db:row.try_get",
+              "bytescape-server.src.db:row.try_get",
+              "bytescape-server.src.db:row.try_get",
+              "bytescape-server.src.db:row.try_get",
+              "bytescape-server.src.db:open",
+              "bytescape-server.src.db:open_opt",
+              "bytescape-server.src.db:row.try_get",
+              "bytescape-server.src.db:row.try_get",
+              "bytescape-server.src.db:open_opt",
+              "bytescape-server.src.db:row.try_get",
+              "bytescape-server.src.db:row.try_get",
+              "bytescape-server.src.db:row.try_get"
+            ]
+          }
+        },
+        {
+          "id": "flow-1584c4bf4c7f4d49:n9",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/accounts.rs",
+            "start_line": 39,
+            "end_line": 75
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-1584c4bf4c7f4d49:e1",
+          "source": "flow-1584c4bf4c7f4d49:n1",
+          "target": "flow-1584c4bf4c7f4d49:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-1584c4bf4c7f4d49:e2",
+          "source": "flow-1584c4bf4c7f4d49:n2",
+          "target": "flow-1584c4bf4c7f4d49:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-1584c4bf4c7f4d49:e3",
+          "source": "flow-1584c4bf4c7f4d49:n3",
+          "target": "flow-1584c4bf4c7f4d49:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-1584c4bf4c7f4d49:e4",
+          "source": "flow-1584c4bf4c7f4d49:n4",
+          "target": "flow-1584c4bf4c7f4d49:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-1584c4bf4c7f4d49:e5",
+          "source": "flow-1584c4bf4c7f4d49:n5",
+          "target": "flow-1584c4bf4c7f4d49:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-1584c4bf4c7f4d49:e6",
+          "source": "flow-1584c4bf4c7f4d49:n6",
+          "target": "flow-1584c4bf4c7f4d49:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-1584c4bf4c7f4d49:e7",
+          "source": "flow-1584c4bf4c7f4d49:n7",
+          "target": "flow-1584c4bf4c7f4d49:n8",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-1584c4bf4c7f4d49:e8",
+          "source": "flow-1584c4bf4c7f4d49:n8",
+          "target": "flow-1584c4bf4c7f4d49:n9",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-06f2c5f8b36ef86f",
+      "name": "jwt_secret",
+      "symbol": "bytescape-server.src.db:jwt_secret",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/accounts.rs",
+        "start_line": 84,
+        "end_line": 86
+      },
+      "nodes": [
+        {
+          "id": "flow-06f2c5f8b36ef86f:n1",
+          "kind": "entry",
+          "label": "jwt_secret",
+          "location": {
+            "path": "bytescape-server/src/db/accounts.rs",
+            "start_line": 84,
+            "end_line": 86
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:jwt_secret",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-06f2c5f8b36ef86f:n2",
+          "kind": "call",
+          "label": "Call std::env::var(\"JWT_SECRET\").unwrap_or_default()",
+          "location": {
+            "path": "bytescape-server/src/db/accounts.rs",
+            "start_line": 85,
+            "end_line": 85
+          },
+          "evidence": "VERIFIED",
+          "detail": "std::env::var(\"JWT_SECRET\").unwrap_or_default()",
+          "metadata": {
+            "calls": [
+              "std::env::var(\"JWT_SECRET\").unwrap_or_default",
+              "std::env::var"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:std::env::var(\"JWT_SECRET\").unwrap_or_default",
+              "bytescape-server.src.db:std::env::var"
+            ]
+          }
+        },
+        {
+          "id": "flow-06f2c5f8b36ef86f:n3",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/accounts.rs",
+            "start_line": 84,
+            "end_line": 86
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-06f2c5f8b36ef86f:e1",
+          "source": "flow-06f2c5f8b36ef86f:n1",
+          "target": "flow-06f2c5f8b36ef86f:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-06f2c5f8b36ef86f:e2",
+          "source": "flow-06f2c5f8b36ef86f:n2",
+          "target": "flow-06f2c5f8b36ef86f:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-b61d19e571fc9bd3",
+      "name": "LinkedAccountRow.create",
+      "symbol": "bytescape-server.src.db:LinkedAccountRow.create",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/accounts.rs",
+        "start_line": 94,
+        "end_line": 141
+      },
+      "nodes": [
+        {
+          "id": "flow-b61d19e571fc9bd3:n1",
+          "kind": "entry",
+          "label": "LinkedAccountRow.create",
+          "location": {
+            "path": "bytescape-server/src/db/accounts.rs",
+            "start_line": 94,
+            "end_line": 141
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:LinkedAccountRow.create",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b61d19e571fc9bd3:n2",
+          "kind": "call",
+          "label": "Call jwt_secret()",
+          "location": {
+            "path": "bytescape-server/src/db/accounts.rs",
+            "start_line": 107,
+            "end_line": 107
+          },
+          "evidence": "VERIFIED",
+          "detail": "let secret = jwt_secret();",
+          "metadata": {
+            "calls": [
+              "jwt_secret"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:jwt_secret"
+            ]
+          }
+        },
+        {
+          "id": "flow-b61d19e571fc9bd3:n3",
+          "kind": "call",
+          "label": "Call crate::secret::seal()",
+          "location": {
+            "path": "bytescape-server/src/db/accounts.rs",
+            "start_line": 108,
+            "end_line": 108
+          },
+          "evidence": "VERIFIED",
+          "detail": "let access_token = crate::secret::seal(access_token, &secret);",
+          "metadata": {
+            "calls": [
+              "crate::secret::seal"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:crate::secret::seal"
+            ]
+          }
+        },
+        {
+          "id": "flow-b61d19e571fc9bd3:n4",
+          "kind": "call",
+          "label": "Call refresh_token.map()",
+          "location": {
+            "path": "bytescape-server/src/db/accounts.rs",
+            "start_line": 109,
+            "end_line": 109
+          },
+          "evidence": "VERIFIED",
+          "detail": "let refresh_token = refresh_token.map(|t| crate::secret::seal(t, &secret));",
+          "metadata": {
+            "calls": [
+              "refresh_token.map"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:refresh_token.map"
+            ]
+          }
+        },
+        {
+          "id": "flow-b61d19e571fc9bd3:n5",
+          "kind": "call",
+          "label": "Call dpop_private_key.map()",
+          "location": {
+            "path": "bytescape-server/src/db/accounts.rs",
+            "start_line": 110,
+            "end_line": 110
+          },
+          "evidence": "VERIFIED",
+          "detail": "let dpop_private_key = dpop_private_key.map(|k| crate::secret::seal(k, &secret));",
+          "metadata": {
+            "calls": [
+              "dpop_private_key.map"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:dpop_private_key.map"
+            ]
+          }
+        },
+        {
+          "id": "flow-b61d19e571fc9bd3:n6",
+          "kind": "call",
+          "label": "Call sqlx::query_as( r#\" INSERT INTO linked_accounts (user_id, provider, external_id, external_username, access_token,...",
+          "location": {
+            "path": "bytescape-server/src/db/accounts.rs",
+            "start_line": 111,
+            "end_line": 140
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query_as( r#\" INSERT INTO linked_accounts (user_id, provider, external_id, external_username, access_token, refresh_token, token_expires_at, dpop_private_key, scope, metadata) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) ON CONFLICT (user_id, provider, external_id) DO UPDATE SET access_token = EXCLUDED.access_token, refresh_token = EXCLUDED.refresh_token, token_expires_at = EXCLUDED.token_expires_at, dpop_private_key = EXCLUDED.dpop_private_key, scope = EXCLUDED.scope, metadata = EXCL...",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as( r#\" INSERT INTO linked_accounts (user_id, provider, external_id, external_username, access_token, refresh_token, token_expires_at, dpop_private_key, scope, metadata) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) ON CONFLICT (user_id, provider, external_id) DO UPDATE SET access_token = EXCLUDED.access_token, refresh_token = EXCLUDED.refresh_token, token_expires_at = EXCLUDED.token_expires_at, dpop_private_key = EXCLUDED.dpop_private_key, scope = EXCLUDED.scope, metadata = EXCL...",
+              "sqlx::query_as( r#\" INSERT INTO linked_accounts (user_id, provider, external_id, external_username, access_token, refresh_token, token_expires_at, dpop_private_key, scope, metadata) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) ON CONFLICT (user_id, provider, external_id) DO UPDATE SET access_token = EXCLUDED.access_token, refresh_token = EXCLUDED.refresh_token, token_expires_at = EXCLUDED.token_expires_at, dpop_private_key = EXCLUDED.dpop_private_key, scope = EXCLUDED.scope, metadata = EXCL...",
+              "sqlx::query_as( r#\" INSERT INTO linked_accounts (user_id, provider, external_id, external_username, access_token, refresh_token, token_expires_at, dpop_private_key, scope, metadata) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) ON CONFLICT (user_id, provider, external_id) DO UPDATE SET access_token = EXCLUDED.access_token, refresh_token = EXCLUDED.refresh_token, token_expires_at = EXCLUDED.token_expires_at, dpop_private_key = EXCLUDED.dpop_private_key, scope = EXCLUDED.scope, metadata = EXCL...",
+              "sqlx::query_as( r#\" INSERT INTO linked_accounts (user_id, provider, external_id, external_username, access_token, refresh_token, token_expires_at, dpop_private_key, scope, metadata) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) ON CONFLICT (user_id, provider, external_id) DO UPDATE SET access_token = EXCLUDED.access_token, refresh_token = EXCLUDED.refresh_token, token_expires_at = EXCLUDED.token_expires_at, dpop_private_key = EXCLUDED.dpop_private_key, scope = EXCLUDED.scope, metadata = EXCL...",
+              "sqlx::query_as( r#\" INSERT INTO linked_accounts (user_id, provider, external_id, external_username, access_token, refresh_token, token_expires_at, dpop_private_key, scope, metadata) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) ON CONFLICT (user_id, provider, external_id) DO UPDATE SET access_token = EXCLUDED.access_token, refresh_token = EXCLUDED.refresh_token, token_expires_at = EXCLUDED.token_expires_at, dpop_private_key = EXCLUDED.dpop_private_key, scope = EXCLUDED.scope, metadata = EXCL...",
+              "sqlx::query_as( r#\" INSERT INTO linked_accounts (user_id, provider, external_id, external_username, access_token, refresh_token, token_expires_at, dpop_private_key, scope, metadata) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) ON CONFLICT (user_id, provider, external_id) DO UPDATE SET access_token = EXCLUDED.access_token, refresh_token = EXCLUDED.refresh_token, token_expires_at = EXCLUDED.token_expires_at, dpop_private_key = EXCLUDED.dpop_private_key, scope = EXCLUDED.scope, metadata = EXCL...",
+              "sqlx::query_as( r#\" INSERT INTO linked_accounts (user_id, provider, external_id, external_username, access_token, refresh_token, token_expires_at, dpop_private_key, scope, metadata) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) ON CONFLICT (user_id, provider, external_id) DO UPDATE SET access_token = EXCLUDED.access_token, refresh_token = EXCLUDED.refresh_token, token_expires_at = EXCLUDED.token_expires_at, dpop_private_key = EXCLUDED.dpop_private_key, scope = EXCLUDED.scope, metadata = EXCL...",
+              "sqlx::query_as( r#\" INSERT INTO linked_accounts (user_id, provider, external_id, external_username, access_token, refresh_token, token_expires_at, dpop_private_key, scope, metadata) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) ON CONFLICT (user_id, provider, external_id) DO UPDATE SET access_token = EXCLUDED.access_token, refresh_token = EXCLUDED.refresh_token, token_expires_at = EXCLUDED.token_expires_at, dpop_private_key = EXCLUDED.dpop_private_key, scope = EXCLUDED.scope, metadata = EXCL...",
+              "sqlx::query_as( r#\" INSERT INTO linked_accounts (user_id, provider, external_id, external_username, access_token, refresh_token, token_expires_at, dpop_private_key, scope, metadata) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) ON CONFLICT (user_id, provider, external_id) DO UPDATE SET access_token = EXCLUDED.access_token, refresh_token = EXCLUDED.refresh_token, token_expires_at = EXCLUDED.token_expires_at, dpop_private_key = EXCLUDED.dpop_private_key, scope = EXCLUDED.scope, metadata = EXCL...",
+              "sqlx::query_as( r#\" INSERT INTO linked_accounts (user_id, provider, external_id, external_username, access_token, refresh_token, token_expires_at, dpop_private_key, scope, metadata) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) ON CONFLICT (user_id, provider, external_id) DO UPDATE SET access_token = EXCLUDED.access_token, refresh_token = EXCLUDED.refresh_token, token_expires_at = EXCLUDED.token_expires_at, dpop_private_key = EXCLUDED.dpop_private_key, scope = EXCLUDED.scope, metadata = EXCL...",
+              "sqlx::query_as( r#\" INSERT INTO linked_accounts (user_id, provider, external_id, external_username, access_token, refresh_token, token_expires_at, dpop_private_key, scope, metadata) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) ON CONFLICT (user_id, provider, external_id) DO UPDATE SET access_token = EXCLUDED.access_token, refresh_token = EXCLUDED.refresh_token, token_expires_at = EXCLUDED.token_expires_at, dpop_private_key = EXCLUDED.dpop_private_key, scope = EXCLUDED.scope, metadata = EXCL...",
+              "sqlx::query_as"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query_as( r#\" INSERT INTO linked_accounts (user_id, provider, external_id, external_username, access_token, refresh_token, token_expires_at, dpop_private_key, scope, metadata) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) ON CONFLICT (user_id, provider, external_id) DO UPDATE SET access_token = EXCLUDED.access_token, refresh_token = EXCLUDED.refresh_token, token_expires_at = EXCLUDED.token_expires_at, dpop_private_key = EXCLUDED.dpop_private_key, scope = EXCLUDED.scope, metadata = EXCL...",
+              "bytescape-server.src.db:sqlx::query_as( r#\" INSERT INTO linked_accounts (user_id, provider, external_id, external_username, access_token, refresh_token, token_expires_at, dpop_private_key, scope, metadata) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) ON CONFLICT (user_id, provider, external_id) DO UPDATE SET access_token = EXCLUDED.access_token, refresh_token = EXCLUDED.refresh_token, token_expires_at = EXCLUDED.token_expires_at, dpop_private_key = EXCLUDED.dpop_private_key, scope = EXCLUDED.scope, metadata = EXCL...",
+              "bytescape-server.src.db:sqlx::query_as( r#\" INSERT INTO linked_accounts (user_id, provider, external_id, external_username, access_token, refresh_token, token_expires_at, dpop_private_key, scope, metadata) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) ON CONFLICT (user_id, provider, external_id) DO UPDATE SET access_token = EXCLUDED.access_token, refresh_token = EXCLUDED.refresh_token, token_expires_at = EXCLUDED.token_expires_at, dpop_private_key = EXCLUDED.dpop_private_key, scope = EXCLUDED.scope, metadata = EXCL...",
+              "bytescape-server.src.db:sqlx::query_as( r#\" INSERT INTO linked_accounts (user_id, provider, external_id, external_username, access_token, refresh_token, token_expires_at, dpop_private_key, scope, metadata) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) ON CONFLICT (user_id, provider, external_id) DO UPDATE SET access_token = EXCLUDED.access_token, refresh_token = EXCLUDED.refresh_token, token_expires_at = EXCLUDED.token_expires_at, dpop_private_key = EXCLUDED.dpop_private_key, scope = EXCLUDED.scope, metadata = EXCL...",
+              "bytescape-server.src.db:sqlx::query_as( r#\" INSERT INTO linked_accounts (user_id, provider, external_id, external_username, access_token, refresh_token, token_expires_at, dpop_private_key, scope, metadata) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) ON CONFLICT (user_id, provider, external_id) DO UPDATE SET access_token = EXCLUDED.access_token, refresh_token = EXCLUDED.refresh_token, token_expires_at = EXCLUDED.token_expires_at, dpop_private_key = EXCLUDED.dpop_private_key, scope = EXCLUDED.scope, metadata = EXCL...",
+              "bytescape-server.src.db:sqlx::query_as( r#\" INSERT INTO linked_accounts (user_id, provider, external_id, external_username, access_token, refresh_token, token_expires_at, dpop_private_key, scope, metadata) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) ON CONFLICT (user_id, provider, external_id) DO UPDATE SET access_token = EXCLUDED.access_token, refresh_token = EXCLUDED.refresh_token, token_expires_at = EXCLUDED.token_expires_at, dpop_private_key = EXCLUDED.dpop_private_key, scope = EXCLUDED.scope, metadata = EXCL...",
+              "bytescape-server.src.db:sqlx::query_as( r#\" INSERT INTO linked_accounts (user_id, provider, external_id, external_username, access_token, refresh_token, token_expires_at, dpop_private_key, scope, metadata) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) ON CONFLICT (user_id, provider, external_id) DO UPDATE SET access_token = EXCLUDED.access_token, refresh_token = EXCLUDED.refresh_token, token_expires_at = EXCLUDED.token_expires_at, dpop_private_key = EXCLUDED.dpop_private_key, scope = EXCLUDED.scope, metadata = EXCL...",
+              "bytescape-server.src.db:sqlx::query_as( r#\" INSERT INTO linked_accounts (user_id, provider, external_id, external_username, access_token, refresh_token, token_expires_at, dpop_private_key, scope, metadata) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) ON CONFLICT (user_id, provider, external_id) DO UPDATE SET access_token = EXCLUDED.access_token, refresh_token = EXCLUDED.refresh_token, token_expires_at = EXCLUDED.token_expires_at, dpop_private_key = EXCLUDED.dpop_private_key, scope = EXCLUDED.scope, metadata = EXCL...",
+              "bytescape-server.src.db:sqlx::query_as( r#\" INSERT INTO linked_accounts (user_id, provider, external_id, external_username, access_token, refresh_token, token_expires_at, dpop_private_key, scope, metadata) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) ON CONFLICT (user_id, provider, external_id) DO UPDATE SET access_token = EXCLUDED.access_token, refresh_token = EXCLUDED.refresh_token, token_expires_at = EXCLUDED.token_expires_at, dpop_private_key = EXCLUDED.dpop_private_key, scope = EXCLUDED.scope, metadata = EXCL...",
+              "bytescape-server.src.db:sqlx::query_as( r#\" INSERT INTO linked_accounts (user_id, provider, external_id, external_username, access_token, refresh_token, token_expires_at, dpop_private_key, scope, metadata) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) ON CONFLICT (user_id, provider, external_id) DO UPDATE SET access_token = EXCLUDED.access_token, refresh_token = EXCLUDED.refresh_token, token_expires_at = EXCLUDED.token_expires_at, dpop_private_key = EXCLUDED.dpop_private_key, scope = EXCLUDED.scope, metadata = EXCL...",
+              "bytescape-server.src.db:sqlx::query_as( r#\" INSERT INTO linked_accounts (user_id, provider, external_id, external_username, access_token, refresh_token, token_expires_at, dpop_private_key, scope, metadata) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) ON CONFLICT (user_id, provider, external_id) DO UPDATE SET access_token = EXCLUDED.access_token, refresh_token = EXCLUDED.refresh_token, token_expires_at = EXCLUDED.token_expires_at, dpop_private_key = EXCLUDED.dpop_private_key, scope = EXCLUDED.scope, metadata = EXCL...",
+              "bytescape-server.src.db:sqlx::query_as"
+            ]
+          }
+        },
+        {
+          "id": "flow-b61d19e571fc9bd3:n7",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/accounts.rs",
+            "start_line": 94,
+            "end_line": 141
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-b61d19e571fc9bd3:e1",
+          "source": "flow-b61d19e571fc9bd3:n1",
+          "target": "flow-b61d19e571fc9bd3:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b61d19e571fc9bd3:e2",
+          "source": "flow-b61d19e571fc9bd3:n2",
+          "target": "flow-b61d19e571fc9bd3:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b61d19e571fc9bd3:e3",
+          "source": "flow-b61d19e571fc9bd3:n3",
+          "target": "flow-b61d19e571fc9bd3:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b61d19e571fc9bd3:e4",
+          "source": "flow-b61d19e571fc9bd3:n4",
+          "target": "flow-b61d19e571fc9bd3:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b61d19e571fc9bd3:e5",
+          "source": "flow-b61d19e571fc9bd3:n5",
+          "target": "flow-b61d19e571fc9bd3:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b61d19e571fc9bd3:e6",
+          "source": "flow-b61d19e571fc9bd3:n6",
+          "target": "flow-b61d19e571fc9bd3:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-062de2b288d6c458",
+      "name": "LinkedAccountRow.find_by_user",
+      "symbol": "bytescape-server.src.db:LinkedAccountRow.find_by_user",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/accounts.rs",
+        "start_line": 143,
+        "end_line": 150
+      },
+      "nodes": [
+        {
+          "id": "flow-062de2b288d6c458:n1",
+          "kind": "entry",
+          "label": "LinkedAccountRow.find_by_user",
+          "location": {
+            "path": "bytescape-server/src/db/accounts.rs",
+            "start_line": 143,
+            "end_line": 150
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:LinkedAccountRow.find_by_user",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-062de2b288d6c458:n2",
+          "kind": "call",
+          "label": "Call sqlx::query_as( \"SELECT * FROM linked_accounts WHERE user_id = $1 ORDER BY created_at DESC\", ) .bind(user_id) .fet...",
+          "location": {
+            "path": "bytescape-server/src/db/accounts.rs",
+            "start_line": 144,
+            "end_line": 149
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query_as( \"SELECT * FROM linked_accounts WHERE user_id = $1 ORDER BY created_at DESC\", ) .bind(user_id) .fetch_all(pool) .await",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as( \"SELECT * FROM linked_accounts WHERE user_id = $1 ORDER BY created_at DESC\", ) .bind(user_id) .fetch_all",
+              "sqlx::query_as( \"SELECT * FROM linked_accounts WHERE user_id = $1 ORDER BY created_at DESC\", ) .bind",
+              "sqlx::query_as"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query_as( \"SELECT * FROM linked_accounts WHERE user_id = $1 ORDER BY created_at DESC\", ) .bind(user_id) .fetch_all",
+              "bytescape-server.src.db:sqlx::query_as( \"SELECT * FROM linked_accounts WHERE user_id = $1 ORDER BY created_at DESC\", ) .bind",
+              "bytescape-server.src.db:sqlx::query_as"
+            ]
+          }
+        },
+        {
+          "id": "flow-062de2b288d6c458:n3",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/accounts.rs",
+            "start_line": 143,
+            "end_line": 150
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-062de2b288d6c458:e1",
+          "source": "flow-062de2b288d6c458:n1",
+          "target": "flow-062de2b288d6c458:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-062de2b288d6c458:e2",
+          "source": "flow-062de2b288d6c458:n2",
+          "target": "flow-062de2b288d6c458:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-5e10c718bbffe681",
+      "name": "LinkedAccountRow.find_by_provider",
+      "symbol": "bytescape-server.src.db:LinkedAccountRow.find_by_provider",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/accounts.rs",
+        "start_line": 152,
+        "end_line": 164
+      },
+      "nodes": [
+        {
+          "id": "flow-5e10c718bbffe681:n1",
+          "kind": "entry",
+          "label": "LinkedAccountRow.find_by_provider",
+          "location": {
+            "path": "bytescape-server/src/db/accounts.rs",
+            "start_line": 152,
+            "end_line": 164
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:LinkedAccountRow.find_by_provider",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-5e10c718bbffe681:n2",
+          "kind": "call",
+          "label": "Call sqlx::query_as( \"SELECT * FROM linked_accounts WHERE user_id = $1 AND provider = $2 ORDER BY created_at DESC\", ) ....",
+          "location": {
+            "path": "bytescape-server/src/db/accounts.rs",
+            "start_line": 157,
+            "end_line": 163
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query_as( \"SELECT * FROM linked_accounts WHERE user_id = $1 AND provider = $2 ORDER BY created_at DESC\", ) .bind(user_id) .bind(provider) .fetch_all(pool) .await",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as( \"SELECT * FROM linked_accounts WHERE user_id = $1 AND provider = $2 ORDER BY created_at DESC\", ) .bind(user_id) .bind(provider) .fetch_all",
+              "sqlx::query_as( \"SELECT * FROM linked_accounts WHERE user_id = $1 AND provider = $2 ORDER BY created_at DESC\", ) .bind(user_id) .bind",
+              "sqlx::query_as( \"SELECT * FROM linked_accounts WHERE user_id = $1 AND provider = $2 ORDER BY created_at DESC\", ) .bind",
+              "sqlx::query_as"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query_as( \"SELECT * FROM linked_accounts WHERE user_id = $1 AND provider = $2 ORDER BY created_at DESC\", ) .bind(user_id) .bind(provider) .fetch_all",
+              "bytescape-server.src.db:sqlx::query_as( \"SELECT * FROM linked_accounts WHERE user_id = $1 AND provider = $2 ORDER BY created_at DESC\", ) .bind(user_id) .bind",
+              "bytescape-server.src.db:sqlx::query_as( \"SELECT * FROM linked_accounts WHERE user_id = $1 AND provider = $2 ORDER BY created_at DESC\", ) .bind",
+              "bytescape-server.src.db:sqlx::query_as"
+            ]
+          }
+        },
+        {
+          "id": "flow-5e10c718bbffe681:n3",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/accounts.rs",
+            "start_line": 152,
+            "end_line": 164
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-5e10c718bbffe681:e1",
+          "source": "flow-5e10c718bbffe681:n1",
+          "target": "flow-5e10c718bbffe681:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5e10c718bbffe681:e2",
+          "source": "flow-5e10c718bbffe681:n2",
+          "target": "flow-5e10c718bbffe681:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-efc8b29040aaf95a",
+      "name": "LinkedAccountRow.find_all_by_provider",
+      "symbol": "bytescape-server.src.db:LinkedAccountRow.find_all_by_provider",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/accounts.rs",
+        "start_line": 166,
+        "end_line": 176
+      },
+      "nodes": [
+        {
+          "id": "flow-efc8b29040aaf95a:n1",
+          "kind": "entry",
+          "label": "LinkedAccountRow.find_all_by_provider",
+          "location": {
+            "path": "bytescape-server/src/db/accounts.rs",
+            "start_line": 166,
+            "end_line": 176
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:LinkedAccountRow.find_all_by_provider",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-efc8b29040aaf95a:n2",
+          "kind": "call",
+          "label": "Call sqlx::query_as( \"SELECT * FROM linked_accounts WHERE provider = $1 ORDER BY created_at DESC\", ) .bind(provider) .f...",
+          "location": {
+            "path": "bytescape-server/src/db/accounts.rs",
+            "start_line": 170,
+            "end_line": 175
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query_as( \"SELECT * FROM linked_accounts WHERE provider = $1 ORDER BY created_at DESC\", ) .bind(provider) .fetch_all(pool) .await",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as( \"SELECT * FROM linked_accounts WHERE provider = $1 ORDER BY created_at DESC\", ) .bind(provider) .fetch_all",
+              "sqlx::query_as( \"SELECT * FROM linked_accounts WHERE provider = $1 ORDER BY created_at DESC\", ) .bind",
+              "sqlx::query_as"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query_as( \"SELECT * FROM linked_accounts WHERE provider = $1 ORDER BY created_at DESC\", ) .bind(provider) .fetch_all",
+              "bytescape-server.src.db:sqlx::query_as( \"SELECT * FROM linked_accounts WHERE provider = $1 ORDER BY created_at DESC\", ) .bind",
+              "bytescape-server.src.db:sqlx::query_as"
+            ]
+          }
+        },
+        {
+          "id": "flow-efc8b29040aaf95a:n3",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/accounts.rs",
+            "start_line": 166,
+            "end_line": 176
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-efc8b29040aaf95a:e1",
+          "source": "flow-efc8b29040aaf95a:n1",
+          "target": "flow-efc8b29040aaf95a:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-efc8b29040aaf95a:e2",
+          "source": "flow-efc8b29040aaf95a:n2",
+          "target": "flow-efc8b29040aaf95a:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-caa8fe67270eefb2",
+      "name": "LinkedAccountRow.find_by_id",
+      "symbol": "bytescape-server.src.db:LinkedAccountRow.find_by_id",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/accounts.rs",
+        "start_line": 178,
+        "end_line": 183
+      },
+      "nodes": [
+        {
+          "id": "flow-caa8fe67270eefb2:n1",
+          "kind": "entry",
+          "label": "LinkedAccountRow.find_by_id",
+          "location": {
+            "path": "bytescape-server/src/db/accounts.rs",
+            "start_line": 178,
+            "end_line": 183
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:LinkedAccountRow.find_by_id",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-caa8fe67270eefb2:n2",
+          "kind": "call",
+          "label": "Call sqlx::query_as(\"SELECT * FROM linked_accounts WHERE id = $1\") .bind(id) .fetch_optional()",
+          "location": {
+            "path": "bytescape-server/src/db/accounts.rs",
+            "start_line": 179,
+            "end_line": 182
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query_as(\"SELECT * FROM linked_accounts WHERE id = $1\") .bind(id) .fetch_optional(pool) .await",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as(\"SELECT * FROM linked_accounts WHERE id = $1\") .bind(id) .fetch_optional",
+              "sqlx::query_as(\"SELECT * FROM linked_accounts WHERE id = $1\") .bind",
+              "sqlx::query_as"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query_as(\"SELECT * FROM linked_accounts WHERE id = $1\") .bind(id) .fetch_optional",
+              "bytescape-server.src.db:sqlx::query_as(\"SELECT * FROM linked_accounts WHERE id = $1\") .bind",
+              "bytescape-server.src.db:sqlx::query_as"
+            ]
+          }
+        },
+        {
+          "id": "flow-caa8fe67270eefb2:n3",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/accounts.rs",
+            "start_line": 178,
+            "end_line": 183
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-caa8fe67270eefb2:e1",
+          "source": "flow-caa8fe67270eefb2:n1",
+          "target": "flow-caa8fe67270eefb2:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-caa8fe67270eefb2:e2",
+          "source": "flow-caa8fe67270eefb2:n2",
+          "target": "flow-caa8fe67270eefb2:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-b83afa33f101fc44",
+      "name": "LinkedAccountRow.count_by_user_provider",
+      "symbol": "bytescape-server.src.db:LinkedAccountRow.count_by_user_provider",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/accounts.rs",
+        "start_line": 187,
+        "end_line": 199
+      },
+      "nodes": [
+        {
+          "id": "flow-b83afa33f101fc44:n1",
+          "kind": "entry",
+          "label": "LinkedAccountRow.count_by_user_provider",
+          "location": {
+            "path": "bytescape-server/src/db/accounts.rs",
+            "start_line": 187,
+            "end_line": 199
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:LinkedAccountRow.count_by_user_provider",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b83afa33f101fc44:n2",
+          "kind": "call",
+          "label": "Call sqlx::query_scalar( \"SELECT COUNT(*) FROM linked_accounts WHERE user_id = $1 AND provider = $2\", ) .bind(user_id)...",
+          "location": {
+            "path": "bytescape-server/src/db/accounts.rs",
+            "start_line": 192,
+            "end_line": 198
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query_scalar( \"SELECT COUNT(*) FROM linked_accounts WHERE user_id = $1 AND provider = $2\", ) .bind(user_id) .bind(provider) .fetch_one(pool) .await",
+          "metadata": {
+            "calls": [
+              "sqlx::query_scalar( \"SELECT COUNT(*) FROM linked_accounts WHERE user_id = $1 AND provider = $2\", ) .bind(user_id) .bind(provider) .fetch_one",
+              "sqlx::query_scalar( \"SELECT COUNT(*) FROM linked_accounts WHERE user_id = $1 AND provider = $2\", ) .bind(user_id) .bind",
+              "sqlx::query_scalar( \"SELECT COUNT(*) FROM linked_accounts WHERE user_id = $1 AND provider = $2\", ) .bind",
+              "sqlx::query_scalar"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query_scalar( \"SELECT COUNT(*) FROM linked_accounts WHERE user_id = $1 AND provider = $2\", ) .bind(user_id) .bind(provider) .fetch_one",
+              "bytescape-server.src.db:sqlx::query_scalar( \"SELECT COUNT(*) FROM linked_accounts WHERE user_id = $1 AND provider = $2\", ) .bind(user_id) .bind",
+              "bytescape-server.src.db:sqlx::query_scalar( \"SELECT COUNT(*) FROM linked_accounts WHERE user_id = $1 AND provider = $2\", ) .bind",
+              "bytescape-server.src.db:sqlx::query_scalar"
+            ]
+          }
+        },
+        {
+          "id": "flow-b83afa33f101fc44:n3",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/accounts.rs",
+            "start_line": 187,
+            "end_line": 199
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-b83afa33f101fc44:e1",
+          "source": "flow-b83afa33f101fc44:n1",
+          "target": "flow-b83afa33f101fc44:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b83afa33f101fc44:e2",
+          "source": "flow-b83afa33f101fc44:n2",
+          "target": "flow-b83afa33f101fc44:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-4a700fbe52591d05",
+      "name": "LinkedAccountRow.delete",
+      "symbol": "bytescape-server.src.db:LinkedAccountRow.delete",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/accounts.rs",
+        "start_line": 201,
+        "end_line": 208
+      },
+      "nodes": [
+        {
+          "id": "flow-4a700fbe52591d05:n1",
+          "kind": "entry",
+          "label": "LinkedAccountRow.delete",
+          "location": {
+            "path": "bytescape-server/src/db/accounts.rs",
+            "start_line": 201,
+            "end_line": 208
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:LinkedAccountRow.delete",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-4a700fbe52591d05:n2",
+          "kind": "call",
+          "label": "Call sqlx::query(\"DELETE FROM linked_accounts WHERE id = $1 AND user_id = $2\") .bind(id) .bind(user_id) .execute()",
+          "location": {
+            "path": "bytescape-server/src/db/accounts.rs",
+            "start_line": 202,
+            "end_line": 206
+          },
+          "evidence": "VERIFIED",
+          "detail": "let result = sqlx::query(\"DELETE FROM linked_accounts WHERE id = $1 AND user_id = $2\") .bind(id) .bind(user_id) .execute(pool) .await?;",
+          "metadata": {
+            "calls": [
+              "sqlx::query(\"DELETE FROM linked_accounts WHERE id = $1 AND user_id = $2\") .bind(id) .bind(user_id) .execute",
+              "sqlx::query(\"DELETE FROM linked_accounts WHERE id = $1 AND user_id = $2\") .bind(id) .bind",
+              "sqlx::query(\"DELETE FROM linked_accounts WHERE id = $1 AND user_id = $2\") .bind",
+              "sqlx::query"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query(\"DELETE FROM linked_accounts WHERE id = $1 AND user_id = $2\") .bind(id) .bind(user_id) .execute",
+              "bytescape-server.src.db:sqlx::query(\"DELETE FROM linked_accounts WHERE id = $1 AND user_id = $2\") .bind(id) .bind",
+              "bytescape-server.src.db:sqlx::query(\"DELETE FROM linked_accounts WHERE id = $1 AND user_id = $2\") .bind",
+              "bytescape-server.src.db:sqlx::query"
+            ]
+          }
+        },
+        {
+          "id": "flow-4a700fbe52591d05:n3",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/db/accounts.rs",
+            "start_line": 207,
+            "end_line": 207
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(result.rows_affected())",
+          "metadata": {
+            "calls": [
+              "Ok",
+              "result.rows_affected"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:Ok",
+              "bytescape-server.src.db:result.rows_affected"
+            ]
+          }
+        },
+        {
+          "id": "flow-4a700fbe52591d05:n4",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/accounts.rs",
+            "start_line": 201,
+            "end_line": 208
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-4a700fbe52591d05:e1",
+          "source": "flow-4a700fbe52591d05:n1",
+          "target": "flow-4a700fbe52591d05:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4a700fbe52591d05:e2",
+          "source": "flow-4a700fbe52591d05:n2",
+          "target": "flow-4a700fbe52591d05:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4a700fbe52591d05:e3",
+          "source": "flow-4a700fbe52591d05:n3",
+          "target": "flow-4a700fbe52591d05:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-41935de456b5960f",
+      "name": "encrypt_plaintext_tokens",
+      "symbol": "bytescape-server.src.db:encrypt_plaintext_tokens",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/accounts.rs",
+        "start_line": 223,
+        "end_line": 249
+      },
+      "nodes": [
+        {
+          "id": "flow-41935de456b5960f:n1",
+          "kind": "entry",
+          "label": "encrypt_plaintext_tokens",
+          "location": {
+            "path": "bytescape-server/src/db/accounts.rs",
+            "start_line": 223,
+            "end_line": 249
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:encrypt_plaintext_tokens",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-41935de456b5960f:n2",
+          "kind": "action",
+          "label": "let cols = [\"access_token\", \"refresh_token\", \"dpop_private_key\"]",
+          "location": {
+            "path": "bytescape-server/src/db/accounts.rs",
+            "start_line": 224,
+            "end_line": 224
+          },
+          "evidence": "VERIFIED",
+          "detail": "let cols = [\"access_token\", \"refresh_token\", \"dpop_private_key\"];",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-41935de456b5960f:n3",
+          "kind": "action",
+          "label": "let mut changed = 0u64",
+          "location": {
+            "path": "bytescape-server/src/db/accounts.rs",
+            "start_line": 225,
+            "end_line": 225
+          },
+          "evidence": "VERIFIED",
+          "detail": "let mut changed = 0u64;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-41935de456b5960f:n4",
+          "kind": "action",
+          "label": "Repeat: for col in cols",
+          "location": {
+            "path": "bytescape-server/src/db/accounts.rs",
+            "start_line": 226,
+            "end_line": 247
+          },
+          "evidence": "INFERRED",
+          "detail": "for col in cols { // Static identifiers only — `col` is a literal from the list above. let rows = sqlx::query_as::<_, (Uuid, String)>(&format!( \"SELECT id, {col} FROM linked_accounts \\ WHERE {col} IS NOT NULL AND {col} NOT LIKE 'enc:v1:%'\" )) .fetch_all(pool) .await .map_err(|e| format!(\"encrypt_plaintext_tokens: select {col}: {e}\"))?; for (id, plain) in rows { let sealed = crate::secret::seal(&plain, jwt_secret); sqlx::query(&format!( \"UPDATE linked_accounts SET {col} = $1 WHERE id = $2\" )) .b...",
+          "metadata": {
+            "loop": true,
+            "body_outcome": "falls_through",
+            "has_else": false,
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-41935de456b5960f:n5",
+          "kind": "action",
+          "label": "// Static identifiers only — `col` is a literal from the list above.",
+          "location": {
+            "path": "bytescape-server/src/db/accounts.rs",
+            "start_line": 227,
+            "end_line": 227
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Static identifiers only — `col` is a literal from the list above.",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-41935de456b5960f:n6",
+          "kind": "call",
+          "label": "Call sqlx::query_as::<_, (Uuid, String)>(&format!( \"SELECT id, {col} FROM linked_accounts \\ WHERE {col} IS NOT NULL AND...",
+          "location": {
+            "path": "bytescape-server/src/db/accounts.rs",
+            "start_line": 228,
+            "end_line": 234
+          },
+          "evidence": "VERIFIED",
+          "detail": "let rows = sqlx::query_as::<_, (Uuid, String)>(&format!( \"SELECT id, {col} FROM linked_accounts \\ WHERE {col} IS NOT NULL AND {col} NOT LIKE 'enc:v1:%'\" )) .fetch_all(pool) .await .map_err(|e| format!(\"encrypt_plaintext_tokens: select {col}: {e}\"))?;",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as::<_, (Uuid, String)>(&format!( \"SELECT id, {col} FROM linked_accounts \\ WHERE {col} IS NOT NULL AND {col} NOT LIKE 'enc:v1:%'\" )) .fetch_all(pool) .await .map_err",
+              "sqlx::query_as::<_, (Uuid, String)>(&format!( \"SELECT id, {col} FROM linked_accounts \\ WHERE {col} IS NOT NULL AND {col} NOT LIKE 'enc:v1:%'\" )) .fetch_all",
+              "sqlx::query_as::<_, (Uuid, String)>"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query_as::<_, (Uuid, String)>(&format!( \"SELECT id, {col} FROM linked_accounts \\ WHERE {col} IS NOT NULL AND {col} NOT LIKE 'enc:v1:%'\" )) .fetch_all(pool) .await .map_err",
+              "bytescape-server.src.db:sqlx::query_as::<_, (Uuid, String)>(&format!( \"SELECT id, {col} FROM linked_accounts \\ WHERE {col} IS NOT NULL AND {col} NOT LIKE 'enc:v1:%'\" )) .fetch_all",
+              "bytescape-server.src.db:sqlx::query_as::<_, (Uuid, String)>"
+            ]
+          }
+        },
+        {
+          "id": "flow-41935de456b5960f:n7",
+          "kind": "action",
+          "label": "Repeat: for (id, plain) in rows",
+          "location": {
+            "path": "bytescape-server/src/db/accounts.rs",
+            "start_line": 235,
+            "end_line": 246
+          },
+          "evidence": "INFERRED",
+          "detail": "for (id, plain) in rows { let sealed = crate::secret::seal(&plain, jwt_secret); sqlx::query(&format!( \"UPDATE linked_accounts SET {col} = $1 WHERE id = $2\" )) .bind(&sealed) .bind(id) .execute(pool) .await .map_err(|e| format!(\"encrypt_plaintext_tokens: update {col} for {id}: {e}\"))?; changed += 1; }",
+          "metadata": {
+            "loop": true,
+            "body_outcome": "falls_through",
+            "has_else": false,
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-41935de456b5960f:n8",
+          "kind": "call",
+          "label": "Call crate::secret::seal()",
+          "location": {
+            "path": "bytescape-server/src/db/accounts.rs",
+            "start_line": 236,
+            "end_line": 236
+          },
+          "evidence": "VERIFIED",
+          "detail": "let sealed = crate::secret::seal(&plain, jwt_secret);",
+          "metadata": {
+            "calls": [
+              "crate::secret::seal"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:crate::secret::seal"
+            ]
+          }
+        },
+        {
+          "id": "flow-41935de456b5960f:n9",
+          "kind": "call",
+          "label": "Call sqlx::query(&format!( \"UPDATE linked_accounts SET {col} = $1 WHERE id = $2\" )) .bind(&sealed) .bind(id) .execute(p...",
+          "location": {
+            "path": "bytescape-server/src/db/accounts.rs",
+            "start_line": 237,
+            "end_line": 244
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query(&format!( \"UPDATE linked_accounts SET {col} = $1 WHERE id = $2\" )) .bind(&sealed) .bind(id) .execute(pool) .await .map_err(|e| format!(\"encrypt_plaintext_tokens: update {col} for {id}: {e}\"))?",
+          "metadata": {
+            "calls": [
+              "sqlx::query(&format!( \"UPDATE linked_accounts SET {col} = $1 WHERE id = $2\" )) .bind(&sealed) .bind(id) .execute(pool) .await .map_err",
+              "sqlx::query(&format!( \"UPDATE linked_accounts SET {col} = $1 WHERE id = $2\" )) .bind(&sealed) .bind(id) .execute",
+              "sqlx::query(&format!( \"UPDATE linked_accounts SET {col} = $1 WHERE id = $2\" )) .bind(&sealed) .bind",
+              "sqlx::query(&format!( \"UPDATE linked_accounts SET {col} = $1 WHERE id = $2\" )) .bind",
+              "sqlx::query"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query(&format!( \"UPDATE linked_accounts SET {col} = $1 WHERE id = $2\" )) .bind(&sealed) .bind(id) .execute(pool) .await .map_err",
+              "bytescape-server.src.db:sqlx::query(&format!( \"UPDATE linked_accounts SET {col} = $1 WHERE id = $2\" )) .bind(&sealed) .bind(id) .execute",
+              "bytescape-server.src.db:sqlx::query(&format!( \"UPDATE linked_accounts SET {col} = $1 WHERE id = $2\" )) .bind(&sealed) .bind",
+              "bytescape-server.src.db:sqlx::query(&format!( \"UPDATE linked_accounts SET {col} = $1 WHERE id = $2\" )) .bind",
+              "bytescape-server.src.db:sqlx::query"
+            ]
+          }
+        },
+        {
+          "id": "flow-41935de456b5960f:n10",
+          "kind": "action",
+          "label": "changed += 1",
+          "location": {
+            "path": "bytescape-server/src/db/accounts.rs",
+            "start_line": 245,
+            "end_line": 245
+          },
+          "evidence": "VERIFIED",
+          "detail": "changed += 1",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-41935de456b5960f:n11",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/db/accounts.rs",
+            "start_line": 248,
+            "end_line": 248
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(changed)",
+          "metadata": {
+            "calls": [
+              "Ok"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:Ok"
+            ]
+          }
+        },
+        {
+          "id": "flow-41935de456b5960f:n12",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/accounts.rs",
+            "start_line": 223,
+            "end_line": 249
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-41935de456b5960f:e1",
+          "source": "flow-41935de456b5960f:n1",
+          "target": "flow-41935de456b5960f:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-41935de456b5960f:e2",
+          "source": "flow-41935de456b5960f:n2",
+          "target": "flow-41935de456b5960f:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-41935de456b5960f:e3",
+          "source": "flow-41935de456b5960f:n3",
+          "target": "flow-41935de456b5960f:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-41935de456b5960f:e4",
+          "source": "flow-41935de456b5960f:n4",
+          "target": "flow-41935de456b5960f:n5",
+          "label": "Iteration",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-41935de456b5960f:e5",
+          "source": "flow-41935de456b5960f:n5",
+          "target": "flow-41935de456b5960f:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-41935de456b5960f:e6",
+          "source": "flow-41935de456b5960f:n6",
+          "target": "flow-41935de456b5960f:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-41935de456b5960f:e7",
+          "source": "flow-41935de456b5960f:n7",
+          "target": "flow-41935de456b5960f:n8",
+          "label": "Iteration",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-41935de456b5960f:e8",
+          "source": "flow-41935de456b5960f:n8",
+          "target": "flow-41935de456b5960f:n9",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-41935de456b5960f:e9",
+          "source": "flow-41935de456b5960f:n9",
+          "target": "flow-41935de456b5960f:n10",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-41935de456b5960f:e10",
+          "source": "flow-41935de456b5960f:n4",
+          "target": "flow-41935de456b5960f:n11",
+          "label": "Done",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-41935de456b5960f:e11",
+          "source": "flow-41935de456b5960f:n7",
+          "target": "flow-41935de456b5960f:n11",
+          "label": "Done",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-41935de456b5960f:e12",
+          "source": "flow-41935de456b5960f:n10",
+          "target": "flow-41935de456b5960f:n11",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-41935de456b5960f:e13",
+          "source": "flow-41935de456b5960f:n11",
+          "target": "flow-41935de456b5960f:n12",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-9c7e1ff886154b17",
+      "name": "linked_account_tokens_are_encrypted_at_rest",
+      "symbol": "bytescape-server.src.db:linked_account_tokens_are_encrypted_at_rest",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": false,
+      "location": {
+        "path": "bytescape-server/src/db/accounts.rs",
+        "start_line": 261,
+        "end_line": 321
+      },
+      "nodes": [
+        {
+          "id": "flow-9c7e1ff886154b17:n1",
+          "kind": "entry",
+          "label": "linked_account_tokens_are_encrypted_at_rest",
+          "location": {
+            "path": "bytescape-server/src/db/accounts.rs",
+            "start_line": 261,
+            "end_line": 321
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:linked_account_tokens_are_encrypted_at_rest",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-9c7e1ff886154b17:n2",
+          "kind": "call",
+          "label": "Call connect_pool()",
+          "location": {
+            "path": "bytescape-server/src/db/accounts.rs",
+            "start_line": 262,
+            "end_line": 264
+          },
+          "evidence": "VERIFIED",
+          "detail": "let Some(pool) = connect_pool().await else { return; };",
+          "metadata": {
+            "calls": [
+              "connect_pool"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:connect_pool"
+            ]
+          }
+        },
+        {
+          "id": "flow-9c7e1ff886154b17:n3",
+          "kind": "call",
+          "label": "Call unique()",
+          "location": {
+            "path": "bytescape-server/src/db/accounts.rs",
+            "start_line": 265,
+            "end_line": 265
+          },
+          "evidence": "VERIFIED",
+          "detail": "let suffix = unique();",
+          "metadata": {
+            "calls": [
+              "unique"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:unique"
+            ]
+          }
+        },
+        {
+          "id": "flow-9c7e1ff886154b17:n4",
+          "kind": "call",
+          "label": "Call crate::db::users::UserRow::create_active(&pool, &format!(\"sec1_{suffix}\"), \"\", \"x\", \"x\") .await .expect()",
+          "location": {
+            "path": "bytescape-server/src/db/accounts.rs",
+            "start_line": 266,
+            "end_line": 269
+          },
+          "evidence": "VERIFIED",
+          "detail": "let user = crate::db::users::UserRow::create_active(&pool, &format!(\"sec1_{suffix}\"), \"\", \"x\", \"x\") .await .expect(\"create user\");",
+          "metadata": {
+            "calls": [
+              "crate::db::users::UserRow::create_active(&pool, &format!(\"sec1_{suffix}\"), \"\", \"x\", \"x\") .await .expect",
+              "crate::db::users::UserRow::create_active"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:crate::db::users::UserRow::create_active(&pool, &format!(\"sec1_{suffix}\"), \"\", \"x\", \"x\") .await .expect",
+              "bytescape-server.src.db:crate::db::users::UserRow::create_active"
+            ]
+          }
+        },
+        {
+          "id": "flow-9c7e1ff886154b17:n5",
+          "kind": "action",
+          "label": "let access = format!(\"at-{suffix}\")",
+          "location": {
+            "path": "bytescape-server/src/db/accounts.rs",
+            "start_line": 270,
+            "end_line": 270
+          },
+          "evidence": "VERIFIED",
+          "detail": "let access = format!(\"at-{suffix}\");",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-9c7e1ff886154b17:n6",
+          "kind": "action",
+          "label": "let refresh = format!(\"rt-{suffix}\")",
+          "location": {
+            "path": "bytescape-server/src/db/accounts.rs",
+            "start_line": 271,
+            "end_line": 271
+          },
+          "evidence": "VERIFIED",
+          "detail": "let refresh = format!(\"rt-{suffix}\");",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-9c7e1ff886154b17:n7",
+          "kind": "action",
+          "label": "let dpop = format!(\"dpop-{suffix}\")",
+          "location": {
+            "path": "bytescape-server/src/db/accounts.rs",
+            "start_line": 272,
+            "end_line": 272
+          },
+          "evidence": "VERIFIED",
+          "detail": "let dpop = format!(\"dpop-{suffix}\");",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-9c7e1ff886154b17:n8",
+          "kind": "call",
+          "label": "Call LinkedAccountRow::create( &pool, user.id, \"mastodon\", &format!(\"sec1_{suffix}@home.test\"), \"sec1\", &access, Some(&...",
+          "location": {
+            "path": "bytescape-server/src/db/accounts.rs",
+            "start_line": 273,
+            "end_line": 287
+          },
+          "evidence": "VERIFIED",
+          "detail": "let row = LinkedAccountRow::create( &pool, user.id, \"mastodon\", &format!(\"sec1_{suffix}@home.test\"), \"sec1\", &access, Some(&refresh), None, Some(&dpop), Some(\"read write:favourites\"), &serde_json::json!({}), ) .await .expect(\"create linked account\");",
+          "metadata": {
+            "calls": [
+              "LinkedAccountRow::create( &pool, user.id, \"mastodon\", &format!(\"sec1_{suffix}@home.test\"), \"sec1\", &access, Some(&refresh), None, Some(&dpop), Some(\"read write:favourites\"), &serde_json::json!({}), ) .await .expect",
+              "LinkedAccountRow::create",
+              "Some",
+              "Some",
+              "Some"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:LinkedAccountRow::create( &pool, user.id, \"mastodon\", &format!(\"sec1_{suffix}@home.test\"), \"sec1\", &access, Some(&refresh), None, Some(&dpop), Some(\"read write:favourites\"), &serde_json::json!({}), ) .await .expect",
+              "bytescape-server.src.db:LinkedAccountRow::create",
+              "bytescape-server.src.db:Some",
+              "bytescape-server.src.db:Some",
+              "bytescape-server.src.db:Some"
+            ]
+          }
+        },
+        {
+          "id": "flow-9c7e1ff886154b17:n9",
+          "kind": "action",
+          "label": "// At rest: raw SQL sees sealed ciphertext, never the plaintext secrets.",
+          "location": {
+            "path": "bytescape-server/src/db/accounts.rs",
+            "start_line": 289,
+            "end_line": 289
+          },
+          "evidence": "VERIFIED",
+          "detail": "// At rest: raw SQL sees sealed ciphertext, never the plaintext secrets.",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-9c7e1ff886154b17:n10",
+          "kind": "call",
+          "label": "Call sqlx::query_as( \"SELECT access_token, refresh_token, dpop_private_key FROM linked_accounts WHERE id = $1\", ) .bind...",
+          "location": {
+            "path": "bytescape-server/src/db/accounts.rs",
+            "start_line": 290,
+            "end_line": 296
+          },
+          "evidence": "VERIFIED",
+          "detail": "let (raw_at, raw_rt, raw_dpop): (String, Option<String>, Option<String>) = sqlx::query_as( \"SELECT access_token, refresh_token, dpop_private_key FROM linked_accounts WHERE id = $1\", ) .bind(row.id) .fetch_one(&pool) .await .expect(\"raw select\");",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as( \"SELECT access_token, refresh_token, dpop_private_key FROM linked_accounts WHERE id = $1\", ) .bind(row.id) .fetch_one(&pool) .await .expect",
+              "sqlx::query_as( \"SELECT access_token, refresh_token, dpop_private_key FROM linked_accounts WHERE id = $1\", ) .bind(row.id) .fetch_one",
+              "sqlx::query_as( \"SELECT access_token, refresh_token, dpop_private_key FROM linked_accounts WHERE id = $1\", ) .bind",
+              "sqlx::query_as"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query_as( \"SELECT access_token, refresh_token, dpop_private_key FROM linked_accounts WHERE id = $1\", ) .bind(row.id) .fetch_one(&pool) .await .expect",
+              "bytescape-server.src.db:sqlx::query_as( \"SELECT access_token, refresh_token, dpop_private_key FROM linked_accounts WHERE id = $1\", ) .bind(row.id) .fetch_one",
+              "bytescape-server.src.db:sqlx::query_as( \"SELECT access_token, refresh_token, dpop_private_key FROM linked_accounts WHERE id = $1\", ) .bind",
+              "bytescape-server.src.db:sqlx::query_as"
+            ]
+          }
+        },
+        {
+          "id": "flow-9c7e1ff886154b17:n11",
+          "kind": "action",
+          "label": "Repeat: for (name, stored, plain) in [ (\"access_token\", raw_at.as_str(), access.as_str()), (\"refres...",
+          "location": {
+            "path": "bytescape-server/src/db/accounts.rs",
+            "start_line": 297,
+            "end_line": 304
+          },
+          "evidence": "INFERRED",
+          "detail": "for (name, stored, plain) in [ (\"access_token\", raw_at.as_str(), access.as_str()), (\"refresh_token\", raw_rt.as_deref().unwrap_or(\"\"), refresh.as_str()), (\"dpop_private_key\", raw_dpop.as_deref().unwrap_or(\"\"), dpop.as_str()), ] { assert!(stored.starts_with(\"enc:v1:\"), \"{name} not sealed at rest: {stored}\"); assert_ne!(stored, plain, \"{name} stored as plaintext\"); }",
+          "metadata": {
+            "loop": true,
+            "body_outcome": "falls_through",
+            "has_else": false,
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-9c7e1ff886154b17:n12",
+          "kind": "action",
+          "label": "assert!(stored.starts_with(\"enc:v1:\"), \"{name} not sealed at rest: {stored}\")",
+          "location": {
+            "path": "bytescape-server/src/db/accounts.rs",
+            "start_line": 302,
+            "end_line": 302
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert!(stored.starts_with(\"enc:v1:\"), \"{name} not sealed at rest: {stored}\")",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-9c7e1ff886154b17:n13",
+          "kind": "action",
+          "label": "assert_ne!(stored, plain, \"{name} stored as plaintext\")",
+          "location": {
+            "path": "bytescape-server/src/db/accounts.rs",
+            "start_line": 303,
+            "end_line": 303
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert_ne!(stored, plain, \"{name} stored as plaintext\")",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-9c7e1ff886154b17:n14",
+          "kind": "action",
+          "label": "// Through the read path: the original plaintext comes back.",
+          "location": {
+            "path": "bytescape-server/src/db/accounts.rs",
+            "start_line": 306,
+            "end_line": 306
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Through the read path: the original plaintext comes back.",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-9c7e1ff886154b17:n15",
+          "kind": "call",
+          "label": "Call LinkedAccountRow::find_by_provider(&pool, user.id, \"mastodon\") .await .expect(\"read back\") .into_iter() .find(|a|...",
+          "location": {
+            "path": "bytescape-server/src/db/accounts.rs",
+            "start_line": 307,
+            "end_line": 312
+          },
+          "evidence": "VERIFIED",
+          "detail": "let read = LinkedAccountRow::find_by_provider(&pool, user.id, \"mastodon\") .await .expect(\"read back\") .into_iter() .find(|a| a.id == row.id) .expect(\"row\");",
+          "metadata": {
+            "calls": [
+              "LinkedAccountRow::find_by_provider(&pool, user.id, \"mastodon\") .await .expect(\"read back\") .into_iter() .find(|a| a.id == row.id) .expect",
+              "LinkedAccountRow::find_by_provider(&pool, user.id, \"mastodon\") .await .expect(\"read back\") .into_iter() .find",
+              "LinkedAccountRow::find_by_provider(&pool, user.id, \"mastodon\") .await .expect(\"read back\") .into_iter",
+              "LinkedAccountRow::find_by_provider(&pool, user.id, \"mastodon\") .await .expect",
+              "LinkedAccountRow::find_by_provider"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.db:LinkedAccountRow::find_by_provider(&pool, user.id, \"mastodon\") .await .expect(\"read back\") .into_iter() .find(|a| a.id == row.id) .expect",
+              "bytescape-server.src.db:LinkedAccountRow::find_by_provider(&pool, user.id, \"mastodon\") .await .expect(\"read back\") .into_iter() .find",
+              "bytescape-server.src.db:LinkedAccountRow::find_by_provider(&pool, user.id, \"mastodon\") .await .expect(\"read back\") .into_iter",
+              "bytescape-server.src.db:LinkedAccountRow::find_by_provider(&pool, user.id, \"mastodon\") .await .expect",
+              "bytescape-server.src.db:LinkedAccountRow::find_by_provider"
+            ]
+          }
+        },
+        {
+          "id": "flow-9c7e1ff886154b17:n16",
+          "kind": "action",
+          "label": "assert_eq!(read.access_token, access)",
+          "location": {
+            "path": "bytescape-server/src/db/accounts.rs",
+            "start_line": 313,
+            "end_line": 313
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert_eq!(read.access_token, access)",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-9c7e1ff886154b17:n17",
+          "kind": "action",
+          "label": "assert_eq!(read.refresh_token.as_deref(), Some(refresh.as_str()))",
+          "location": {
+            "path": "bytescape-server/src/db/accounts.rs",
+            "start_line": 314,
+            "end_line": 314
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert_eq!(read.refresh_token.as_deref(), Some(refresh.as_str()))",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-9c7e1ff886154b17:n18",
+          "kind": "action",
+          "label": "assert_eq!(read.dpop_private_key.as_deref(), Some(dpop.as_str()))",
+          "location": {
+            "path": "bytescape-server/src/db/accounts.rs",
+            "start_line": 315,
+            "end_line": 315
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert_eq!(read.dpop_private_key.as_deref(), Some(dpop.as_str()))",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-9c7e1ff886154b17:n19",
+          "kind": "call",
+          "label": "Call sqlx::query(\"DELETE FROM users WHERE id = $1\") .bind(user.id) .execute()",
+          "location": {
+            "path": "bytescape-server/src/db/accounts.rs",
+            "start_line": 317,
+            "end_line": 320
+          },
+          "evidence": "VERIFIED",
+          "detail": "let _ = sqlx::query(\"DELETE FROM users WHERE id = $1\") .bind(user.id) .execute(&pool) .await;",
+          "metadata": {
+            "calls": [
+              "sqlx::query(\"DELETE FROM users WHERE id = $1\") .bind(user.id) .execute",
+              "sqlx::query(\"DELETE FROM users WHERE id = $1\") .bind",
+              "sqlx::query"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query(\"DELETE FROM users WHERE id = $1\") .bind(user.id) .execute",
+              "bytescape-server.src.db:sqlx::query(\"DELETE FROM users WHERE id = $1\") .bind",
+              "bytescape-server.src.db:sqlx::query"
+            ]
+          }
+        },
+        {
+          "id": "flow-9c7e1ff886154b17:n20",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/accounts.rs",
+            "start_line": 261,
+            "end_line": 321
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-9c7e1ff886154b17:e1",
+          "source": "flow-9c7e1ff886154b17:n1",
+          "target": "flow-9c7e1ff886154b17:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9c7e1ff886154b17:e2",
+          "source": "flow-9c7e1ff886154b17:n2",
+          "target": "flow-9c7e1ff886154b17:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9c7e1ff886154b17:e3",
+          "source": "flow-9c7e1ff886154b17:n3",
+          "target": "flow-9c7e1ff886154b17:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9c7e1ff886154b17:e4",
+          "source": "flow-9c7e1ff886154b17:n4",
+          "target": "flow-9c7e1ff886154b17:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9c7e1ff886154b17:e5",
+          "source": "flow-9c7e1ff886154b17:n5",
+          "target": "flow-9c7e1ff886154b17:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9c7e1ff886154b17:e6",
+          "source": "flow-9c7e1ff886154b17:n6",
+          "target": "flow-9c7e1ff886154b17:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9c7e1ff886154b17:e7",
+          "source": "flow-9c7e1ff886154b17:n7",
+          "target": "flow-9c7e1ff886154b17:n8",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9c7e1ff886154b17:e8",
+          "source": "flow-9c7e1ff886154b17:n8",
+          "target": "flow-9c7e1ff886154b17:n9",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9c7e1ff886154b17:e9",
+          "source": "flow-9c7e1ff886154b17:n9",
+          "target": "flow-9c7e1ff886154b17:n10",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9c7e1ff886154b17:e10",
+          "source": "flow-9c7e1ff886154b17:n10",
+          "target": "flow-9c7e1ff886154b17:n11",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9c7e1ff886154b17:e11",
+          "source": "flow-9c7e1ff886154b17:n11",
+          "target": "flow-9c7e1ff886154b17:n12",
+          "label": "Iteration",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9c7e1ff886154b17:e12",
+          "source": "flow-9c7e1ff886154b17:n12",
+          "target": "flow-9c7e1ff886154b17:n13",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9c7e1ff886154b17:e13",
+          "source": "flow-9c7e1ff886154b17:n11",
+          "target": "flow-9c7e1ff886154b17:n14",
+          "label": "Done",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9c7e1ff886154b17:e14",
+          "source": "flow-9c7e1ff886154b17:n13",
+          "target": "flow-9c7e1ff886154b17:n14",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9c7e1ff886154b17:e15",
+          "source": "flow-9c7e1ff886154b17:n14",
+          "target": "flow-9c7e1ff886154b17:n15",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9c7e1ff886154b17:e16",
+          "source": "flow-9c7e1ff886154b17:n15",
+          "target": "flow-9c7e1ff886154b17:n16",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9c7e1ff886154b17:e17",
+          "source": "flow-9c7e1ff886154b17:n16",
+          "target": "flow-9c7e1ff886154b17:n17",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9c7e1ff886154b17:e18",
+          "source": "flow-9c7e1ff886154b17:n17",
+          "target": "flow-9c7e1ff886154b17:n18",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9c7e1ff886154b17:e19",
+          "source": "flow-9c7e1ff886154b17:n18",
+          "target": "flow-9c7e1ff886154b17:n19",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9c7e1ff886154b17:e20",
+          "source": "flow-9c7e1ff886154b17:n19",
+          "target": "flow-9c7e1ff886154b17:n20",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-eff09f4f17818933",
+      "name": "encrypt_plaintext_tokens_migrates_legacy_rows_and_is_idempotent",
+      "symbol": "bytescape-server.src.db:encrypt_plaintext_tokens_migrates_legacy_rows_and_is_idempotent",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": false,
+      "location": {
+        "path": "bytescape-server/src/db/accounts.rs",
+        "start_line": 327,
+        "end_line": 393
+      },
+      "nodes": [
+        {
+          "id": "flow-eff09f4f17818933:n1",
+          "kind": "entry",
+          "label": "encrypt_plaintext_tokens_migrates_legacy_rows_and_is_idempotent",
+          "location": {
+            "path": "bytescape-server/src/db/accounts.rs",
+            "start_line": 327,
+            "end_line": 393
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:encrypt_plaintext_tokens_migrates_legacy_rows_and_is_idempotent",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-eff09f4f17818933:n2",
+          "kind": "call",
+          "label": "Call connect_pool()",
+          "location": {
+            "path": "bytescape-server/src/db/accounts.rs",
+            "start_line": 328,
+            "end_line": 330
+          },
+          "evidence": "VERIFIED",
+          "detail": "let Some(pool) = connect_pool().await else { return; };",
+          "metadata": {
+            "calls": [
+              "connect_pool"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:connect_pool"
+            ]
+          }
+        },
+        {
+          "id": "flow-eff09f4f17818933:n3",
+          "kind": "call",
+          "label": "Call unique()",
+          "location": {
+            "path": "bytescape-server/src/db/accounts.rs",
+            "start_line": 331,
+            "end_line": 331
+          },
+          "evidence": "VERIFIED",
+          "detail": "let suffix = unique();",
+          "metadata": {
+            "calls": [
+              "unique"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:unique"
+            ]
+          }
+        },
+        {
+          "id": "flow-eff09f4f17818933:n4",
+          "kind": "call",
+          "label": "Call crate::db::users::UserRow::create_active(&pool, &format!(\"sec1m_{suffix}\"), \"\", \"x\", \"x\") .await .expect()",
+          "location": {
+            "path": "bytescape-server/src/db/accounts.rs",
+            "start_line": 332,
+            "end_line": 335
+          },
+          "evidence": "VERIFIED",
+          "detail": "let user = crate::db::users::UserRow::create_active(&pool, &format!(\"sec1m_{suffix}\"), \"\", \"x\", \"x\") .await .expect(\"create user\");",
+          "metadata": {
+            "calls": [
+              "crate::db::users::UserRow::create_active(&pool, &format!(\"sec1m_{suffix}\"), \"\", \"x\", \"x\") .await .expect",
+              "crate::db::users::UserRow::create_active"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:crate::db::users::UserRow::create_active(&pool, &format!(\"sec1m_{suffix}\"), \"\", \"x\", \"x\") .await .expect",
+              "bytescape-server.src.db:crate::db::users::UserRow::create_active"
+            ]
+          }
+        },
+        {
+          "id": "flow-eff09f4f17818933:n5",
+          "kind": "action",
+          "label": "let access = format!(\"legacy-at-{suffix}\")",
+          "location": {
+            "path": "bytescape-server/src/db/accounts.rs",
+            "start_line": 336,
+            "end_line": 336
+          },
+          "evidence": "VERIFIED",
+          "detail": "let access = format!(\"legacy-at-{suffix}\");",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-eff09f4f17818933:n6",
+          "kind": "action",
+          "label": "let refresh = format!(\"legacy-rt-{suffix}\")",
+          "location": {
+            "path": "bytescape-server/src/db/accounts.rs",
+            "start_line": 337,
+            "end_line": 337
+          },
+          "evidence": "VERIFIED",
+          "detail": "let refresh = format!(\"legacy-rt-{suffix}\");",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-eff09f4f17818933:n7",
+          "kind": "action",
+          "label": "let dpop = format!(\"legacy-dpop-{suffix}\")",
+          "location": {
+            "path": "bytescape-server/src/db/accounts.rs",
+            "start_line": 338,
+            "end_line": 338
+          },
+          "evidence": "VERIFIED",
+          "detail": "let dpop = format!(\"legacy-dpop-{suffix}\");",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-eff09f4f17818933:n8",
+          "kind": "action",
+          "label": "// Legacy-shape row: plaintext secrets, exactly what pre-rollout code wrote.",
+          "location": {
+            "path": "bytescape-server/src/db/accounts.rs",
+            "start_line": 339,
+            "end_line": 339
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Legacy-shape row: plaintext secrets, exactly what pre-rollout code wrote.",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-eff09f4f17818933:n9",
+          "kind": "call",
+          "label": "Call Uuid::new_v4()",
+          "location": {
+            "path": "bytescape-server/src/db/accounts.rs",
+            "start_line": 340,
+            "end_line": 340
+          },
+          "evidence": "VERIFIED",
+          "detail": "let id = Uuid::new_v4();",
+          "metadata": {
+            "calls": [
+              "Uuid::new_v4"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:Uuid::new_v4"
+            ]
+          }
+        },
+        {
+          "id": "flow-eff09f4f17818933:n10",
+          "kind": "call",
+          "label": "Call sqlx::query( \"INSERT INTO linked_accounts \\ (id, user_id, provider, external_id, external_username, token_type, \\...",
+          "location": {
+            "path": "bytescape-server/src/db/accounts.rs",
+            "start_line": 341,
+            "end_line": 355
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query( \"INSERT INTO linked_accounts \\ (id, user_id, provider, external_id, external_username, token_type, \\ access_token, refresh_token, dpop_private_key, scope, metadata) \\ VALUES ($1, $2, 'mastodon', $3, 'legacy', 'oauth', $4, $5, $6, 'read', '{}')\", ) .bind(id) .bind(user.id) .bind(format!(\"sec1m_{suffix}@home.test\")) .bind(&access) .bind(&refresh) .bind(&dpop) .execute(&pool) .await .expect(\"insert legacy row\")",
+          "metadata": {
+            "calls": [
+              "sqlx::query( \"INSERT INTO linked_accounts \\ (id, user_id, provider, external_id, external_username, token_type, \\ access_token, refresh_token, dpop_private_key, scope, metadata) \\ VALUES ($1, $2, 'mastodon', $3, 'legacy', 'oauth', $4, $5, $6, 'read', '{}')\", ) .bind(id) .bind(user.id) .bind(format!(\"sec1m_{suffix}@home.test\")) .bind(&access) .bind(&refresh) .bind(&dpop) .execute(&pool) .await .expect",
+              "sqlx::query( \"INSERT INTO linked_accounts \\ (id, user_id, provider, external_id, external_username, token_type, \\ access_token, refresh_token, dpop_private_key, scope, metadata) \\ VALUES ($1, $2, 'mastodon', $3, 'legacy', 'oauth', $4, $5, $6, 'read', '{}')\", ) .bind(id) .bind(user.id) .bind(format!(\"sec1m_{suffix}@home.test\")) .bind(&access) .bind(&refresh) .bind(&dpop) .execute",
+              "sqlx::query( \"INSERT INTO linked_accounts \\ (id, user_id, provider, external_id, external_username, token_type, \\ access_token, refresh_token, dpop_private_key, scope, metadata) \\ VALUES ($1, $2, 'mastodon', $3, 'legacy', 'oauth', $4, $5, $6, 'read', '{}')\", ) .bind(id) .bind(user.id) .bind(format!(\"sec1m_{suffix}@home.test\")) .bind(&access) .bind(&refresh) .bind",
+              "sqlx::query( \"INSERT INTO linked_accounts \\ (id, user_id, provider, external_id, external_username, token_type, \\ access_token, refresh_token, dpop_private_key, scope, metadata) \\ VALUES ($1, $2, 'mastodon', $3, 'legacy', 'oauth', $4, $5, $6, 'read', '{}')\", ) .bind(id) .bind(user.id) .bind(format!(\"sec1m_{suffix}@home.test\")) .bind(&access) .bind",
+              "sqlx::query( \"INSERT INTO linked_accounts \\ (id, user_id, provider, external_id, external_username, token_type, \\ access_token, refresh_token, dpop_private_key, scope, metadata) \\ VALUES ($1, $2, 'mastodon', $3, 'legacy', 'oauth', $4, $5, $6, 'read', '{}')\", ) .bind(id) .bind(user.id) .bind(format!(\"sec1m_{suffix}@home.test\")) .bind",
+              "sqlx::query( \"INSERT INTO linked_accounts \\ (id, user_id, provider, external_id, external_username, token_type, \\ access_token, refresh_token, dpop_private_key, scope, metadata) \\ VALUES ($1, $2, 'mastodon', $3, 'legacy', 'oauth', $4, $5, $6, 'read', '{}')\", ) .bind(id) .bind(user.id) .bind",
+              "sqlx::query( \"INSERT INTO linked_accounts \\ (id, user_id, provider, external_id, external_username, token_type, \\ access_token, refresh_token, dpop_private_key, scope, metadata) \\ VALUES ($1, $2, 'mastodon', $3, 'legacy', 'oauth', $4, $5, $6, 'read', '{}')\", ) .bind(id) .bind",
+              "sqlx::query( \"INSERT INTO linked_accounts \\ (id, user_id, provider, external_id, external_username, token_type, \\ access_token, refresh_token, dpop_private_key, scope, metadata) \\ VALUES ($1, $2, 'mastodon', $3, 'legacy', 'oauth', $4, $5, $6, 'read', '{}')\", ) .bind",
+              "sqlx::query"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query( \"INSERT INTO linked_accounts \\ (id, user_id, provider, external_id, external_username, token_type, \\ access_token, refresh_token, dpop_private_key, scope, metadata) \\ VALUES ($1, $2, 'mastodon', $3, 'legacy', 'oauth', $4, $5, $6, 'read', '{}')\", ) .bind(id) .bind(user.id) .bind(format!(\"sec1m_{suffix}@home.test\")) .bind(&access) .bind(&refresh) .bind(&dpop) .execute(&pool) .await .expect",
+              "bytescape-server.src.db:sqlx::query( \"INSERT INTO linked_accounts \\ (id, user_id, provider, external_id, external_username, token_type, \\ access_token, refresh_token, dpop_private_key, scope, metadata) \\ VALUES ($1, $2, 'mastodon', $3, 'legacy', 'oauth', $4, $5, $6, 'read', '{}')\", ) .bind(id) .bind(user.id) .bind(format!(\"sec1m_{suffix}@home.test\")) .bind(&access) .bind(&refresh) .bind(&dpop) .execute",
+              "bytescape-server.src.db:sqlx::query( \"INSERT INTO linked_accounts \\ (id, user_id, provider, external_id, external_username, token_type, \\ access_token, refresh_token, dpop_private_key, scope, metadata) \\ VALUES ($1, $2, 'mastodon', $3, 'legacy', 'oauth', $4, $5, $6, 'read', '{}')\", ) .bind(id) .bind(user.id) .bind(format!(\"sec1m_{suffix}@home.test\")) .bind(&access) .bind(&refresh) .bind",
+              "bytescape-server.src.db:sqlx::query( \"INSERT INTO linked_accounts \\ (id, user_id, provider, external_id, external_username, token_type, \\ access_token, refresh_token, dpop_private_key, scope, metadata) \\ VALUES ($1, $2, 'mastodon', $3, 'legacy', 'oauth', $4, $5, $6, 'read', '{}')\", ) .bind(id) .bind(user.id) .bind(format!(\"sec1m_{suffix}@home.test\")) .bind(&access) .bind",
+              "bytescape-server.src.db:sqlx::query( \"INSERT INTO linked_accounts \\ (id, user_id, provider, external_id, external_username, token_type, \\ access_token, refresh_token, dpop_private_key, scope, metadata) \\ VALUES ($1, $2, 'mastodon', $3, 'legacy', 'oauth', $4, $5, $6, 'read', '{}')\", ) .bind(id) .bind(user.id) .bind(format!(\"sec1m_{suffix}@home.test\")) .bind",
+              "bytescape-server.src.db:sqlx::query( \"INSERT INTO linked_accounts \\ (id, user_id, provider, external_id, external_username, token_type, \\ access_token, refresh_token, dpop_private_key, scope, metadata) \\ VALUES ($1, $2, 'mastodon', $3, 'legacy', 'oauth', $4, $5, $6, 'read', '{}')\", ) .bind(id) .bind(user.id) .bind",
+              "bytescape-server.src.db:sqlx::query( \"INSERT INTO linked_accounts \\ (id, user_id, provider, external_id, external_username, token_type, \\ access_token, refresh_token, dpop_private_key, scope, metadata) \\ VALUES ($1, $2, 'mastodon', $3, 'legacy', 'oauth', $4, $5, $6, 'read', '{}')\", ) .bind(id) .bind",
+              "bytescape-server.src.db:sqlx::query( \"INSERT INTO linked_accounts \\ (id, user_id, provider, external_id, external_username, token_type, \\ access_token, refresh_token, dpop_private_key, scope, metadata) \\ VALUES ($1, $2, 'mastodon', $3, 'legacy', 'oauth', $4, $5, $6, 'read', '{}')\", ) .bind",
+              "bytescape-server.src.db:sqlx::query"
+            ]
+          }
+        },
+        {
+          "id": "flow-eff09f4f17818933:n11",
+          "kind": "call",
+          "label": "Call std::env::var(\"JWT_SECRET\").unwrap_or_default()",
+          "location": {
+            "path": "bytescape-server/src/db/accounts.rs",
+            "start_line": 357,
+            "end_line": 357
+          },
+          "evidence": "VERIFIED",
+          "detail": "let secret = std::env::var(\"JWT_SECRET\").unwrap_or_default();",
+          "metadata": {
+            "calls": [
+              "std::env::var(\"JWT_SECRET\").unwrap_or_default",
+              "std::env::var"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:std::env::var(\"JWT_SECRET\").unwrap_or_default",
+              "bytescape-server.src.db:std::env::var"
+            ]
+          }
+        },
+        {
+          "id": "flow-eff09f4f17818933:n12",
+          "kind": "call",
+          "label": "Call encrypt_plaintext_tokens(&pool, &secret).await.expect()",
+          "location": {
+            "path": "bytescape-server/src/db/accounts.rs",
+            "start_line": 358,
+            "end_line": 358
+          },
+          "evidence": "VERIFIED",
+          "detail": "let changed = encrypt_plaintext_tokens(&pool, &secret).await.expect(\"backfill\");",
+          "metadata": {
+            "calls": [
+              "encrypt_plaintext_tokens(&pool, &secret).await.expect",
+              "encrypt_plaintext_tokens"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:encrypt_plaintext_tokens(&pool, &secret).await.expect",
+              "bytescape-server.src.db:encrypt_plaintext_tokens"
+            ]
+          }
+        },
+        {
+          "id": "flow-eff09f4f17818933:n13",
+          "kind": "action",
+          "label": "assert!(changed >= 3, \"the three plaintext columns must be sealed (changed={changed})\")",
+          "location": {
+            "path": "bytescape-server/src/db/accounts.rs",
+            "start_line": 359,
+            "end_line": 359
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert!(changed >= 3, \"the three plaintext columns must be sealed (changed={changed})\")",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-eff09f4f17818933:n14",
+          "kind": "action",
+          "label": "// Stored values are sealed now — and read back as the originals.",
+          "location": {
+            "path": "bytescape-server/src/db/accounts.rs",
+            "start_line": 361,
+            "end_line": 361
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Stored values are sealed now — and read back as the originals.",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-eff09f4f17818933:n15",
+          "kind": "call",
+          "label": "Call sqlx::query_as( \"SELECT access_token, refresh_token, dpop_private_key FROM linked_accounts WHERE id = $1\", ) .bind...",
+          "location": {
+            "path": "bytescape-server/src/db/accounts.rs",
+            "start_line": 362,
+            "end_line": 368
+          },
+          "evidence": "VERIFIED",
+          "detail": "let (raw_at, raw_rt, raw_dpop): (String, Option<String>, Option<String>) = sqlx::query_as( \"SELECT access_token, refresh_token, dpop_private_key FROM linked_accounts WHERE id = $1\", ) .bind(id) .fetch_one(&pool) .await .expect(\"raw select\");",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as( \"SELECT access_token, refresh_token, dpop_private_key FROM linked_accounts WHERE id = $1\", ) .bind(id) .fetch_one(&pool) .await .expect",
+              "sqlx::query_as( \"SELECT access_token, refresh_token, dpop_private_key FROM linked_accounts WHERE id = $1\", ) .bind(id) .fetch_one",
+              "sqlx::query_as( \"SELECT access_token, refresh_token, dpop_private_key FROM linked_accounts WHERE id = $1\", ) .bind",
+              "sqlx::query_as"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query_as( \"SELECT access_token, refresh_token, dpop_private_key FROM linked_accounts WHERE id = $1\", ) .bind(id) .fetch_one(&pool) .await .expect",
+              "bytescape-server.src.db:sqlx::query_as( \"SELECT access_token, refresh_token, dpop_private_key FROM linked_accounts WHERE id = $1\", ) .bind(id) .fetch_one",
+              "bytescape-server.src.db:sqlx::query_as( \"SELECT access_token, refresh_token, dpop_private_key FROM linked_accounts WHERE id = $1\", ) .bind",
+              "bytescape-server.src.db:sqlx::query_as"
+            ]
+          }
+        },
+        {
+          "id": "flow-eff09f4f17818933:n16",
+          "kind": "action",
+          "label": "Repeat: for (name, stored, plain) in [ (\"access_token\", raw_at.as_str(), access.as_str()), (\"refres...",
+          "location": {
+            "path": "bytescape-server/src/db/accounts.rs",
+            "start_line": 369,
+            "end_line": 376
+          },
+          "evidence": "INFERRED",
+          "detail": "for (name, stored, plain) in [ (\"access_token\", raw_at.as_str(), access.as_str()), (\"refresh_token\", raw_rt.as_deref().unwrap_or(\"\"), refresh.as_str()), (\"dpop_private_key\", raw_dpop.as_deref().unwrap_or(\"\"), dpop.as_str()), ] { assert!(stored.starts_with(\"enc:v1:\"), \"{name} not sealed after backfill: {stored}\"); assert_ne!(stored, plain, \"{name} still plaintext after backfill\"); }",
+          "metadata": {
+            "loop": true,
+            "body_outcome": "falls_through",
+            "has_else": false,
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-eff09f4f17818933:n17",
+          "kind": "action",
+          "label": "assert!(stored.starts_with(\"enc:v1:\"), \"{name} not sealed after backfill: {stored}\")",
+          "location": {
+            "path": "bytescape-server/src/db/accounts.rs",
+            "start_line": 374,
+            "end_line": 374
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert!(stored.starts_with(\"enc:v1:\"), \"{name} not sealed after backfill: {stored}\")",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-eff09f4f17818933:n18",
+          "kind": "action",
+          "label": "assert_ne!(stored, plain, \"{name} still plaintext after backfill\")",
+          "location": {
+            "path": "bytescape-server/src/db/accounts.rs",
+            "start_line": 375,
+            "end_line": 375
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert_ne!(stored, plain, \"{name} still plaintext after backfill\")",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-eff09f4f17818933:n19",
+          "kind": "call",
+          "label": "Call LinkedAccountRow::find_by_id(&pool, id) .await .expect(\"read back\") .expect()",
+          "location": {
+            "path": "bytescape-server/src/db/accounts.rs",
+            "start_line": 377,
+            "end_line": 380
+          },
+          "evidence": "VERIFIED",
+          "detail": "let read = LinkedAccountRow::find_by_id(&pool, id) .await .expect(\"read back\") .expect(\"row\");",
+          "metadata": {
+            "calls": [
+              "LinkedAccountRow::find_by_id(&pool, id) .await .expect(\"read back\") .expect",
+              "LinkedAccountRow::find_by_id(&pool, id) .await .expect",
+              "LinkedAccountRow::find_by_id"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:LinkedAccountRow::find_by_id(&pool, id) .await .expect(\"read back\") .expect",
+              "bytescape-server.src.db:LinkedAccountRow::find_by_id(&pool, id) .await .expect",
+              "bytescape-server.src.db:LinkedAccountRow::find_by_id"
+            ]
+          }
+        },
+        {
+          "id": "flow-eff09f4f17818933:n20",
+          "kind": "action",
+          "label": "assert_eq!(read.access_token, access)",
+          "location": {
+            "path": "bytescape-server/src/db/accounts.rs",
+            "start_line": 381,
+            "end_line": 381
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert_eq!(read.access_token, access)",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-eff09f4f17818933:n21",
+          "kind": "action",
+          "label": "assert_eq!(read.refresh_token.as_deref(), Some(refresh.as_str()))",
+          "location": {
+            "path": "bytescape-server/src/db/accounts.rs",
+            "start_line": 382,
+            "end_line": 382
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert_eq!(read.refresh_token.as_deref(), Some(refresh.as_str()))",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-eff09f4f17818933:n22",
+          "kind": "action",
+          "label": "assert_eq!(read.dpop_private_key.as_deref(), Some(dpop.as_str()))",
+          "location": {
+            "path": "bytescape-server/src/db/accounts.rs",
+            "start_line": 383,
+            "end_line": 383
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert_eq!(read.dpop_private_key.as_deref(), Some(dpop.as_str()))",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-eff09f4f17818933:n23",
+          "kind": "action",
+          "label": "// Second run: nothing left to migrate.",
+          "location": {
+            "path": "bytescape-server/src/db/accounts.rs",
+            "start_line": 385,
+            "end_line": 385
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Second run: nothing left to migrate.",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-eff09f4f17818933:n24",
+          "kind": "call",
+          "label": "Call encrypt_plaintext_tokens(&pool, &secret).await.expect()",
+          "location": {
+            "path": "bytescape-server/src/db/accounts.rs",
+            "start_line": 386,
+            "end_line": 386
+          },
+          "evidence": "VERIFIED",
+          "detail": "let again = encrypt_plaintext_tokens(&pool, &secret).await.expect(\"second backfill\");",
+          "metadata": {
+            "calls": [
+              "encrypt_plaintext_tokens(&pool, &secret).await.expect",
+              "encrypt_plaintext_tokens"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:encrypt_plaintext_tokens(&pool, &secret).await.expect",
+              "bytescape-server.src.db:encrypt_plaintext_tokens"
+            ]
+          }
+        },
+        {
+          "id": "flow-eff09f4f17818933:n25",
+          "kind": "action",
+          "label": "assert_eq!(again, 0, \"backfill must be idempotent\")",
+          "location": {
+            "path": "bytescape-server/src/db/accounts.rs",
+            "start_line": 387,
+            "end_line": 387
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert_eq!(again, 0, \"backfill must be idempotent\")",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-eff09f4f17818933:n26",
+          "kind": "call",
+          "label": "Call sqlx::query(\"DELETE FROM users WHERE id = $1\") .bind(user.id) .execute()",
+          "location": {
+            "path": "bytescape-server/src/db/accounts.rs",
+            "start_line": 389,
+            "end_line": 392
+          },
+          "evidence": "VERIFIED",
+          "detail": "let _ = sqlx::query(\"DELETE FROM users WHERE id = $1\") .bind(user.id) .execute(&pool) .await;",
+          "metadata": {
+            "calls": [
+              "sqlx::query(\"DELETE FROM users WHERE id = $1\") .bind(user.id) .execute",
+              "sqlx::query(\"DELETE FROM users WHERE id = $1\") .bind",
+              "sqlx::query"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query(\"DELETE FROM users WHERE id = $1\") .bind(user.id) .execute",
+              "bytescape-server.src.db:sqlx::query(\"DELETE FROM users WHERE id = $1\") .bind",
+              "bytescape-server.src.db:sqlx::query"
+            ]
+          }
+        },
+        {
+          "id": "flow-eff09f4f17818933:n27",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/accounts.rs",
+            "start_line": 327,
+            "end_line": 393
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-eff09f4f17818933:e1",
+          "source": "flow-eff09f4f17818933:n1",
+          "target": "flow-eff09f4f17818933:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-eff09f4f17818933:e2",
+          "source": "flow-eff09f4f17818933:n2",
+          "target": "flow-eff09f4f17818933:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-eff09f4f17818933:e3",
+          "source": "flow-eff09f4f17818933:n3",
+          "target": "flow-eff09f4f17818933:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-eff09f4f17818933:e4",
+          "source": "flow-eff09f4f17818933:n4",
+          "target": "flow-eff09f4f17818933:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-eff09f4f17818933:e5",
+          "source": "flow-eff09f4f17818933:n5",
+          "target": "flow-eff09f4f17818933:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-eff09f4f17818933:e6",
+          "source": "flow-eff09f4f17818933:n6",
+          "target": "flow-eff09f4f17818933:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-eff09f4f17818933:e7",
+          "source": "flow-eff09f4f17818933:n7",
+          "target": "flow-eff09f4f17818933:n8",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-eff09f4f17818933:e8",
+          "source": "flow-eff09f4f17818933:n8",
+          "target": "flow-eff09f4f17818933:n9",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-eff09f4f17818933:e9",
+          "source": "flow-eff09f4f17818933:n9",
+          "target": "flow-eff09f4f17818933:n10",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-eff09f4f17818933:e10",
+          "source": "flow-eff09f4f17818933:n10",
+          "target": "flow-eff09f4f17818933:n11",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-eff09f4f17818933:e11",
+          "source": "flow-eff09f4f17818933:n11",
+          "target": "flow-eff09f4f17818933:n12",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-eff09f4f17818933:e12",
+          "source": "flow-eff09f4f17818933:n12",
+          "target": "flow-eff09f4f17818933:n13",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-eff09f4f17818933:e13",
+          "source": "flow-eff09f4f17818933:n13",
+          "target": "flow-eff09f4f17818933:n14",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-eff09f4f17818933:e14",
+          "source": "flow-eff09f4f17818933:n14",
+          "target": "flow-eff09f4f17818933:n15",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-eff09f4f17818933:e15",
+          "source": "flow-eff09f4f17818933:n15",
+          "target": "flow-eff09f4f17818933:n16",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-eff09f4f17818933:e16",
+          "source": "flow-eff09f4f17818933:n16",
+          "target": "flow-eff09f4f17818933:n17",
+          "label": "Iteration",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-eff09f4f17818933:e17",
+          "source": "flow-eff09f4f17818933:n17",
+          "target": "flow-eff09f4f17818933:n18",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-eff09f4f17818933:e18",
+          "source": "flow-eff09f4f17818933:n16",
+          "target": "flow-eff09f4f17818933:n19",
+          "label": "Done",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-eff09f4f17818933:e19",
+          "source": "flow-eff09f4f17818933:n18",
+          "target": "flow-eff09f4f17818933:n19",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-eff09f4f17818933:e20",
+          "source": "flow-eff09f4f17818933:n19",
+          "target": "flow-eff09f4f17818933:n20",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-eff09f4f17818933:e21",
+          "source": "flow-eff09f4f17818933:n20",
+          "target": "flow-eff09f4f17818933:n21",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-eff09f4f17818933:e22",
+          "source": "flow-eff09f4f17818933:n21",
+          "target": "flow-eff09f4f17818933:n22",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-eff09f4f17818933:e23",
+          "source": "flow-eff09f4f17818933:n22",
+          "target": "flow-eff09f4f17818933:n23",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-eff09f4f17818933:e24",
+          "source": "flow-eff09f4f17818933:n23",
+          "target": "flow-eff09f4f17818933:n24",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-eff09f4f17818933:e25",
+          "source": "flow-eff09f4f17818933:n24",
+          "target": "flow-eff09f4f17818933:n25",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-eff09f4f17818933:e26",
+          "source": "flow-eff09f4f17818933:n25",
+          "target": "flow-eff09f4f17818933:n26",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-eff09f4f17818933:e27",
+          "source": "flow-eff09f4f17818933:n26",
+          "target": "flow-eff09f4f17818933:n27",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    }
+  ],
+  "enums": {},
+  "constants": {},
+  "dependencies": []
+}

@@ -1,0 +1,255 @@
+{
+  "path": "apps/web/src/components/TerminalBoot.tsx",
+  "language": "typescript",
+  "sha256": "c8e7e2df51a2786ab4eae7d9c92f1e603789c9c7769a8fbe33ff996e453382de",
+  "flows": [
+    {
+      "id": "flow-90a5dd9bf0cbae06",
+      "name": "TerminalBoot",
+      "symbol": "apps.web.src.components.TerminalBoot:TerminalBoot",
+      "language": "typescript",
+      "framework": "react",
+      "entry_kind": "component",
+      "is_entrypoint": true,
+      "location": {
+        "path": "apps/web/src/components/TerminalBoot.tsx",
+        "start_line": 18,
+        "end_line": 64
+      },
+      "nodes": [
+        {
+          "id": "flow-90a5dd9bf0cbae06:n1",
+          "kind": "entry",
+          "label": "Component: TerminalBoot",
+          "location": {
+            "path": "apps/web/src/components/TerminalBoot.tsx",
+            "start_line": 18,
+            "end_line": 64
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "apps.web.src.components.TerminalBoot:TerminalBoot",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-90a5dd9bf0cbae06:n2",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "apps/web/src/components/TerminalBoot.tsx",
+            "start_line": 19,
+            "end_line": 19
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [lines, setLines] = useState<Line[]>([]);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.TerminalBoot:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-90a5dd9bf0cbae06:n3",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "apps/web/src/components/TerminalBoot.tsx",
+            "start_line": 20,
+            "end_line": 20
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [done, setDone] = useState(false);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.TerminalBoot:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-90a5dd9bf0cbae06:n4",
+          "kind": "call",
+          "label": "Call useRef()",
+          "location": {
+            "path": "apps/web/src/components/TerminalBoot.tsx",
+            "start_line": 21,
+            "end_line": 21
+          },
+          "evidence": "VERIFIED",
+          "detail": "const started = useRef(false);",
+          "metadata": {
+            "calls": [
+              "useRef"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.TerminalBoot:useRef"
+            ]
+          }
+        },
+        {
+          "id": "flow-90a5dd9bf0cbae06:n5",
+          "kind": "call",
+          "label": "Call useEffect()",
+          "location": {
+            "path": "apps/web/src/components/TerminalBoot.tsx",
+            "start_line": 23,
+            "end_line": 38
+          },
+          "evidence": "VERIFIED",
+          "detail": "useEffect(() => { if (started.current) return; started.current = true; let i = 0; const next = () => { if (i < LINES.length) { setLines(prev => [...prev, LINES[i]]); i++; setTimeout(next, LINES[i - 1].delay); } else { setDone(true); } }; next(); }, []);",
+          "metadata": {
+            "calls": [
+              "useEffect"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.TerminalBoot:useEffect"
+            ]
+          }
+        },
+        {
+          "id": "flow-90a5dd9bf0cbae06:n6",
+          "kind": "call",
+          "label": "Call useEffect()",
+          "location": {
+            "path": "apps/web/src/components/TerminalBoot.tsx",
+            "start_line": 40,
+            "end_line": 45
+          },
+          "evidence": "VERIFIED",
+          "detail": "useEffect(() => { if (done) { const t = setTimeout(() => onComplete(), 1200); return () => clearTimeout(t); } }, [done, onComplete]);",
+          "metadata": {
+            "calls": [
+              "useEffect"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.TerminalBoot:useEffect"
+            ]
+          }
+        },
+        {
+          "id": "flow-90a5dd9bf0cbae06:n7",
+          "kind": "call",
+          "label": "Call lines.filter(l => l).map()",
+          "location": {
+            "path": "apps/web/src/components/TerminalBoot.tsx",
+            "start_line": 47,
+            "end_line": 63
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <div className=\"fullscreen\"> <div className=\"terminal-title\" style={{ marginBottom: 32 }}> <BrandLockup markSize={28} wordmarkHeight={22} /> </div> {lines.filter(l => l).map((l, i) => ( <div key={i} className=\"line\"> {l.text}{i === lines.length - 1 && !done && <span className=\"cursor\">▌</span>} </div> ))} {done && ( <div className=\"line\" style={{ marginTop: 8 }}> <span className=\"cursor\">▌</span> </div> )} </div> );",
+          "metadata": {
+            "calls": [
+              "lines.filter(l => l).map",
+              "lines.filter"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.TerminalBoot:lines.filter(l => l).map",
+              "apps.web.src.components.TerminalBoot:lines.filter"
+            ]
+          }
+        },
+        {
+          "id": "flow-90a5dd9bf0cbae06:n8",
+          "kind": "terminal",
+          "label": "Return ( <div className=\"fullscreen\"> <div className=\"terminal-title\" style={{ marginBottom: 32 }}> <BrandLockup markSi...",
+          "location": {
+            "path": "apps/web/src/components/TerminalBoot.tsx",
+            "start_line": 47,
+            "end_line": 63
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <div className=\"fullscreen\"> <div className=\"terminal-title\" style={{ marginBottom: 32 }}> <BrandLockup markSize={28} wordmarkHeight={22} /> </div> {lines.filter(l => l).map((l, i) => ( <div key={i} className=\"line\"> {l.text}{i === lines.length - 1 && !done && <span className=\"cursor\">▌</span>} </div> ))} {done && ( <div className=\"line\" style={{ marginTop: 8 }}> <span className=\"cursor\">▌</span> </div> )} </div> );",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-90a5dd9bf0cbae06:e1",
+          "source": "flow-90a5dd9bf0cbae06:n1",
+          "target": "flow-90a5dd9bf0cbae06:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-90a5dd9bf0cbae06:e2",
+          "source": "flow-90a5dd9bf0cbae06:n2",
+          "target": "flow-90a5dd9bf0cbae06:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-90a5dd9bf0cbae06:e3",
+          "source": "flow-90a5dd9bf0cbae06:n3",
+          "target": "flow-90a5dd9bf0cbae06:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-90a5dd9bf0cbae06:e4",
+          "source": "flow-90a5dd9bf0cbae06:n4",
+          "target": "flow-90a5dd9bf0cbae06:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-90a5dd9bf0cbae06:e5",
+          "source": "flow-90a5dd9bf0cbae06:n5",
+          "target": "flow-90a5dd9bf0cbae06:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-90a5dd9bf0cbae06:e6",
+          "source": "flow-90a5dd9bf0cbae06:n6",
+          "target": "flow-90a5dd9bf0cbae06:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-90a5dd9bf0cbae06:e7",
+          "source": "flow-90a5dd9bf0cbae06:n7",
+          "target": "flow-90a5dd9bf0cbae06:n8",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": true,
+        "default_export": true,
+        "test": false,
+        "performs_auth_check": false
+      }
+    }
+  ],
+  "enums": {},
+  "constants": {},
+  "dependencies": [
+    "apps/web/src/components/brand/BrandArt.tsx"
+  ]
+}

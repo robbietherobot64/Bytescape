@@ -1,0 +1,619 @@
+{
+  "path": "bytescape-server/src/appview/endpoints.rs",
+  "language": "rust",
+  "sha256": "4aed403b1c0bedece414a1e98a827221d00c31e05ed2d5e12ae85a9a4a12ef76",
+  "flows": [
+    {
+      "id": "flow-adf8b709428ba8e1",
+      "name": "default_limit",
+      "symbol": "bytescape-server.src.appview:default_limit",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": false,
+      "location": {
+        "path": "bytescape-server/src/appview/endpoints.rs",
+        "start_line": 19,
+        "end_line": 19
+      },
+      "nodes": [
+        {
+          "id": "flow-adf8b709428ba8e1:n1",
+          "kind": "entry",
+          "label": "default_limit",
+          "location": {
+            "path": "bytescape-server/src/appview/endpoints.rs",
+            "start_line": 19,
+            "end_line": 19
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.appview:default_limit",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-adf8b709428ba8e1:n2",
+          "kind": "action",
+          "label": "25",
+          "location": {
+            "path": "bytescape-server/src/appview/endpoints.rs",
+            "start_line": 19,
+            "end_line": 19
+          },
+          "evidence": "VERIFIED",
+          "detail": "25",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-adf8b709428ba8e1:n3",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/appview/endpoints.rs",
+            "start_line": 19,
+            "end_line": 19
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-adf8b709428ba8e1:e1",
+          "source": "flow-adf8b709428ba8e1:n1",
+          "target": "flow-adf8b709428ba8e1:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-adf8b709428ba8e1:e2",
+          "source": "flow-adf8b709428ba8e1:n2",
+          "target": "flow-adf8b709428ba8e1:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-94e525bbaf6918fb",
+      "name": "search_posts",
+      "symbol": "bytescape-server.src.appview:search_posts",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/appview/endpoints.rs",
+        "start_line": 29,
+        "end_line": 65
+      },
+      "nodes": [
+        {
+          "id": "flow-94e525bbaf6918fb:n1",
+          "kind": "entry",
+          "label": "search_posts",
+          "location": {
+            "path": "bytescape-server/src/appview/endpoints.rs",
+            "start_line": 29,
+            "end_line": 65
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.appview:search_posts",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-94e525bbaf6918fb:n2",
+          "kind": "call",
+          "label": "Call q.limit.min()",
+          "location": {
+            "path": "bytescape-server/src/appview/endpoints.rs",
+            "start_line": 33,
+            "end_line": 33
+          },
+          "evidence": "VERIFIED",
+          "detail": "let limit = q.limit.min(100) as i64;",
+          "metadata": {
+            "calls": [
+              "q.limit.min"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.appview:q.limit.min"
+            ]
+          }
+        },
+        {
+          "id": "flow-94e525bbaf6918fb:n3",
+          "kind": "action",
+          "label": "let pattern = format!(\"%{}%\", q.q.replace('%', \"\\\\%\").replace('_', \"\\\\_\"))",
+          "location": {
+            "path": "bytescape-server/src/appview/endpoints.rs",
+            "start_line": 34,
+            "end_line": 34
+          },
+          "evidence": "VERIFIED",
+          "detail": "let pattern = format!(\"%{}%\", q.q.replace('%', \"\\\\%\").replace('_', \"\\\\_\"));",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-94e525bbaf6918fb:n4",
+          "kind": "call",
+          "label": "Call sqlx::query_as::<_, (String, String, String, Option<String>, Option<String>, Option<chrono::DateTime<chrono::Utc>>...",
+          "location": {
+            "path": "bytescape-server/src/appview/endpoints.rs",
+            "start_line": 36,
+            "end_line": 47
+          },
+          "evidence": "VERIFIED",
+          "detail": "let rows = sqlx::query_as::<_, (String, String, String, Option<String>, Option<String>, Option<chrono::DateTime<chrono::Utc>>)>( r#\"SELECT uri, cid, author_did, author_handle, text, created_at FROM appview_posts WHERE text ILIKE $1 AND text IS NOT NULL AND text != '' ORDER BY created_at DESC NULLS LAST LIMIT $2\"#, ) .bind(&pattern) .bind(limit) .fetch_all(&state.db) .await .map_err(|e| AppError::Internal(format!(\"Search failed: {}\", e)))?;",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as::<_, (String, String, String, Option<String>, Option<String>, Option<chrono::DateTime<chrono::Utc>>)>( r#\"SELECT uri, cid, author_did, author_handle, text, created_at FROM appview_posts WHERE text ILIKE $1 AND text IS NOT NULL AND text != '' ORDER BY created_at DESC NULLS LAST LIMIT $2\"#, ) .bind(&pattern) .bind(limit) .fetch_all(&state.db) .await .map_err",
+              "sqlx::query_as::<_, (String, String, String, Option<String>, Option<String>, Option<chrono::DateTime<chrono::Utc>>)>( r#\"SELECT uri, cid, author_did, author_handle, text, created_at FROM appview_posts WHERE text ILIKE $1 AND text IS NOT NULL AND text != '' ORDER BY created_at DESC NULLS LAST LIMIT $2\"#, ) .bind(&pattern) .bind(limit) .fetch_all",
+              "sqlx::query_as::<_, (String, String, String, Option<String>, Option<String>, Option<chrono::DateTime<chrono::Utc>>)>( r#\"SELECT uri, cid, author_did, author_handle, text, created_at FROM appview_posts WHERE text ILIKE $1 AND text IS NOT NULL AND text != '' ORDER BY created_at DESC NULLS LAST LIMIT $2\"#, ) .bind(&pattern) .bind",
+              "sqlx::query_as::<_, (String, String, String, Option<String>, Option<String>, Option<chrono::DateTime<chrono::Utc>>)>( r#\"SELECT uri, cid, author_did, author_handle, text, created_at FROM appview_posts WHERE text ILIKE $1 AND text IS NOT NULL AND text != '' ORDER BY created_at DESC NULLS LAST LIMIT $2\"#, ) .bind",
+              "sqlx::query_as::<_, (String, String, String, Option<String>, Option<String>, Option<chrono::DateTime<chrono::Utc>>)>"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.appview:sqlx::query_as::<_, (String, String, String, Option<String>, Option<String>, Option<chrono::DateTime<chrono::Utc>>)>( r#\"SELECT uri, cid, author_did, author_handle, text, created_at FROM appview_posts WHERE text ILIKE $1 AND text IS NOT NULL AND text != '' ORDER BY created_at DESC NULLS LAST LIMIT $2\"#, ) .bind(&pattern) .bind(limit) .fetch_all(&state.db) .await .map_err",
+              "bytescape-server.src.appview:sqlx::query_as::<_, (String, String, String, Option<String>, Option<String>, Option<chrono::DateTime<chrono::Utc>>)>( r#\"SELECT uri, cid, author_did, author_handle, text, created_at FROM appview_posts WHERE text ILIKE $1 AND text IS NOT NULL AND text != '' ORDER BY created_at DESC NULLS LAST LIMIT $2\"#, ) .bind(&pattern) .bind(limit) .fetch_all",
+              "bytescape-server.src.appview:sqlx::query_as::<_, (String, String, String, Option<String>, Option<String>, Option<chrono::DateTime<chrono::Utc>>)>( r#\"SELECT uri, cid, author_did, author_handle, text, created_at FROM appview_posts WHERE text ILIKE $1 AND text IS NOT NULL AND text != '' ORDER BY created_at DESC NULLS LAST LIMIT $2\"#, ) .bind(&pattern) .bind",
+              "bytescape-server.src.appview:sqlx::query_as::<_, (String, String, String, Option<String>, Option<String>, Option<chrono::DateTime<chrono::Utc>>)>( r#\"SELECT uri, cid, author_did, author_handle, text, created_at FROM appview_posts WHERE text ILIKE $1 AND text IS NOT NULL AND text != '' ORDER BY created_at DESC NULLS LAST LIMIT $2\"#, ) .bind",
+              "bytescape-server.src.appview:sqlx::query_as::<_, (String, String, String, Option<String>, Option<String>, Option<chrono::DateTime<chrono::Utc>>)>"
+            ]
+          }
+        },
+        {
+          "id": "flow-94e525bbaf6918fb:n5",
+          "kind": "call",
+          "label": "Call rows.iter().map(|(uri, cid, did, handle, text, created)| { json!({ \"uri\": uri, \"cid\": cid, \"author\": { \"did\": did,...",
+          "location": {
+            "path": "bytescape-server/src/appview/endpoints.rs",
+            "start_line": 49,
+            "end_line": 62
+          },
+          "evidence": "VERIFIED",
+          "detail": "let posts: Vec<Value> = rows.iter().map(|(uri, cid, did, handle, text, created)| { json!({ \"uri\": uri, \"cid\": cid, \"author\": { \"did\": did, \"handle\": handle, }, \"record\": { \"text\": text, \"createdAt\": created.map(|c| c.to_rfc3339()), }, }) }).collect();",
+          "metadata": {
+            "calls": [
+              "rows.iter().map(|(uri, cid, did, handle, text, created)| { json!({ \"uri\": uri, \"cid\": cid, \"author\": { \"did\": did, \"handle\": handle, }, \"record\": { \"text\": text, \"createdAt\": created.map(|c| c.to_rfc3339()), }, }) }).collect",
+              "rows.iter().map",
+              "rows.iter"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.appview:rows.iter().map(|(uri, cid, did, handle, text, created)| { json!({ \"uri\": uri, \"cid\": cid, \"author\": { \"did\": did, \"handle\": handle, }, \"record\": { \"text\": text, \"createdAt\": created.map(|c| c.to_rfc3339()), }, }) }).collect",
+              "bytescape-server.src.appview:rows.iter().map",
+              "bytescape-server.src.appview:rows.iter"
+            ]
+          }
+        },
+        {
+          "id": "flow-94e525bbaf6918fb:n6",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/appview/endpoints.rs",
+            "start_line": 64,
+            "end_line": 64
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(Json(json!({ \"posts\": posts })))",
+          "metadata": {
+            "calls": [
+              "Ok",
+              "Json"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.appview:Ok",
+              "bytescape-server.src.appview:Json"
+            ]
+          }
+        },
+        {
+          "id": "flow-94e525bbaf6918fb:n7",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/appview/endpoints.rs",
+            "start_line": 29,
+            "end_line": 65
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-94e525bbaf6918fb:e1",
+          "source": "flow-94e525bbaf6918fb:n1",
+          "target": "flow-94e525bbaf6918fb:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-94e525bbaf6918fb:e2",
+          "source": "flow-94e525bbaf6918fb:n2",
+          "target": "flow-94e525bbaf6918fb:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-94e525bbaf6918fb:e3",
+          "source": "flow-94e525bbaf6918fb:n3",
+          "target": "flow-94e525bbaf6918fb:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-94e525bbaf6918fb:e4",
+          "source": "flow-94e525bbaf6918fb:n4",
+          "target": "flow-94e525bbaf6918fb:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-94e525bbaf6918fb:e5",
+          "source": "flow-94e525bbaf6918fb:n5",
+          "target": "flow-94e525bbaf6918fb:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-94e525bbaf6918fb:e6",
+          "source": "flow-94e525bbaf6918fb:n6",
+          "target": "flow-94e525bbaf6918fb:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-2aa3d94346ec6a67",
+      "name": "get_author_feed",
+      "symbol": "bytescape-server.src.appview:get_author_feed",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/appview/endpoints.rs",
+        "start_line": 68,
+        "end_line": 105
+      },
+      "nodes": [
+        {
+          "id": "flow-2aa3d94346ec6a67:n1",
+          "kind": "entry",
+          "label": "get_author_feed",
+          "location": {
+            "path": "bytescape-server/src/appview/endpoints.rs",
+            "start_line": 68,
+            "end_line": 105
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.appview:get_author_feed",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-2aa3d94346ec6a67:n2",
+          "kind": "call",
+          "label": "Call q.limit.min()",
+          "location": {
+            "path": "bytescape-server/src/appview/endpoints.rs",
+            "start_line": 72,
+            "end_line": 72
+          },
+          "evidence": "VERIFIED",
+          "detail": "let limit = q.limit.min(100) as i64;",
+          "metadata": {
+            "calls": [
+              "q.limit.min"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.appview:q.limit.min"
+            ]
+          }
+        },
+        {
+          "id": "flow-2aa3d94346ec6a67:n3",
+          "kind": "call",
+          "label": "Call sqlx::query_as::<_, (String, String, String, Option<String>, Option<String>, Option<chrono::DateTime<chrono::Utc>>...",
+          "location": {
+            "path": "bytescape-server/src/appview/endpoints.rs",
+            "start_line": 74,
+            "end_line": 85
+          },
+          "evidence": "VERIFIED",
+          "detail": "let rows = sqlx::query_as::<_, (String, String, String, Option<String>, Option<String>, Option<chrono::DateTime<chrono::Utc>>)>( r#\"SELECT uri, cid, author_did, author_handle, text, created_at FROM appview_posts WHERE author_did = $1 OR author_handle = $1 ORDER BY created_at DESC NULLS LAST LIMIT $2\"#, ) .bind(&q.actor) .bind(limit) .fetch_all(&state.db) .await .map_err(|e| AppError::Internal(format!(\"Author feed failed: {}\", e)))?;",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as::<_, (String, String, String, Option<String>, Option<String>, Option<chrono::DateTime<chrono::Utc>>)>( r#\"SELECT uri, cid, author_did, author_handle, text, created_at FROM appview_posts WHERE author_did = $1 OR author_handle = $1 ORDER BY created_at DESC NULLS LAST LIMIT $2\"#, ) .bind(&q.actor) .bind(limit) .fetch_all(&state.db) .await .map_err",
+              "sqlx::query_as::<_, (String, String, String, Option<String>, Option<String>, Option<chrono::DateTime<chrono::Utc>>)>( r#\"SELECT uri, cid, author_did, author_handle, text, created_at FROM appview_posts WHERE author_did = $1 OR author_handle = $1 ORDER BY created_at DESC NULLS LAST LIMIT $2\"#, ) .bind(&q.actor) .bind(limit) .fetch_all",
+              "sqlx::query_as::<_, (String, String, String, Option<String>, Option<String>, Option<chrono::DateTime<chrono::Utc>>)>( r#\"SELECT uri, cid, author_did, author_handle, text, created_at FROM appview_posts WHERE author_did = $1 OR author_handle = $1 ORDER BY created_at DESC NULLS LAST LIMIT $2\"#, ) .bind(&q.actor) .bind",
+              "sqlx::query_as::<_, (String, String, String, Option<String>, Option<String>, Option<chrono::DateTime<chrono::Utc>>)>( r#\"SELECT uri, cid, author_did, author_handle, text, created_at FROM appview_posts WHERE author_did = $1 OR author_handle = $1 ORDER BY created_at DESC NULLS LAST LIMIT $2\"#, ) .bind",
+              "sqlx::query_as::<_, (String, String, String, Option<String>, Option<String>, Option<chrono::DateTime<chrono::Utc>>)>"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.appview:sqlx::query_as::<_, (String, String, String, Option<String>, Option<String>, Option<chrono::DateTime<chrono::Utc>>)>( r#\"SELECT uri, cid, author_did, author_handle, text, created_at FROM appview_posts WHERE author_did = $1 OR author_handle = $1 ORDER BY created_at DESC NULLS LAST LIMIT $2\"#, ) .bind(&q.actor) .bind(limit) .fetch_all(&state.db) .await .map_err",
+              "bytescape-server.src.appview:sqlx::query_as::<_, (String, String, String, Option<String>, Option<String>, Option<chrono::DateTime<chrono::Utc>>)>( r#\"SELECT uri, cid, author_did, author_handle, text, created_at FROM appview_posts WHERE author_did = $1 OR author_handle = $1 ORDER BY created_at DESC NULLS LAST LIMIT $2\"#, ) .bind(&q.actor) .bind(limit) .fetch_all",
+              "bytescape-server.src.appview:sqlx::query_as::<_, (String, String, String, Option<String>, Option<String>, Option<chrono::DateTime<chrono::Utc>>)>( r#\"SELECT uri, cid, author_did, author_handle, text, created_at FROM appview_posts WHERE author_did = $1 OR author_handle = $1 ORDER BY created_at DESC NULLS LAST LIMIT $2\"#, ) .bind(&q.actor) .bind",
+              "bytescape-server.src.appview:sqlx::query_as::<_, (String, String, String, Option<String>, Option<String>, Option<chrono::DateTime<chrono::Utc>>)>( r#\"SELECT uri, cid, author_did, author_handle, text, created_at FROM appview_posts WHERE author_did = $1 OR author_handle = $1 ORDER BY created_at DESC NULLS LAST LIMIT $2\"#, ) .bind",
+              "bytescape-server.src.appview:sqlx::query_as::<_, (String, String, String, Option<String>, Option<String>, Option<chrono::DateTime<chrono::Utc>>)>"
+            ]
+          }
+        },
+        {
+          "id": "flow-2aa3d94346ec6a67:n4",
+          "kind": "call",
+          "label": "Call rows.iter().map(|(uri, cid, did, handle, text, created)| { json!({ \"post\": { \"uri\": uri, \"cid\": cid, \"author\": { \"...",
+          "location": {
+            "path": "bytescape-server/src/appview/endpoints.rs",
+            "start_line": 87,
+            "end_line": 102
+          },
+          "evidence": "VERIFIED",
+          "detail": "let feed: Vec<Value> = rows.iter().map(|(uri, cid, did, handle, text, created)| { json!({ \"post\": { \"uri\": uri, \"cid\": cid, \"author\": { \"did\": did, \"handle\": handle, }, \"record\": { \"text\": text, \"createdAt\": created.map(|c| c.to_rfc3339()), }, } }) }).collect();",
+          "metadata": {
+            "calls": [
+              "rows.iter().map(|(uri, cid, did, handle, text, created)| { json!({ \"post\": { \"uri\": uri, \"cid\": cid, \"author\": { \"did\": did, \"handle\": handle, }, \"record\": { \"text\": text, \"createdAt\": created.map(|c| c.to_rfc3339()), }, } }) }).collect",
+              "rows.iter().map",
+              "rows.iter"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.appview:rows.iter().map(|(uri, cid, did, handle, text, created)| { json!({ \"post\": { \"uri\": uri, \"cid\": cid, \"author\": { \"did\": did, \"handle\": handle, }, \"record\": { \"text\": text, \"createdAt\": created.map(|c| c.to_rfc3339()), }, } }) }).collect",
+              "bytescape-server.src.appview:rows.iter().map",
+              "bytescape-server.src.appview:rows.iter"
+            ]
+          }
+        },
+        {
+          "id": "flow-2aa3d94346ec6a67:n5",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/appview/endpoints.rs",
+            "start_line": 104,
+            "end_line": 104
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(Json(json!({ \"feed\": feed })))",
+          "metadata": {
+            "calls": [
+              "Ok",
+              "Json"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.appview:Ok",
+              "bytescape-server.src.appview:Json"
+            ]
+          }
+        },
+        {
+          "id": "flow-2aa3d94346ec6a67:n6",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/appview/endpoints.rs",
+            "start_line": 68,
+            "end_line": 105
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-2aa3d94346ec6a67:e1",
+          "source": "flow-2aa3d94346ec6a67:n1",
+          "target": "flow-2aa3d94346ec6a67:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-2aa3d94346ec6a67:e2",
+          "source": "flow-2aa3d94346ec6a67:n2",
+          "target": "flow-2aa3d94346ec6a67:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-2aa3d94346ec6a67:e3",
+          "source": "flow-2aa3d94346ec6a67:n3",
+          "target": "flow-2aa3d94346ec6a67:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-2aa3d94346ec6a67:e4",
+          "source": "flow-2aa3d94346ec6a67:n4",
+          "target": "flow-2aa3d94346ec6a67:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-2aa3d94346ec6a67:e5",
+          "source": "flow-2aa3d94346ec6a67:n5",
+          "target": "flow-2aa3d94346ec6a67:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-37ae88d453f25f4e",
+      "name": "routes",
+      "symbol": "bytescape-server.src.appview:routes",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/appview/endpoints.rs",
+        "start_line": 108,
+        "end_line": 112
+      },
+      "nodes": [
+        {
+          "id": "flow-37ae88d453f25f4e:n1",
+          "kind": "entry",
+          "label": "routes",
+          "location": {
+            "path": "bytescape-server/src/appview/endpoints.rs",
+            "start_line": 108,
+            "end_line": 112
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.appview:routes",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-37ae88d453f25f4e:n2",
+          "kind": "call",
+          "label": "Call axum::Router::new() .route(\"/xrpc/app.bsky.feed.searchPosts\", axum::routing::get(search_posts)) .route()",
+          "location": {
+            "path": "bytescape-server/src/appview/endpoints.rs",
+            "start_line": 109,
+            "end_line": 111
+          },
+          "evidence": "VERIFIED",
+          "detail": "axum::Router::new() .route(\"/xrpc/app.bsky.feed.searchPosts\", axum::routing::get(search_posts)) .route(\"/xrpc/app.bsky.feed.getAuthorFeed\", axum::routing::get(get_author_feed))",
+          "metadata": {
+            "calls": [
+              "axum::Router::new() .route(\"/xrpc/app.bsky.feed.searchPosts\", axum::routing::get(search_posts)) .route",
+              "axum::Router::new() .route",
+              "axum::Router::new",
+              "axum::routing::get",
+              "axum::routing::get"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.appview:axum::Router::new() .route(\"/xrpc/app.bsky.feed.searchPosts\", axum::routing::get(search_posts)) .route",
+              "bytescape-server.src.appview:axum::Router::new() .route",
+              "bytescape-server.src.appview:axum::Router::new",
+              "bytescape-server.src.appview:axum::routing::get",
+              "bytescape-server.src.appview:axum::routing::get"
+            ]
+          }
+        },
+        {
+          "id": "flow-37ae88d453f25f4e:n3",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/appview/endpoints.rs",
+            "start_line": 108,
+            "end_line": 112
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-37ae88d453f25f4e:e1",
+          "source": "flow-37ae88d453f25f4e:n1",
+          "target": "flow-37ae88d453f25f4e:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-37ae88d453f25f4e:e2",
+          "source": "flow-37ae88d453f25f4e:n2",
+          "target": "flow-37ae88d453f25f4e:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    }
+  ],
+  "enums": {},
+  "constants": {},
+  "dependencies": []
+}

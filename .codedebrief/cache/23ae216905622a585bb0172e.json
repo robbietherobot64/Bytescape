@@ -1,0 +1,322 @@
+{
+  "path": "bytescape-frontend/src/pages/Login.tsx",
+  "language": "typescript",
+  "sha256": "838e33a94b931797da64fa9ecad00193ddf7fa6a1370e263e7e4c597dfbe4345",
+  "flows": [
+    {
+      "id": "flow-b62ac7a36e57a3ce",
+      "name": "Login",
+      "symbol": "bytescape-frontend.src.pages.Login:Login",
+      "language": "typescript",
+      "framework": "react",
+      "entry_kind": "component",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-frontend/src/pages/Login.tsx",
+        "start_line": 12,
+        "end_line": 224
+      },
+      "nodes": [
+        {
+          "id": "flow-b62ac7a36e57a3ce:n1",
+          "kind": "entry",
+          "label": "Component: Login",
+          "location": {
+            "path": "bytescape-frontend/src/pages/Login.tsx",
+            "start_line": 12,
+            "end_line": 224
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-frontend.src.pages.Login:Login",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b62ac7a36e57a3ce:n2",
+          "kind": "call",
+          "label": "Call useNavigate()",
+          "location": {
+            "path": "bytescape-frontend/src/pages/Login.tsx",
+            "start_line": 13,
+            "end_line": 13
+          },
+          "evidence": "VERIFIED",
+          "detail": "const navigate = useNavigate();",
+          "metadata": {
+            "calls": [
+              "useNavigate"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.pages.Login:useNavigate"
+            ]
+          }
+        },
+        {
+          "id": "flow-b62ac7a36e57a3ce:n3",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/pages/Login.tsx",
+            "start_line": 14,
+            "end_line": 14
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [loading, setLoading] = useState(false);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.pages.Login:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-b62ac7a36e57a3ce:n4",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/pages/Login.tsx",
+            "start_line": 15,
+            "end_line": 15
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [error, setError] = useState<string | null>(null);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.pages.Login:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-b62ac7a36e57a3ce:n5",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/pages/Login.tsx",
+            "start_line": 16,
+            "end_line": 16
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [showPasswordLogin, setShowPasswordLogin] = useState(false);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.pages.Login:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-b62ac7a36e57a3ce:n6",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/pages/Login.tsx",
+            "start_line": 17,
+            "end_line": 17
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [identifier, setIdentifier] = useState(\"\");",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.pages.Login:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-b62ac7a36e57a3ce:n7",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/pages/Login.tsx",
+            "start_line": 18,
+            "end_line": 18
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [password, setPassword] = useState(\"\");",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.pages.Login:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-b62ac7a36e57a3ce:n8",
+          "kind": "action",
+          "label": "Set handleBlueskySignIn",
+          "location": {
+            "path": "bytescape-frontend/src/pages/Login.tsx",
+            "start_line": 20,
+            "end_line": 32
+          },
+          "evidence": "VERIFIED",
+          "detail": "const handleBlueskySignIn = async () => { setLoading(true); setError(null); try { const { authorization_url, state } = await startBlueskyAuth(); // Store state for callback validation sessionStorage.setItem(\"bytescape_oauth_state\", state); window.location.href = authorization_url; } catch (err) { setError(err instanceof Error ? err.message : \"Failed to start sign-in\"); setLoading(false); } };",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b62ac7a36e57a3ce:n9",
+          "kind": "action",
+          "label": "Set handlePasswordLogin",
+          "location": {
+            "path": "bytescape-frontend/src/pages/Login.tsx",
+            "start_line": 34,
+            "end_line": 46
+          },
+          "evidence": "VERIFIED",
+          "detail": "const handlePasswordLogin = async (e: React.FormEvent) => { e.preventDefault(); setLoading(true); setError(null); try { const resp = await login(identifier, password); storeTokens(resp.access_token, resp.refresh_token, resp.user.user_type); navigate(`/@${resp.user.username}`, { replace: true }); } catch (err) { setError(err instanceof Error ? err.message : \"Sign-in failed\"); setLoading(false); } };",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b62ac7a36e57a3ce:n10",
+          "kind": "action",
+          "label": "Set fieldStyle",
+          "location": {
+            "path": "bytescape-frontend/src/pages/Login.tsx",
+            "start_line": 48,
+            "end_line": 59
+          },
+          "evidence": "VERIFIED",
+          "detail": "const fieldStyle: React.CSSProperties = { width: \"100%\", padding: \"0.7rem 0.9rem\", marginBottom: \"0.75rem\", background: \"#12122a\", border: \"1px solid #33ff3355\", borderRadius: \"4px\", color: \"#33ff33\", fontFamily: \"'Share Tech Mono', monospace\", fontSize: \"1rem\", boxSizing: \"border-box\", };",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b62ac7a36e57a3ce:n11",
+          "kind": "terminal",
+          "label": "Return ( <div style={{ display: \"flex\", flexDirection: \"column\", alignItems: \"center\", justifyContent: \"center\", minHei...",
+          "location": {
+            "path": "bytescape-frontend/src/pages/Login.tsx",
+            "start_line": 61,
+            "end_line": 223
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <div style={{ display: \"flex\", flexDirection: \"column\", alignItems: \"center\", justifyContent: \"center\", minHeight: \"100vh\", fontFamily: \"'Share Tech Mono', monospace\", background: \"#1a1a2e\", color: \"#33ff33\", padding: \"2rem\", }}> <div style={{ maxWidth: \"420px\", width: \"100%\", textAlign: \"center\" }}> <h1 style={{ fontFamily: \"'VT323', monospace\", fontSize: \"2.5rem\", marginBottom: \"0.25rem\", letterSpacing: \"0.15em\", }}> BYTESCAPE </h1> <p style={{ opacity: 0.6, marginBottom: \"2.5rem\", f...",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-b62ac7a36e57a3ce:e1",
+          "source": "flow-b62ac7a36e57a3ce:n1",
+          "target": "flow-b62ac7a36e57a3ce:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b62ac7a36e57a3ce:e2",
+          "source": "flow-b62ac7a36e57a3ce:n2",
+          "target": "flow-b62ac7a36e57a3ce:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b62ac7a36e57a3ce:e3",
+          "source": "flow-b62ac7a36e57a3ce:n3",
+          "target": "flow-b62ac7a36e57a3ce:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b62ac7a36e57a3ce:e4",
+          "source": "flow-b62ac7a36e57a3ce:n4",
+          "target": "flow-b62ac7a36e57a3ce:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b62ac7a36e57a3ce:e5",
+          "source": "flow-b62ac7a36e57a3ce:n5",
+          "target": "flow-b62ac7a36e57a3ce:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b62ac7a36e57a3ce:e6",
+          "source": "flow-b62ac7a36e57a3ce:n6",
+          "target": "flow-b62ac7a36e57a3ce:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b62ac7a36e57a3ce:e7",
+          "source": "flow-b62ac7a36e57a3ce:n7",
+          "target": "flow-b62ac7a36e57a3ce:n8",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b62ac7a36e57a3ce:e8",
+          "source": "flow-b62ac7a36e57a3ce:n8",
+          "target": "flow-b62ac7a36e57a3ce:n9",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b62ac7a36e57a3ce:e9",
+          "source": "flow-b62ac7a36e57a3ce:n9",
+          "target": "flow-b62ac7a36e57a3ce:n10",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b62ac7a36e57a3ce:e10",
+          "source": "flow-b62ac7a36e57a3ce:n10",
+          "target": "flow-b62ac7a36e57a3ce:n11",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": true,
+        "default_export": false,
+        "test": false,
+        "performs_auth_check": false
+      }
+    }
+  ],
+  "enums": {},
+  "constants": {},
+  "dependencies": [
+    "bytescape-frontend/src/lib/api.ts"
+  ]
+}

@@ -1,0 +1,1339 @@
+{
+  "path": "bytescape-server/src/api/export.rs",
+  "language": "rust",
+  "sha256": "6acdc1d24d4334563de79619e79958bc1e016e7273aeb7a08261187dab99b941",
+  "flows": [
+    {
+      "id": "flow-e0e86d93e560be78",
+      "name": "routes",
+      "symbol": "bytescape-server.src.api:routes",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/api/export.rs",
+        "start_line": 16,
+        "end_line": 18
+      },
+      "nodes": [
+        {
+          "id": "flow-e0e86d93e560be78:n1",
+          "kind": "entry",
+          "label": "routes",
+          "location": {
+            "path": "bytescape-server/src/api/export.rs",
+            "start_line": 16,
+            "end_line": 18
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.api:routes",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-e0e86d93e560be78:n2",
+          "kind": "call",
+          "label": "Call Router::new().route()",
+          "location": {
+            "path": "bytescape-server/src/api/export.rs",
+            "start_line": 17,
+            "end_line": 17
+          },
+          "evidence": "VERIFIED",
+          "detail": "Router::new().route(\"/api/account/export\", get(export_account_data))",
+          "metadata": {
+            "calls": [
+              "Router::new().route",
+              "Router::new",
+              "get"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:Router::new().route",
+              "bytescape-server.src.api:Router::new",
+              "bytescape-server.src.api:get"
+            ]
+          }
+        },
+        {
+          "id": "flow-e0e86d93e560be78:n3",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/api/export.rs",
+            "start_line": 16,
+            "end_line": 18
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-e0e86d93e560be78:e1",
+          "source": "flow-e0e86d93e560be78:n1",
+          "target": "flow-e0e86d93e560be78:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-e0e86d93e560be78:e2",
+          "source": "flow-e0e86d93e560be78:n2",
+          "target": "flow-e0e86d93e560be78:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-df8711f2ed9416aa",
+      "name": "extract_user_id",
+      "symbol": "bytescape-server.src.api:extract_user_id",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": false,
+      "location": {
+        "path": "bytescape-server/src/api/export.rs",
+        "start_line": 20,
+        "end_line": 29
+      },
+      "nodes": [
+        {
+          "id": "flow-df8711f2ed9416aa:n1",
+          "kind": "entry",
+          "label": "extract_user_id",
+          "location": {
+            "path": "bytescape-server/src/api/export.rs",
+            "start_line": 20,
+            "end_line": 29
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.api:extract_user_id",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-df8711f2ed9416aa:n2",
+          "kind": "call",
+          "label": "Call headers .get(\"Authorization\") .and_then(|v| v.to_str().ok()) .and_then(|v| v.strip_prefix(\"Bearer \")) .ok_or_else()",
+          "location": {
+            "path": "bytescape-server/src/api/export.rs",
+            "start_line": 21,
+            "end_line": 25
+          },
+          "evidence": "VERIFIED",
+          "detail": "let auth = headers .get(\"Authorization\") .and_then(|v| v.to_str().ok()) .and_then(|v| v.strip_prefix(\"Bearer \")) .ok_or_else(|| AppError::Auth(\"Missing or invalid Authorization header\".into()))?;",
+          "metadata": {
+            "calls": [
+              "headers .get(\"Authorization\") .and_then(|v| v.to_str().ok()) .and_then(|v| v.strip_prefix(\"Bearer \")) .ok_or_else",
+              "headers .get(\"Authorization\") .and_then(|v| v.to_str().ok()) .and_then",
+              "headers .get(\"Authorization\") .and_then",
+              "headers .get"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:headers .get(\"Authorization\") .and_then(|v| v.to_str().ok()) .and_then(|v| v.strip_prefix(\"Bearer \")) .ok_or_else",
+              "bytescape-server.src.api:headers .get(\"Authorization\") .and_then(|v| v.to_str().ok()) .and_then",
+              "bytescape-server.src.api:headers .get(\"Authorization\") .and_then",
+              "bytescape-server.src.api:headers .get"
+            ]
+          }
+        },
+        {
+          "id": "flow-df8711f2ed9416aa:n3",
+          "kind": "call",
+          "label": "Call crate::auth::validate_token()",
+          "location": {
+            "path": "bytescape-server/src/api/export.rs",
+            "start_line": 27,
+            "end_line": 27
+          },
+          "evidence": "VERIFIED",
+          "detail": "let claims = crate::auth::validate_token(auth, secret)?;",
+          "metadata": {
+            "calls": [
+              "crate::auth::validate_token"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:crate::auth::validate_token"
+            ]
+          }
+        },
+        {
+          "id": "flow-df8711f2ed9416aa:n4",
+          "kind": "call",
+          "label": "Call Uuid::parse_str(&claims.sub).map_err()",
+          "location": {
+            "path": "bytescape-server/src/api/export.rs",
+            "start_line": 28,
+            "end_line": 28
+          },
+          "evidence": "VERIFIED",
+          "detail": "Uuid::parse_str(&claims.sub).map_err(|_| AppError::Auth(\"Invalid user ID in token\".into()))",
+          "metadata": {
+            "calls": [
+              "Uuid::parse_str(&claims.sub).map_err",
+              "Uuid::parse_str"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:Uuid::parse_str(&claims.sub).map_err",
+              "bytescape-server.src.api:Uuid::parse_str"
+            ]
+          }
+        },
+        {
+          "id": "flow-df8711f2ed9416aa:n5",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/api/export.rs",
+            "start_line": 20,
+            "end_line": 29
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-df8711f2ed9416aa:e1",
+          "source": "flow-df8711f2ed9416aa:n1",
+          "target": "flow-df8711f2ed9416aa:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-df8711f2ed9416aa:e2",
+          "source": "flow-df8711f2ed9416aa:n2",
+          "target": "flow-df8711f2ed9416aa:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-df8711f2ed9416aa:e3",
+          "source": "flow-df8711f2ed9416aa:n3",
+          "target": "flow-df8711f2ed9416aa:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-df8711f2ed9416aa:e4",
+          "source": "flow-df8711f2ed9416aa:n4",
+          "target": "flow-df8711f2ed9416aa:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-cafdfc42479affbb",
+      "name": "export_account_data",
+      "symbol": "bytescape-server.src.api:export_account_data",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": false,
+      "location": {
+        "path": "bytescape-server/src/api/export.rs",
+        "start_line": 31,
+        "end_line": 119
+      },
+      "nodes": [
+        {
+          "id": "flow-cafdfc42479affbb:n1",
+          "kind": "entry",
+          "label": "export_account_data",
+          "location": {
+            "path": "bytescape-server/src/api/export.rs",
+            "start_line": 31,
+            "end_line": 119
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.api:export_account_data",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-cafdfc42479affbb:n2",
+          "kind": "call",
+          "label": "Call extract_user_id()",
+          "location": {
+            "path": "bytescape-server/src/api/export.rs",
+            "start_line": 35,
+            "end_line": 35
+          },
+          "evidence": "VERIFIED",
+          "detail": "let user_id = extract_user_id(&headers, &state.config.jwt_secret)?;",
+          "metadata": {
+            "calls": [
+              "extract_user_id"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:extract_user_id"
+            ]
+          }
+        },
+        {
+          "id": "flow-cafdfc42479affbb:n3",
+          "kind": "call",
+          "label": "Call sqlx::query_scalar(\"SELECT username FROM users WHERE id = $1\") .bind(user_id) .fetch_one(&state.db) .await .map_er...",
+          "location": {
+            "path": "bytescape-server/src/api/export.rs",
+            "start_line": 37,
+            "end_line": 41
+          },
+          "evidence": "VERIFIED",
+          "detail": "let username: String = sqlx::query_scalar(\"SELECT username FROM users WHERE id = $1\") .bind(user_id) .fetch_one(&state.db) .await .map_err(|e| AppError::Internal(format!(\"Failed to fetch user: {}\", e)))?;",
+          "metadata": {
+            "calls": [
+              "sqlx::query_scalar(\"SELECT username FROM users WHERE id = $1\") .bind(user_id) .fetch_one(&state.db) .await .map_err",
+              "sqlx::query_scalar(\"SELECT username FROM users WHERE id = $1\") .bind(user_id) .fetch_one",
+              "sqlx::query_scalar(\"SELECT username FROM users WHERE id = $1\") .bind",
+              "sqlx::query_scalar"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.api:sqlx::query_scalar(\"SELECT username FROM users WHERE id = $1\") .bind(user_id) .fetch_one(&state.db) .await .map_err",
+              "bytescape-server.src.api:sqlx::query_scalar(\"SELECT username FROM users WHERE id = $1\") .bind(user_id) .fetch_one",
+              "bytescape-server.src.api:sqlx::query_scalar(\"SELECT username FROM users WHERE id = $1\") .bind",
+              "bytescape-server.src.api:sqlx::query_scalar"
+            ]
+          }
+        },
+        {
+          "id": "flow-cafdfc42479affbb:n4",
+          "kind": "call",
+          "label": "Call export_profile()",
+          "location": {
+            "path": "bytescape-server/src/api/export.rs",
+            "start_line": 43,
+            "end_line": 43
+          },
+          "evidence": "VERIFIED",
+          "detail": "let profile = export_profile(&state.db, user_id).await?;",
+          "metadata": {
+            "calls": [
+              "export_profile"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:export_profile"
+            ]
+          }
+        },
+        {
+          "id": "flow-cafdfc42479affbb:n5",
+          "kind": "call",
+          "label": "Call export_table()",
+          "location": {
+            "path": "bytescape-server/src/api/export.rs",
+            "start_line": 44,
+            "end_line": 44
+          },
+          "evidence": "VERIFIED",
+          "detail": "let posts = export_table(&state.db, \"SELECT * FROM posts WHERE user_id = $1\", user_id).await?;",
+          "metadata": {
+            "calls": [
+              "export_table"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:export_table"
+            ]
+          }
+        },
+        {
+          "id": "flow-cafdfc42479affbb:n6",
+          "kind": "call",
+          "label": "Call export_table()",
+          "location": {
+            "path": "bytescape-server/src/api/export.rs",
+            "start_line": 45,
+            "end_line": 47
+          },
+          "evidence": "VERIFIED",
+          "detail": "let media = export_table(&state.db, \"SELECT id, post_id, user_id, storage_url, thumbnail_url, mime_type, width, height, alt_text, file_size, content_hash, created_at FROM media WHERE user_id = $1\", user_id).await?;",
+          "metadata": {
+            "calls": [
+              "export_table"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:export_table"
+            ]
+          }
+        },
+        {
+          "id": "flow-cafdfc42479affbb:n7",
+          "kind": "call",
+          "label": "Call export_table()",
+          "location": {
+            "path": "bytescape-server/src/api/export.rs",
+            "start_line": 48,
+            "end_line": 48
+          },
+          "evidence": "VERIFIED",
+          "detail": "let follows = export_table(&state.db, \"SELECT * FROM follows WHERE follower_id = $1\", user_id).await?;",
+          "metadata": {
+            "calls": [
+              "export_table"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:export_table"
+            ]
+          }
+        },
+        {
+          "id": "flow-cafdfc42479affbb:n8",
+          "kind": "call",
+          "label": "Call export_table()",
+          "location": {
+            "path": "bytescape-server/src/api/export.rs",
+            "start_line": 49,
+            "end_line": 49
+          },
+          "evidence": "VERIFIED",
+          "detail": "let followers = export_table(&state.db, \"SELECT * FROM followers WHERE user_id = $1\", user_id).await?;",
+          "metadata": {
+            "calls": [
+              "export_table"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:export_table"
+            ]
+          }
+        },
+        {
+          "id": "flow-cafdfc42479affbb:n9",
+          "kind": "call",
+          "label": "Call export_table()",
+          "location": {
+            "path": "bytescape-server/src/api/export.rs",
+            "start_line": 50,
+            "end_line": 52
+          },
+          "evidence": "VERIFIED",
+          "detail": "let linked_accounts = export_table(&state.db, \"SELECT id, user_id, provider, external_id, external_username, token_type, scope, metadata, created_at, updated_at FROM linked_accounts WHERE user_id = $1\", user_id).await?;",
+          "metadata": {
+            "calls": [
+              "export_table"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:export_table"
+            ]
+          }
+        },
+        {
+          "id": "flow-cafdfc42479affbb:n10",
+          "kind": "call",
+          "label": "Call export_table()",
+          "location": {
+            "path": "bytescape-server/src/api/export.rs",
+            "start_line": 53,
+            "end_line": 53
+          },
+          "evidence": "VERIFIED",
+          "detail": "let subscriptions = export_table(&state.db, \"SELECT * FROM subscriptions WHERE user_id = $1\", user_id).await?;",
+          "metadata": {
+            "calls": [
+              "export_table"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:export_table"
+            ]
+          }
+        },
+        {
+          "id": "flow-cafdfc42479affbb:n11",
+          "kind": "call",
+          "label": "Call export_table()",
+          "location": {
+            "path": "bytescape-server/src/api/export.rs",
+            "start_line": 54,
+            "end_line": 55
+          },
+          "evidence": "VERIFIED",
+          "detail": "let wall_posts = export_table(&state.db, \"SELECT * FROM wall_posts WHERE profile_user_id = $1 OR author_user_id = $1\", user_id).await?;",
+          "metadata": {
+            "calls": [
+              "export_table"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:export_table"
+            ]
+          }
+        },
+        {
+          "id": "flow-cafdfc42479affbb:n12",
+          "kind": "call",
+          "label": "Call export_table()",
+          "location": {
+            "path": "bytescape-server/src/api/export.rs",
+            "start_line": 56,
+            "end_line": 56
+          },
+          "evidence": "VERIFIED",
+          "detail": "let forum_topics = export_table(&state.db, \"SELECT * FROM forum_topics WHERE user_id = $1\", user_id).await?;",
+          "metadata": {
+            "calls": [
+              "export_table"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:export_table"
+            ]
+          }
+        },
+        {
+          "id": "flow-cafdfc42479affbb:n13",
+          "kind": "call",
+          "label": "Call export_table()",
+          "location": {
+            "path": "bytescape-server/src/api/export.rs",
+            "start_line": 57,
+            "end_line": 57
+          },
+          "evidence": "VERIFIED",
+          "detail": "let forum_replies = export_table(&state.db, \"SELECT * FROM forum_replies WHERE user_id = $1\", user_id).await?;",
+          "metadata": {
+            "calls": [
+              "export_table"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:export_table"
+            ]
+          }
+        },
+        {
+          "id": "flow-cafdfc42479affbb:n14",
+          "kind": "call",
+          "label": "Call export_table()",
+          "location": {
+            "path": "bytescape-server/src/api/export.rs",
+            "start_line": 58,
+            "end_line": 58
+          },
+          "evidence": "VERIFIED",
+          "detail": "let reactions = export_table(&state.db, \"SELECT * FROM reactions WHERE user_id = $1 AND retracted_at IS NULL\", user_id).await?;",
+          "metadata": {
+            "calls": [
+              "export_table"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:export_table"
+            ]
+          }
+        },
+        {
+          "id": "flow-cafdfc42479affbb:n15",
+          "kind": "call",
+          "label": "Call export_table()",
+          "location": {
+            "path": "bytescape-server/src/api/export.rs",
+            "start_line": 59,
+            "end_line": 59
+          },
+          "evidence": "VERIFIED",
+          "detail": "let events = export_table(&state.db, \"SELECT * FROM events WHERE received_by = $1\", user_id).await?;",
+          "metadata": {
+            "calls": [
+              "export_table"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:export_table"
+            ]
+          }
+        },
+        {
+          "id": "flow-cafdfc42479affbb:n16",
+          "kind": "call",
+          "label": "Call export_table()",
+          "location": {
+            "path": "bytescape-server/src/api/export.rs",
+            "start_line": 60,
+            "end_line": 60
+          },
+          "evidence": "VERIFIED",
+          "detail": "let event_rsvps = export_table(&state.db, \"SELECT * FROM event_rsvps WHERE user_id = $1\", user_id).await?;",
+          "metadata": {
+            "calls": [
+              "export_table"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:export_table"
+            ]
+          }
+        },
+        {
+          "id": "flow-cafdfc42479affbb:n17",
+          "kind": "call",
+          "label": "Call export_table()",
+          "location": {
+            "path": "bytescape-server/src/api/export.rs",
+            "start_line": 61,
+            "end_line": 62
+          },
+          "evidence": "VERIFIED",
+          "detail": "let exchange_listings = export_table(&state.db, \"SELECT * FROM exchange_listings WHERE user_id = $1\", user_id).await?;",
+          "metadata": {
+            "calls": [
+              "export_table"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:export_table"
+            ]
+          }
+        },
+        {
+          "id": "flow-cafdfc42479affbb:n18",
+          "kind": "call",
+          "label": "Call export_table()",
+          "location": {
+            "path": "bytescape-server/src/api/export.rs",
+            "start_line": 63,
+            "end_line": 65
+          },
+          "evidence": "VERIFIED",
+          "detail": "let import_sessions = export_table(&state.db, \"SELECT id, user_id, source, status, total_posts, imported_posts, total_media, imported_media, started_at, completed_at, created_at FROM import_sessions WHERE user_id = $1\", user_id).await?;",
+          "metadata": {
+            "calls": [
+              "export_table"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:export_table"
+            ]
+          }
+        },
+        {
+          "id": "flow-cafdfc42479affbb:n19",
+          "kind": "call",
+          "label": "Call Vec::new()",
+          "location": {
+            "path": "bytescape-server/src/api/export.rs",
+            "start_line": 67,
+            "end_line": 67
+          },
+          "evidence": "VERIFIED",
+          "detail": "let mut zip_buf = Vec::new();",
+          "metadata": {
+            "calls": [
+              "Vec::new"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:Vec::new"
+            ]
+          }
+        },
+        {
+          "id": "flow-cafdfc42479affbb:n20",
+          "kind": "call",
+          "label": "Call zip::ZipWriter::new()",
+          "location": {
+            "path": "bytescape-server/src/api/export.rs",
+            "start_line": 68,
+            "end_line": 102
+          },
+          "evidence": "VERIFIED",
+          "detail": "{ let mut zip = zip::ZipWriter::new(std::io::Cursor::new(&mut zip_buf)); let options = zip::write::SimpleFileOptions::default() .compression_method(zip::CompressionMethod::Deflated); macro_rules! add_json { ($zip:expr, $name:expr, $data:expr) => { $zip.start_file($name, options) .map_err(|e| AppError::Internal(format!(\"ZIP error: {}\", e)))?; let bytes = serde_json::to_string_pretty(&$data) .map_err(|e| AppError::Internal(format!(\"JSON error: {}\", e)))?; $zip.write_all(bytes.as_bytes()) .map_err...",
+          "metadata": {
+            "calls": [
+              "zip::ZipWriter::new",
+              "std::io::Cursor::new",
+              "zip::write::SimpleFileOptions::default() .compression_method",
+              "zip::write::SimpleFileOptions::default",
+              "zip.finish() .map_err",
+              "zip.finish"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:zip::ZipWriter::new",
+              "bytescape-server.src.api:std::io::Cursor::new",
+              "bytescape-server.src.api:zip::write::SimpleFileOptions::default() .compression_method",
+              "bytescape-server.src.api:zip::write::SimpleFileOptions::default",
+              "bytescape-server.src.api:zip.finish() .map_err",
+              "bytescape-server.src.api:zip.finish"
+            ]
+          }
+        },
+        {
+          "id": "flow-cafdfc42479affbb:n21",
+          "kind": "action",
+          "label": "let filename = format!( \"bytescape-export-{}-{}.zip\", username, chrono::Utc::now().format...",
+          "location": {
+            "path": "bytescape-server/src/api/export.rs",
+            "start_line": 104,
+            "end_line": 108
+          },
+          "evidence": "VERIFIED",
+          "detail": "let filename = format!( \"bytescape-export-{}-{}.zip\", username, chrono::Utc::now().format(\"%Y-%m-%d\") );",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-cafdfc42479affbb:n22",
+          "kind": "call",
+          "label": "Call axum::body::Body::from()",
+          "location": {
+            "path": "bytescape-server/src/api/export.rs",
+            "start_line": 110,
+            "end_line": 110
+          },
+          "evidence": "VERIFIED",
+          "detail": "let body = axum::body::Body::from(zip_buf);",
+          "metadata": {
+            "calls": [
+              "axum::body::Body::from"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:axum::body::Body::from"
+            ]
+          }
+        },
+        {
+          "id": "flow-cafdfc42479affbb:n23",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/api/export.rs",
+            "start_line": 111,
+            "end_line": 118
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(axum::response::Response::builder() .header(header::CONTENT_TYPE, \"application/zip\") .header( header::CONTENT_DISPOSITION, format!(\"attachment; filename=\\\"{}\\\"\", filename), ) .body(body) .unwrap())",
+          "metadata": {
+            "calls": [
+              "Ok",
+              "axum::response::Response::builder() .header(header::CONTENT_TYPE, \"application/zip\") .header( header::CONTENT_DISPOSITION, format!(\"attachment; filename=\\\"{}\\\"\", filename), ) .body(body) .unwrap",
+              "axum::response::Response::builder() .header(header::CONTENT_TYPE, \"application/zip\") .header( header::CONTENT_DISPOSITION, format!(\"attachment; filename=\\\"{}\\\"\", filename), ) .body",
+              "axum::response::Response::builder() .header(header::CONTENT_TYPE, \"application/zip\") .header",
+              "axum::response::Response::builder() .header",
+              "axum::response::Response::builder"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:Ok",
+              "bytescape-server.src.api:axum::response::Response::builder() .header(header::CONTENT_TYPE, \"application/zip\") .header( header::CONTENT_DISPOSITION, format!(\"attachment; filename=\\\"{}\\\"\", filename), ) .body(body) .unwrap",
+              "bytescape-server.src.api:axum::response::Response::builder() .header(header::CONTENT_TYPE, \"application/zip\") .header( header::CONTENT_DISPOSITION, format!(\"attachment; filename=\\\"{}\\\"\", filename), ) .body",
+              "bytescape-server.src.api:axum::response::Response::builder() .header(header::CONTENT_TYPE, \"application/zip\") .header",
+              "bytescape-server.src.api:axum::response::Response::builder() .header",
+              "bytescape-server.src.api:axum::response::Response::builder"
+            ]
+          }
+        },
+        {
+          "id": "flow-cafdfc42479affbb:n24",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/api/export.rs",
+            "start_line": 31,
+            "end_line": 119
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-cafdfc42479affbb:e1",
+          "source": "flow-cafdfc42479affbb:n1",
+          "target": "flow-cafdfc42479affbb:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-cafdfc42479affbb:e2",
+          "source": "flow-cafdfc42479affbb:n2",
+          "target": "flow-cafdfc42479affbb:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-cafdfc42479affbb:e3",
+          "source": "flow-cafdfc42479affbb:n3",
+          "target": "flow-cafdfc42479affbb:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-cafdfc42479affbb:e4",
+          "source": "flow-cafdfc42479affbb:n4",
+          "target": "flow-cafdfc42479affbb:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-cafdfc42479affbb:e5",
+          "source": "flow-cafdfc42479affbb:n5",
+          "target": "flow-cafdfc42479affbb:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-cafdfc42479affbb:e6",
+          "source": "flow-cafdfc42479affbb:n6",
+          "target": "flow-cafdfc42479affbb:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-cafdfc42479affbb:e7",
+          "source": "flow-cafdfc42479affbb:n7",
+          "target": "flow-cafdfc42479affbb:n8",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-cafdfc42479affbb:e8",
+          "source": "flow-cafdfc42479affbb:n8",
+          "target": "flow-cafdfc42479affbb:n9",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-cafdfc42479affbb:e9",
+          "source": "flow-cafdfc42479affbb:n9",
+          "target": "flow-cafdfc42479affbb:n10",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-cafdfc42479affbb:e10",
+          "source": "flow-cafdfc42479affbb:n10",
+          "target": "flow-cafdfc42479affbb:n11",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-cafdfc42479affbb:e11",
+          "source": "flow-cafdfc42479affbb:n11",
+          "target": "flow-cafdfc42479affbb:n12",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-cafdfc42479affbb:e12",
+          "source": "flow-cafdfc42479affbb:n12",
+          "target": "flow-cafdfc42479affbb:n13",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-cafdfc42479affbb:e13",
+          "source": "flow-cafdfc42479affbb:n13",
+          "target": "flow-cafdfc42479affbb:n14",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-cafdfc42479affbb:e14",
+          "source": "flow-cafdfc42479affbb:n14",
+          "target": "flow-cafdfc42479affbb:n15",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-cafdfc42479affbb:e15",
+          "source": "flow-cafdfc42479affbb:n15",
+          "target": "flow-cafdfc42479affbb:n16",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-cafdfc42479affbb:e16",
+          "source": "flow-cafdfc42479affbb:n16",
+          "target": "flow-cafdfc42479affbb:n17",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-cafdfc42479affbb:e17",
+          "source": "flow-cafdfc42479affbb:n17",
+          "target": "flow-cafdfc42479affbb:n18",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-cafdfc42479affbb:e18",
+          "source": "flow-cafdfc42479affbb:n18",
+          "target": "flow-cafdfc42479affbb:n19",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-cafdfc42479affbb:e19",
+          "source": "flow-cafdfc42479affbb:n19",
+          "target": "flow-cafdfc42479affbb:n20",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-cafdfc42479affbb:e20",
+          "source": "flow-cafdfc42479affbb:n20",
+          "target": "flow-cafdfc42479affbb:n21",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-cafdfc42479affbb:e21",
+          "source": "flow-cafdfc42479affbb:n21",
+          "target": "flow-cafdfc42479affbb:n22",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-cafdfc42479affbb:e22",
+          "source": "flow-cafdfc42479affbb:n22",
+          "target": "flow-cafdfc42479affbb:n23",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-cafdfc42479affbb:e23",
+          "source": "flow-cafdfc42479affbb:n23",
+          "target": "flow-cafdfc42479affbb:n24",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-bdf5165a45d59dae",
+      "name": "export_profile",
+      "symbol": "bytescape-server.src.api:export_profile",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": false,
+      "location": {
+        "path": "bytescape-server/src/api/export.rs",
+        "start_line": 121,
+        "end_line": 155
+      },
+      "nodes": [
+        {
+          "id": "flow-bdf5165a45d59dae:n1",
+          "kind": "entry",
+          "label": "export_profile",
+          "location": {
+            "path": "bytescape-server/src/api/export.rs",
+            "start_line": 121,
+            "end_line": 155
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.api:export_profile",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-bdf5165a45d59dae:n2",
+          "kind": "action",
+          "label": "use sqlx::Row",
+          "location": {
+            "path": "bytescape-server/src/api/export.rs",
+            "start_line": 122,
+            "end_line": 122
+          },
+          "evidence": "VERIFIED",
+          "detail": "use sqlx::Row;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-bdf5165a45d59dae:n3",
+          "kind": "call",
+          "label": "Call sqlx::query( \"SELECT id, username, display_name, bio, avatar_url, header_url, theme, custom_css, \\ location, websi...",
+          "location": {
+            "path": "bytescape-server/src/api/export.rs",
+            "start_line": 123,
+            "end_line": 132
+          },
+          "evidence": "VERIFIED",
+          "detail": "let row = sqlx::query( \"SELECT id, username, display_name, bio, avatar_url, header_url, theme, custom_css, \\ location, website, pronouns, relationship_status, birthday, occupation, interests, \\ widget_layout, widget_themes, created_at, updated_at \\ FROM users WHERE id = $1\", ) .bind(user_id) .fetch_one(db) .await .map_err(|e| AppError::Internal(format!(\"Failed to fetch profile: {}\", e)))?;",
+          "metadata": {
+            "calls": [
+              "sqlx::query( \"SELECT id, username, display_name, bio, avatar_url, header_url, theme, custom_css, \\ location, website, pronouns, relationship_status, birthday, occupation, interests, \\ widget_layout, widget_themes, created_at, updated_at \\ FROM users WHERE id = $1\", ) .bind(user_id) .fetch_one(db) .await .map_err",
+              "sqlx::query( \"SELECT id, username, display_name, bio, avatar_url, header_url, theme, custom_css, \\ location, website, pronouns, relationship_status, birthday, occupation, interests, \\ widget_layout, widget_themes, created_at, updated_at \\ FROM users WHERE id = $1\", ) .bind(user_id) .fetch_one",
+              "sqlx::query( \"SELECT id, username, display_name, bio, avatar_url, header_url, theme, custom_css, \\ location, website, pronouns, relationship_status, birthday, occupation, interests, \\ widget_layout, widget_themes, created_at, updated_at \\ FROM users WHERE id = $1\", ) .bind",
+              "sqlx::query"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.api:sqlx::query( \"SELECT id, username, display_name, bio, avatar_url, header_url, theme, custom_css, \\ location, website, pronouns, relationship_status, birthday, occupation, interests, \\ widget_layout, widget_themes, created_at, updated_at \\ FROM users WHERE id = $1\", ) .bind(user_id) .fetch_one(db) .await .map_err",
+              "bytescape-server.src.api:sqlx::query( \"SELECT id, username, display_name, bio, avatar_url, header_url, theme, custom_css, \\ location, website, pronouns, relationship_status, birthday, occupation, interests, \\ widget_layout, widget_themes, created_at, updated_at \\ FROM users WHERE id = $1\", ) .bind(user_id) .fetch_one",
+              "bytescape-server.src.api:sqlx::query( \"SELECT id, username, display_name, bio, avatar_url, header_url, theme, custom_css, \\ location, website, pronouns, relationship_status, birthday, occupation, interests, \\ widget_layout, widget_themes, created_at, updated_at \\ FROM users WHERE id = $1\", ) .bind",
+              "bytescape-server.src.api:sqlx::query"
+            ]
+          }
+        },
+        {
+          "id": "flow-bdf5165a45d59dae:n4",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/api/export.rs",
+            "start_line": 134,
+            "end_line": 154
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(serde_json::json!({ \"id\": row.get::<Uuid, _>(\"id\").to_string(), \"username\": row.get::<String, _>(\"username\"), \"display_name\": row.get::<String, _>(\"display_name\"), \"bio\": row.get::<String, _>(\"bio\"), \"avatar_url\": row.get::<Option<String>, _>(\"avatar_url\"), \"header_url\": row.get::<Option<String>, _>(\"header_url\"), \"theme\": row.get::<String, _>(\"theme\"), \"custom_css\": row.get::<String, _>(\"custom_css\"), \"location\": row.get::<Option<String>, _>(\"location\"), \"website\": row.get::<Option<String>,...",
+          "metadata": {
+            "calls": [
+              "Ok"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:Ok"
+            ]
+          }
+        },
+        {
+          "id": "flow-bdf5165a45d59dae:n5",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/api/export.rs",
+            "start_line": 121,
+            "end_line": 155
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-bdf5165a45d59dae:e1",
+          "source": "flow-bdf5165a45d59dae:n1",
+          "target": "flow-bdf5165a45d59dae:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-bdf5165a45d59dae:e2",
+          "source": "flow-bdf5165a45d59dae:n2",
+          "target": "flow-bdf5165a45d59dae:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-bdf5165a45d59dae:e3",
+          "source": "flow-bdf5165a45d59dae:n3",
+          "target": "flow-bdf5165a45d59dae:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-bdf5165a45d59dae:e4",
+          "source": "flow-bdf5165a45d59dae:n4",
+          "target": "flow-bdf5165a45d59dae:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-ae607fb0ca3cd122",
+      "name": "export_table",
+      "symbol": "bytescape-server.src.api:export_table",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": false,
+      "location": {
+        "path": "bytescape-server/src/api/export.rs",
+        "start_line": 157,
+        "end_line": 179
+      },
+      "nodes": [
+        {
+          "id": "flow-ae607fb0ca3cd122:n1",
+          "kind": "entry",
+          "label": "export_table",
+          "location": {
+            "path": "bytescape-server/src/api/export.rs",
+            "start_line": 157,
+            "end_line": 179
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.api:export_table",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-ae607fb0ca3cd122:n2",
+          "kind": "action",
+          "label": "use sqlx::{Row, Column}",
+          "location": {
+            "path": "bytescape-server/src/api/export.rs",
+            "start_line": 158,
+            "end_line": 158
+          },
+          "evidence": "VERIFIED",
+          "detail": "use sqlx::{Row, Column};",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-ae607fb0ca3cd122:n3",
+          "kind": "call",
+          "label": "Call sqlx::query(query) .bind(user_id) .fetch_all(db) .await .map_err()",
+          "location": {
+            "path": "bytescape-server/src/api/export.rs",
+            "start_line": 159,
+            "end_line": 163
+          },
+          "evidence": "VERIFIED",
+          "detail": "let rows = sqlx::query(query) .bind(user_id) .fetch_all(db) .await .map_err(|e| AppError::Internal(format!(\"Export query failed: {}\", e)))?;",
+          "metadata": {
+            "calls": [
+              "sqlx::query(query) .bind(user_id) .fetch_all(db) .await .map_err",
+              "sqlx::query(query) .bind(user_id) .fetch_all",
+              "sqlx::query(query) .bind",
+              "sqlx::query"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.api:sqlx::query(query) .bind(user_id) .fetch_all(db) .await .map_err",
+              "bytescape-server.src.api:sqlx::query(query) .bind(user_id) .fetch_all",
+              "bytescape-server.src.api:sqlx::query(query) .bind",
+              "bytescape-server.src.api:sqlx::query"
+            ]
+          }
+        },
+        {
+          "id": "flow-ae607fb0ca3cd122:n4",
+          "kind": "call",
+          "label": "Call rows .iter() .map(|row| { let mut map = serde_json::Map::new(); for col in row.columns() { let col_name = col.name...",
+          "location": {
+            "path": "bytescape-server/src/api/export.rs",
+            "start_line": 165,
+            "end_line": 176
+          },
+          "evidence": "VERIFIED",
+          "detail": "let json_rows: Vec<serde_json::Value> = rows .iter() .map(|row| { let mut map = serde_json::Map::new(); for col in row.columns() { let col_name = col.name(); let val: Option<serde_json::Value> = row.try_get(col_name).ok(); map.insert(col_name.to_string(), val.unwrap_or(serde_json::Value::Null)); } serde_json::Value::Object(map) }) .collect();",
+          "metadata": {
+            "calls": [
+              "rows .iter() .map(|row| { let mut map = serde_json::Map::new(); for col in row.columns() { let col_name = col.name(); let val: Option<serde_json::Value> = row.try_get(col_name).ok(); map.insert(col_name.to_string(), val.unwrap_or(serde_json::Value::Null)); } serde_json::Value::Object(map) }) .collect",
+              "rows .iter() .map",
+              "rows .iter"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:rows .iter() .map(|row| { let mut map = serde_json::Map::new(); for col in row.columns() { let col_name = col.name(); let val: Option<serde_json::Value> = row.try_get(col_name).ok(); map.insert(col_name.to_string(), val.unwrap_or(serde_json::Value::Null)); } serde_json::Value::Object(map) }) .collect",
+              "bytescape-server.src.api:rows .iter() .map",
+              "bytescape-server.src.api:rows .iter"
+            ]
+          }
+        },
+        {
+          "id": "flow-ae607fb0ca3cd122:n5",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/api/export.rs",
+            "start_line": 178,
+            "end_line": 178
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(serde_json::Value::Array(json_rows))",
+          "metadata": {
+            "calls": [
+              "Ok",
+              "serde_json::Value::Array"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:Ok",
+              "bytescape-server.src.api:serde_json::Value::Array"
+            ]
+          }
+        },
+        {
+          "id": "flow-ae607fb0ca3cd122:n6",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/api/export.rs",
+            "start_line": 157,
+            "end_line": 179
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-ae607fb0ca3cd122:e1",
+          "source": "flow-ae607fb0ca3cd122:n1",
+          "target": "flow-ae607fb0ca3cd122:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ae607fb0ca3cd122:e2",
+          "source": "flow-ae607fb0ca3cd122:n2",
+          "target": "flow-ae607fb0ca3cd122:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ae607fb0ca3cd122:e3",
+          "source": "flow-ae607fb0ca3cd122:n3",
+          "target": "flow-ae607fb0ca3cd122:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ae607fb0ca3cd122:e4",
+          "source": "flow-ae607fb0ca3cd122:n4",
+          "target": "flow-ae607fb0ca3cd122:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ae607fb0ca3cd122:e5",
+          "source": "flow-ae607fb0ca3cd122:n5",
+          "target": "flow-ae607fb0ca3cd122:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    }
+  ],
+  "enums": {},
+  "constants": {},
+  "dependencies": []
+}

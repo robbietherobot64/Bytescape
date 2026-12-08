@@ -1,0 +1,152 @@
+{
+  "path": "bytescape-frontend/src/components/profile/ProfileTabs.tsx",
+  "language": "typescript",
+  "sha256": "51604884b717b2230a9c0c9a73a1fa933f1af2060226d932e2fe1be2735289b0",
+  "flows": [
+    {
+      "id": "flow-9a616b0d0337173a",
+      "name": "ProfileTabs",
+      "symbol": "bytescape-frontend.src.components.profile.ProfileTabs:ProfileTabs",
+      "language": "typescript",
+      "framework": "react",
+      "entry_kind": "component",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-frontend/src/components/profile/ProfileTabs.tsx",
+        "start_line": 7,
+        "end_line": 29
+      },
+      "nodes": [
+        {
+          "id": "flow-9a616b0d0337173a:n1",
+          "kind": "entry",
+          "label": "Component: ProfileTabs",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/ProfileTabs.tsx",
+            "start_line": 7,
+            "end_line": 29
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-frontend.src.components.profile.ProfileTabs:ProfileTabs",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-9a616b0d0337173a:n2",
+          "kind": "action",
+          "label": "Set tabs",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/ProfileTabs.tsx",
+            "start_line": 8,
+            "end_line": 11
+          },
+          "evidence": "VERIFIED",
+          "detail": "const tabs: { id: 'wall' | 'posts' | 'edit'; label: string }[] = [ { id: 'wall', label: 'Wall' }, { id: 'posts', label: 'Posts' }, ];",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-9a616b0d0337173a:n3",
+          "kind": "action",
+          "label": "Handle internal condition: isOwn",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/ProfileTabs.tsx",
+            "start_line": 12,
+            "end_line": 14
+          },
+          "evidence": "INFERRED",
+          "detail": "if (isOwn) { tabs.push({ id: 'edit', label: 'Edit' }); }",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-9a616b0d0337173a:n4",
+          "kind": "call",
+          "label": "Call tabs.map()",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/ProfileTabs.tsx",
+            "start_line": 16,
+            "end_line": 28
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <div className=\"profile-tabs\"> {tabs.map(tab => ( <button key={tab.id} className={`profile-tab ${activeTab === tab.id ? 'active' : ''}`} onClick={() => onChange(tab.id)} > {tab.label} </button> ))} </div> );",
+          "metadata": {
+            "calls": [
+              "tabs.map"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.profile.ProfileTabs:tabs.map"
+            ]
+          }
+        },
+        {
+          "id": "flow-9a616b0d0337173a:n5",
+          "kind": "terminal",
+          "label": "Return ( <div className=\"profile-tabs\"> {tabs.map(tab => ( <button key={tab.id} className={`profile-tab ${activeTab ===...",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/ProfileTabs.tsx",
+            "start_line": 16,
+            "end_line": 28
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <div className=\"profile-tabs\"> {tabs.map(tab => ( <button key={tab.id} className={`profile-tab ${activeTab === tab.id ? 'active' : ''}`} onClick={() => onChange(tab.id)} > {tab.label} </button> ))} </div> );",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-9a616b0d0337173a:e1",
+          "source": "flow-9a616b0d0337173a:n1",
+          "target": "flow-9a616b0d0337173a:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9a616b0d0337173a:e2",
+          "source": "flow-9a616b0d0337173a:n2",
+          "target": "flow-9a616b0d0337173a:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9a616b0d0337173a:e3",
+          "source": "flow-9a616b0d0337173a:n3",
+          "target": "flow-9a616b0d0337173a:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9a616b0d0337173a:e4",
+          "source": "flow-9a616b0d0337173a:n4",
+          "target": "flow-9a616b0d0337173a:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": true,
+        "default_export": true,
+        "test": false,
+        "performs_auth_check": false
+      }
+    }
+  ],
+  "enums": {},
+  "constants": {},
+  "dependencies": []
+}

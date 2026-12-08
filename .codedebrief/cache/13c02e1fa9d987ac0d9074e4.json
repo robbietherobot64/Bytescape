@@ -1,0 +1,646 @@
+{
+  "path": "bytescape-frontend/src/screens/ForumsScreen.tsx",
+  "language": "typescript",
+  "sha256": "c05d395a4777f89b6decde92cef404fe6352c20d2015d3a1be935ced3f51531f",
+  "flows": [
+    {
+      "id": "flow-1c1a7b508842c166",
+      "name": "ForumsScreen",
+      "symbol": "bytescape-frontend.src.screens.ForumsScreen:ForumsScreen",
+      "language": "typescript",
+      "framework": "react",
+      "entry_kind": "component",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-frontend/src/screens/ForumsScreen.tsx",
+        "start_line": 47,
+        "end_line": 334
+      },
+      "nodes": [
+        {
+          "id": "flow-1c1a7b508842c166:n1",
+          "kind": "entry",
+          "label": "Component: ForumsScreen",
+          "location": {
+            "path": "bytescape-frontend/src/screens/ForumsScreen.tsx",
+            "start_line": 47,
+            "end_line": 334
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-frontend.src.screens.ForumsScreen:ForumsScreen",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-1c1a7b508842c166:n2",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/screens/ForumsScreen.tsx",
+            "start_line": 48,
+            "end_line": 48
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [topics, setTopics] = useState<TopicData[]>([]);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.screens.ForumsScreen:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-1c1a7b508842c166:n3",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/screens/ForumsScreen.tsx",
+            "start_line": 49,
+            "end_line": 49
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [replies, setReplies] = useState<ReplyData[]>([]);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.screens.ForumsScreen:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-1c1a7b508842c166:n4",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/screens/ForumsScreen.tsx",
+            "start_line": 50,
+            "end_line": 50
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [selectedTopic, setSelectedTopic] = useState<TopicData | null>(null);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.screens.ForumsScreen:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-1c1a7b508842c166:n5",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/screens/ForumsScreen.tsx",
+            "start_line": 51,
+            "end_line": 51
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [community, setCommunity] = useState('');",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.screens.ForumsScreen:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-1c1a7b508842c166:n6",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/screens/ForumsScreen.tsx",
+            "start_line": 52,
+            "end_line": 52
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [loading, setLoading] = useState(true);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.screens.ForumsScreen:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-1c1a7b508842c166:n7",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/screens/ForumsScreen.tsx",
+            "start_line": 53,
+            "end_line": 53
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [error, setError] = useState<string | null>(null);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.screens.ForumsScreen:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-1c1a7b508842c166:n8",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/screens/ForumsScreen.tsx",
+            "start_line": 54,
+            "end_line": 54
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [replyText, setReplyText] = useState('');",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.screens.ForumsScreen:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-1c1a7b508842c166:n9",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/screens/ForumsScreen.tsx",
+            "start_line": 55,
+            "end_line": 55
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [showComposer, setShowComposer] = useState(false);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.screens.ForumsScreen:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-1c1a7b508842c166:n10",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/screens/ForumsScreen.tsx",
+            "start_line": 56,
+            "end_line": 56
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [newTitle, setNewTitle] = useState('');",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.screens.ForumsScreen:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-1c1a7b508842c166:n11",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/screens/ForumsScreen.tsx",
+            "start_line": 57,
+            "end_line": 57
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [newContent, setNewContent] = useState('');",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.screens.ForumsScreen:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-1c1a7b508842c166:n12",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/screens/ForumsScreen.tsx",
+            "start_line": 58,
+            "end_line": 58
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [newCommunity, setNewCommunity] = useState('');",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.screens.ForumsScreen:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-1c1a7b508842c166:n13",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/screens/ForumsScreen.tsx",
+            "start_line": 59,
+            "end_line": 59
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [newTags, setNewTags] = useState('');",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.screens.ForumsScreen:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-1c1a7b508842c166:n14",
+          "kind": "action",
+          "label": "Set loadTopics",
+          "location": {
+            "path": "bytescape-frontend/src/screens/ForumsScreen.tsx",
+            "start_line": 61,
+            "end_line": 76
+          },
+          "evidence": "VERIFIED",
+          "detail": "const loadTopics = async () => { setLoading(true); setError(null); try { const params = new URLSearchParams(); if (community) params.set('community', community); params.set('limit', '50'); params.set('offset', '0'); const data = await forumsApi.listTopics(params.toString()); setTopics(data.items); } catch (e: any) { setError(e.message || 'Failed to load topics'); } finally { setLoading(false); } };",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-1c1a7b508842c166:n15",
+          "kind": "call",
+          "label": "Call useEffect()",
+          "location": {
+            "path": "bytescape-frontend/src/screens/ForumsScreen.tsx",
+            "start_line": 78,
+            "end_line": 80
+          },
+          "evidence": "VERIFIED",
+          "detail": "useEffect(() => { loadTopics(); }, [community]);",
+          "metadata": {
+            "calls": [
+              "useEffect"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.screens.ForumsScreen:useEffect"
+            ]
+          }
+        },
+        {
+          "id": "flow-1c1a7b508842c166:n16",
+          "kind": "action",
+          "label": "Set loadReplies",
+          "location": {
+            "path": "bytescape-frontend/src/screens/ForumsScreen.tsx",
+            "start_line": 82,
+            "end_line": 89
+          },
+          "evidence": "VERIFIED",
+          "detail": "const loadReplies = async (topicId: string) => { try { const data = await forumsApi.listReplies(topicId, 'limit=50&offset=0'); setReplies(data); } catch { setReplies([]); } };",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-1c1a7b508842c166:n17",
+          "kind": "action",
+          "label": "Set selectTopic",
+          "location": {
+            "path": "bytescape-frontend/src/screens/ForumsScreen.tsx",
+            "start_line": 91,
+            "end_line": 95
+          },
+          "evidence": "VERIFIED",
+          "detail": "const selectTopic = async (topic: TopicData) => { setSelectedTopic(topic); setReplies([]); await loadReplies(topic.id); };",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-1c1a7b508842c166:n18",
+          "kind": "action",
+          "label": "Set handleCreateTopic",
+          "location": {
+            "path": "bytescape-frontend/src/screens/ForumsScreen.tsx",
+            "start_line": 97,
+            "end_line": 116
+          },
+          "evidence": "VERIFIED",
+          "detail": "const handleCreateTopic = async () => { if (!newTitle.trim() || !newContent.trim()) return; try { const tags = newTags.split(',').map(t => t.trim()).filter(Boolean); await forumsApi.createTopic({ title: newTitle, content: newContent, community: newCommunity || undefined, tags: tags.length > 0 ? tags : undefined, }); setShowComposer(false); setNewTitle(''); setNewContent(''); setNewCommunity(''); setNewTags(''); await loadTopics(); } catch (e: any) { setError(e.message || 'Failed to create topic...",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-1c1a7b508842c166:n19",
+          "kind": "action",
+          "label": "Set handleAddReply",
+          "location": {
+            "path": "bytescape-frontend/src/screens/ForumsScreen.tsx",
+            "start_line": 118,
+            "end_line": 128
+          },
+          "evidence": "VERIFIED",
+          "detail": "const handleAddReply = async () => { if (!replyText.trim() || !selectedTopic) return; try { await forumsApi.addReply(selectedTopic.id, { content: replyText }); setReplyText(''); await loadReplies(selectedTopic.id); await loadTopics(); } catch (e: any) { setError(e.message || 'Failed to add reply'); } };",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-1c1a7b508842c166:n20",
+          "kind": "action",
+          "label": "Set formatTime",
+          "location": {
+            "path": "bytescape-frontend/src/screens/ForumsScreen.tsx",
+            "start_line": 130,
+            "end_line": 138
+          },
+          "evidence": "VERIFIED",
+          "detail": "const formatTime = (ts: string) => { const d = new Date(ts); const now = new Date(); const diff = now.getTime() - d.getTime(); if (diff < 60000) return 'just now'; if (diff < 3600000) return `${Math.floor(diff / 60000)}m ago`; if (diff < 86400000) return `${Math.floor(diff / 3600000)}h ago`; return d.toLocaleDateString(); };",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-1c1a7b508842c166:n21",
+          "kind": "call",
+          "label": "Call COMMUNITIES.map()",
+          "location": {
+            "path": "bytescape-frontend/src/screens/ForumsScreen.tsx",
+            "start_line": 140,
+            "end_line": 333
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <div className=\"screen\"> <div className=\"forums-layout\"> {/* Left sidebar: communities */} <div className=\"forums-sidebar\"> <div className=\"sidebar-header\"> <span className=\"sidebar-title\">Communities</span> </div> <div className=\"sidebar-categories\"> {COMMUNITIES.map(c => ( <div key={c.id} className={`category-item ${community === c.id ? 'forums-cat-active' : ''}`} onClick={() => { setCommunity(c.id); setSelectedTopic(null); }} > <span className=\"category-icon\">{c.icon}</span> <span c...",
+          "metadata": {
+            "calls": [
+              "COMMUNITIES.map",
+              "COMMUNITIES.find",
+              "topics.map",
+              "formatTime",
+              "selectedTopic.tags.map",
+              "replyText.trim",
+              "replies.map",
+              "COMMUNITIES.filter(c => c.id).map",
+              "COMMUNITIES.filter",
+              "newTitle.trim",
+              "newContent.trim"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-frontend.src.screens.ForumsScreen:COMMUNITIES.map",
+              "bytescape-frontend.src.screens.ForumsScreen:COMMUNITIES.find",
+              "bytescape-frontend.src.screens.ForumsScreen:topics.map",
+              "bytescape-frontend.src.screens.ForumsScreen:formatTime",
+              "bytescape-frontend.src.screens.ForumsScreen:selectedTopic.tags.map",
+              "bytescape-frontend.src.screens.ForumsScreen:replyText.trim",
+              "bytescape-frontend.src.screens.ForumsScreen:replies.map",
+              "bytescape-frontend.src.screens.ForumsScreen:COMMUNITIES.filter(c => c.id).map",
+              "bytescape-frontend.src.screens.ForumsScreen:COMMUNITIES.filter",
+              "bytescape-frontend.src.screens.ForumsScreen:newTitle.trim",
+              "bytescape-frontend.src.screens.ForumsScreen:newContent.trim"
+            ]
+          }
+        },
+        {
+          "id": "flow-1c1a7b508842c166:n22",
+          "kind": "terminal",
+          "label": "Return ( <div className=\"screen\"> <div className=\"forums-layout\"> {/* Left sidebar: communities */} <div className=\"for...",
+          "location": {
+            "path": "bytescape-frontend/src/screens/ForumsScreen.tsx",
+            "start_line": 140,
+            "end_line": 333
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <div className=\"screen\"> <div className=\"forums-layout\"> {/* Left sidebar: communities */} <div className=\"forums-sidebar\"> <div className=\"sidebar-header\"> <span className=\"sidebar-title\">Communities</span> </div> <div className=\"sidebar-categories\"> {COMMUNITIES.map(c => ( <div key={c.id} className={`category-item ${community === c.id ? 'forums-cat-active' : ''}`} onClick={() => { setCommunity(c.id); setSelectedTopic(null); }} > <span className=\"category-icon\">{c.icon}</span> <span c...",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-1c1a7b508842c166:e1",
+          "source": "flow-1c1a7b508842c166:n1",
+          "target": "flow-1c1a7b508842c166:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-1c1a7b508842c166:e2",
+          "source": "flow-1c1a7b508842c166:n2",
+          "target": "flow-1c1a7b508842c166:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-1c1a7b508842c166:e3",
+          "source": "flow-1c1a7b508842c166:n3",
+          "target": "flow-1c1a7b508842c166:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-1c1a7b508842c166:e4",
+          "source": "flow-1c1a7b508842c166:n4",
+          "target": "flow-1c1a7b508842c166:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-1c1a7b508842c166:e5",
+          "source": "flow-1c1a7b508842c166:n5",
+          "target": "flow-1c1a7b508842c166:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-1c1a7b508842c166:e6",
+          "source": "flow-1c1a7b508842c166:n6",
+          "target": "flow-1c1a7b508842c166:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-1c1a7b508842c166:e7",
+          "source": "flow-1c1a7b508842c166:n7",
+          "target": "flow-1c1a7b508842c166:n8",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-1c1a7b508842c166:e8",
+          "source": "flow-1c1a7b508842c166:n8",
+          "target": "flow-1c1a7b508842c166:n9",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-1c1a7b508842c166:e9",
+          "source": "flow-1c1a7b508842c166:n9",
+          "target": "flow-1c1a7b508842c166:n10",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-1c1a7b508842c166:e10",
+          "source": "flow-1c1a7b508842c166:n10",
+          "target": "flow-1c1a7b508842c166:n11",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-1c1a7b508842c166:e11",
+          "source": "flow-1c1a7b508842c166:n11",
+          "target": "flow-1c1a7b508842c166:n12",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-1c1a7b508842c166:e12",
+          "source": "flow-1c1a7b508842c166:n12",
+          "target": "flow-1c1a7b508842c166:n13",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-1c1a7b508842c166:e13",
+          "source": "flow-1c1a7b508842c166:n13",
+          "target": "flow-1c1a7b508842c166:n14",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-1c1a7b508842c166:e14",
+          "source": "flow-1c1a7b508842c166:n14",
+          "target": "flow-1c1a7b508842c166:n15",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-1c1a7b508842c166:e15",
+          "source": "flow-1c1a7b508842c166:n15",
+          "target": "flow-1c1a7b508842c166:n16",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-1c1a7b508842c166:e16",
+          "source": "flow-1c1a7b508842c166:n16",
+          "target": "flow-1c1a7b508842c166:n17",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-1c1a7b508842c166:e17",
+          "source": "flow-1c1a7b508842c166:n17",
+          "target": "flow-1c1a7b508842c166:n18",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-1c1a7b508842c166:e18",
+          "source": "flow-1c1a7b508842c166:n18",
+          "target": "flow-1c1a7b508842c166:n19",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-1c1a7b508842c166:e19",
+          "source": "flow-1c1a7b508842c166:n19",
+          "target": "flow-1c1a7b508842c166:n20",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-1c1a7b508842c166:e20",
+          "source": "flow-1c1a7b508842c166:n20",
+          "target": "flow-1c1a7b508842c166:n21",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-1c1a7b508842c166:e21",
+          "source": "flow-1c1a7b508842c166:n21",
+          "target": "flow-1c1a7b508842c166:n22",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": true,
+        "default_export": true,
+        "test": false,
+        "performs_auth_check": false
+      }
+    }
+  ],
+  "enums": {},
+  "constants": {},
+  "dependencies": [
+    "bytescape-frontend/src/utils/api.ts"
+  ]
+}

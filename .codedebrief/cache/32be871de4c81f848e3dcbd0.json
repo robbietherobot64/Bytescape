@@ -1,0 +1,453 @@
+{
+  "path": "bytescape-server/src/db/linked_accounts.rs",
+  "language": "rust",
+  "sha256": "c834baea5bdae055bc89cdd1e7a096c1abdccd8131dc5a3e5546df513780eb97",
+  "flows": [
+    {
+      "id": "flow-b61d19e571fc9bd3",
+      "name": "LinkedAccountRow.create",
+      "symbol": "bytescape-server.src.db:LinkedAccountRow.create",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/linked_accounts.rs",
+        "start_line": 24,
+        "end_line": 57
+      },
+      "nodes": [
+        {
+          "id": "flow-b61d19e571fc9bd3:n1",
+          "kind": "entry",
+          "label": "LinkedAccountRow.create",
+          "location": {
+            "path": "bytescape-server/src/db/linked_accounts.rs",
+            "start_line": 24,
+            "end_line": 57
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:LinkedAccountRow.create",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b61d19e571fc9bd3:n2",
+          "kind": "call",
+          "label": "Call sqlx::query_as( \"INSERT INTO linked_accounts (user_id, provider, external_id, external_username, access_token, ref...",
+          "location": {
+            "path": "bytescape-server/src/db/linked_accounts.rs",
+            "start_line": 35,
+            "end_line": 56
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query_as( \"INSERT INTO linked_accounts (user_id, provider, external_id, external_username, access_token, refresh_token, dpop_private_key, metadata) VALUES ($1, $2, $3, $4, $5, $6, $7, $8) ON CONFLICT (user_id, provider, external_id) DO UPDATE SET external_username = COALESCE($4, linked_accounts.external_username), access_token = COALESCE($5, linked_accounts.access_token), refresh_token = COALESCE($6, linked_accounts.refresh_token), dpop_private_key = COALESCE($7, linked_accounts.dpop_priv...",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as( \"INSERT INTO linked_accounts (user_id, provider, external_id, external_username, access_token, refresh_token, dpop_private_key, metadata) VALUES ($1, $2, $3, $4, $5, $6, $7, $8) ON CONFLICT (user_id, provider, external_id) DO UPDATE SET external_username = COALESCE($4, linked_accounts.external_username), access_token = COALESCE($5, linked_accounts.access_token), refresh_token = COALESCE($6, linked_accounts.refresh_token), dpop_private_key = COALESCE($7, linked_accounts.dpop_priv...",
+              "sqlx::query_as( \"INSERT INTO linked_accounts (user_id, provider, external_id, external_username, access_token, refresh_token, dpop_private_key, metadata) VALUES ($1, $2, $3, $4, $5, $6, $7, $8) ON CONFLICT (user_id, provider, external_id) DO UPDATE SET external_username = COALESCE($4, linked_accounts.external_username), access_token = COALESCE($5, linked_accounts.access_token), refresh_token = COALESCE($6, linked_accounts.refresh_token), dpop_private_key = COALESCE($7, linked_accounts.dpop_priv...",
+              "sqlx::query_as( \"INSERT INTO linked_accounts (user_id, provider, external_id, external_username, access_token, refresh_token, dpop_private_key, metadata) VALUES ($1, $2, $3, $4, $5, $6, $7, $8) ON CONFLICT (user_id, provider, external_id) DO UPDATE SET external_username = COALESCE($4, linked_accounts.external_username), access_token = COALESCE($5, linked_accounts.access_token), refresh_token = COALESCE($6, linked_accounts.refresh_token), dpop_private_key = COALESCE($7, linked_accounts.dpop_priv...",
+              "sqlx::query_as( \"INSERT INTO linked_accounts (user_id, provider, external_id, external_username, access_token, refresh_token, dpop_private_key, metadata) VALUES ($1, $2, $3, $4, $5, $6, $7, $8) ON CONFLICT (user_id, provider, external_id) DO UPDATE SET external_username = COALESCE($4, linked_accounts.external_username), access_token = COALESCE($5, linked_accounts.access_token), refresh_token = COALESCE($6, linked_accounts.refresh_token), dpop_private_key = COALESCE($7, linked_accounts.dpop_priv...",
+              "sqlx::query_as( \"INSERT INTO linked_accounts (user_id, provider, external_id, external_username, access_token, refresh_token, dpop_private_key, metadata) VALUES ($1, $2, $3, $4, $5, $6, $7, $8) ON CONFLICT (user_id, provider, external_id) DO UPDATE SET external_username = COALESCE($4, linked_accounts.external_username), access_token = COALESCE($5, linked_accounts.access_token), refresh_token = COALESCE($6, linked_accounts.refresh_token), dpop_private_key = COALESCE($7, linked_accounts.dpop_priv...",
+              "sqlx::query_as( \"INSERT INTO linked_accounts (user_id, provider, external_id, external_username, access_token, refresh_token, dpop_private_key, metadata) VALUES ($1, $2, $3, $4, $5, $6, $7, $8) ON CONFLICT (user_id, provider, external_id) DO UPDATE SET external_username = COALESCE($4, linked_accounts.external_username), access_token = COALESCE($5, linked_accounts.access_token), refresh_token = COALESCE($6, linked_accounts.refresh_token), dpop_private_key = COALESCE($7, linked_accounts.dpop_priv...",
+              "sqlx::query_as( \"INSERT INTO linked_accounts (user_id, provider, external_id, external_username, access_token, refresh_token, dpop_private_key, metadata) VALUES ($1, $2, $3, $4, $5, $6, $7, $8) ON CONFLICT (user_id, provider, external_id) DO UPDATE SET external_username = COALESCE($4, linked_accounts.external_username), access_token = COALESCE($5, linked_accounts.access_token), refresh_token = COALESCE($6, linked_accounts.refresh_token), dpop_private_key = COALESCE($7, linked_accounts.dpop_priv...",
+              "sqlx::query_as( \"INSERT INTO linked_accounts (user_id, provider, external_id, external_username, access_token, refresh_token, dpop_private_key, metadata) VALUES ($1, $2, $3, $4, $5, $6, $7, $8) ON CONFLICT (user_id, provider, external_id) DO UPDATE SET external_username = COALESCE($4, linked_accounts.external_username), access_token = COALESCE($5, linked_accounts.access_token), refresh_token = COALESCE($6, linked_accounts.refresh_token), dpop_private_key = COALESCE($7, linked_accounts.dpop_priv...",
+              "sqlx::query_as( \"INSERT INTO linked_accounts (user_id, provider, external_id, external_username, access_token, refresh_token, dpop_private_key, metadata) VALUES ($1, $2, $3, $4, $5, $6, $7, $8) ON CONFLICT (user_id, provider, external_id) DO UPDATE SET external_username = COALESCE($4, linked_accounts.external_username), access_token = COALESCE($5, linked_accounts.access_token), refresh_token = COALESCE($6, linked_accounts.refresh_token), dpop_private_key = COALESCE($7, linked_accounts.dpop_priv...",
+              "sqlx::query_as"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query_as( \"INSERT INTO linked_accounts (user_id, provider, external_id, external_username, access_token, refresh_token, dpop_private_key, metadata) VALUES ($1, $2, $3, $4, $5, $6, $7, $8) ON CONFLICT (user_id, provider, external_id) DO UPDATE SET external_username = COALESCE($4, linked_accounts.external_username), access_token = COALESCE($5, linked_accounts.access_token), refresh_token = COALESCE($6, linked_accounts.refresh_token), dpop_private_key = COALESCE($7, linked_accounts.dpop_priv...",
+              "bytescape-server.src.db:sqlx::query_as( \"INSERT INTO linked_accounts (user_id, provider, external_id, external_username, access_token, refresh_token, dpop_private_key, metadata) VALUES ($1, $2, $3, $4, $5, $6, $7, $8) ON CONFLICT (user_id, provider, external_id) DO UPDATE SET external_username = COALESCE($4, linked_accounts.external_username), access_token = COALESCE($5, linked_accounts.access_token), refresh_token = COALESCE($6, linked_accounts.refresh_token), dpop_private_key = COALESCE($7, linked_accounts.dpop_priv...",
+              "bytescape-server.src.db:sqlx::query_as( \"INSERT INTO linked_accounts (user_id, provider, external_id, external_username, access_token, refresh_token, dpop_private_key, metadata) VALUES ($1, $2, $3, $4, $5, $6, $7, $8) ON CONFLICT (user_id, provider, external_id) DO UPDATE SET external_username = COALESCE($4, linked_accounts.external_username), access_token = COALESCE($5, linked_accounts.access_token), refresh_token = COALESCE($6, linked_accounts.refresh_token), dpop_private_key = COALESCE($7, linked_accounts.dpop_priv...",
+              "bytescape-server.src.db:sqlx::query_as( \"INSERT INTO linked_accounts (user_id, provider, external_id, external_username, access_token, refresh_token, dpop_private_key, metadata) VALUES ($1, $2, $3, $4, $5, $6, $7, $8) ON CONFLICT (user_id, provider, external_id) DO UPDATE SET external_username = COALESCE($4, linked_accounts.external_username), access_token = COALESCE($5, linked_accounts.access_token), refresh_token = COALESCE($6, linked_accounts.refresh_token), dpop_private_key = COALESCE($7, linked_accounts.dpop_priv...",
+              "bytescape-server.src.db:sqlx::query_as( \"INSERT INTO linked_accounts (user_id, provider, external_id, external_username, access_token, refresh_token, dpop_private_key, metadata) VALUES ($1, $2, $3, $4, $5, $6, $7, $8) ON CONFLICT (user_id, provider, external_id) DO UPDATE SET external_username = COALESCE($4, linked_accounts.external_username), access_token = COALESCE($5, linked_accounts.access_token), refresh_token = COALESCE($6, linked_accounts.refresh_token), dpop_private_key = COALESCE($7, linked_accounts.dpop_priv...",
+              "bytescape-server.src.db:sqlx::query_as( \"INSERT INTO linked_accounts (user_id, provider, external_id, external_username, access_token, refresh_token, dpop_private_key, metadata) VALUES ($1, $2, $3, $4, $5, $6, $7, $8) ON CONFLICT (user_id, provider, external_id) DO UPDATE SET external_username = COALESCE($4, linked_accounts.external_username), access_token = COALESCE($5, linked_accounts.access_token), refresh_token = COALESCE($6, linked_accounts.refresh_token), dpop_private_key = COALESCE($7, linked_accounts.dpop_priv...",
+              "bytescape-server.src.db:sqlx::query_as( \"INSERT INTO linked_accounts (user_id, provider, external_id, external_username, access_token, refresh_token, dpop_private_key, metadata) VALUES ($1, $2, $3, $4, $5, $6, $7, $8) ON CONFLICT (user_id, provider, external_id) DO UPDATE SET external_username = COALESCE($4, linked_accounts.external_username), access_token = COALESCE($5, linked_accounts.access_token), refresh_token = COALESCE($6, linked_accounts.refresh_token), dpop_private_key = COALESCE($7, linked_accounts.dpop_priv...",
+              "bytescape-server.src.db:sqlx::query_as( \"INSERT INTO linked_accounts (user_id, provider, external_id, external_username, access_token, refresh_token, dpop_private_key, metadata) VALUES ($1, $2, $3, $4, $5, $6, $7, $8) ON CONFLICT (user_id, provider, external_id) DO UPDATE SET external_username = COALESCE($4, linked_accounts.external_username), access_token = COALESCE($5, linked_accounts.access_token), refresh_token = COALESCE($6, linked_accounts.refresh_token), dpop_private_key = COALESCE($7, linked_accounts.dpop_priv...",
+              "bytescape-server.src.db:sqlx::query_as( \"INSERT INTO linked_accounts (user_id, provider, external_id, external_username, access_token, refresh_token, dpop_private_key, metadata) VALUES ($1, $2, $3, $4, $5, $6, $7, $8) ON CONFLICT (user_id, provider, external_id) DO UPDATE SET external_username = COALESCE($4, linked_accounts.external_username), access_token = COALESCE($5, linked_accounts.access_token), refresh_token = COALESCE($6, linked_accounts.refresh_token), dpop_private_key = COALESCE($7, linked_accounts.dpop_priv...",
+              "bytescape-server.src.db:sqlx::query_as"
+            ]
+          }
+        },
+        {
+          "id": "flow-b61d19e571fc9bd3:n3",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/linked_accounts.rs",
+            "start_line": 24,
+            "end_line": 57
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-b61d19e571fc9bd3:e1",
+          "source": "flow-b61d19e571fc9bd3:n1",
+          "target": "flow-b61d19e571fc9bd3:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b61d19e571fc9bd3:e2",
+          "source": "flow-b61d19e571fc9bd3:n2",
+          "target": "flow-b61d19e571fc9bd3:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-46ac0eba3ea020df",
+      "name": "LinkedAccountRow.find_by_user_id",
+      "symbol": "bytescape-server.src.db:LinkedAccountRow.find_by_user_id",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/linked_accounts.rs",
+        "start_line": 59,
+        "end_line": 67
+      },
+      "nodes": [
+        {
+          "id": "flow-46ac0eba3ea020df:n1",
+          "kind": "entry",
+          "label": "LinkedAccountRow.find_by_user_id",
+          "location": {
+            "path": "bytescape-server/src/db/linked_accounts.rs",
+            "start_line": 59,
+            "end_line": 67
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:LinkedAccountRow.find_by_user_id",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-46ac0eba3ea020df:n2",
+          "kind": "call",
+          "label": "Call sqlx::query_as(\"SELECT * FROM linked_accounts WHERE user_id = $1\") .bind(user_id) .fetch_all()",
+          "location": {
+            "path": "bytescape-server/src/db/linked_accounts.rs",
+            "start_line": 63,
+            "end_line": 66
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query_as(\"SELECT * FROM linked_accounts WHERE user_id = $1\") .bind(user_id) .fetch_all(pool) .await",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as(\"SELECT * FROM linked_accounts WHERE user_id = $1\") .bind(user_id) .fetch_all",
+              "sqlx::query_as(\"SELECT * FROM linked_accounts WHERE user_id = $1\") .bind",
+              "sqlx::query_as"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query_as(\"SELECT * FROM linked_accounts WHERE user_id = $1\") .bind(user_id) .fetch_all",
+              "bytescape-server.src.db:sqlx::query_as(\"SELECT * FROM linked_accounts WHERE user_id = $1\") .bind",
+              "bytescape-server.src.db:sqlx::query_as"
+            ]
+          }
+        },
+        {
+          "id": "flow-46ac0eba3ea020df:n3",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/linked_accounts.rs",
+            "start_line": 59,
+            "end_line": 67
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-46ac0eba3ea020df:e1",
+          "source": "flow-46ac0eba3ea020df:n1",
+          "target": "flow-46ac0eba3ea020df:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-46ac0eba3ea020df:e2",
+          "source": "flow-46ac0eba3ea020df:n2",
+          "target": "flow-46ac0eba3ea020df:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-6c2a7ddeeb3646bc",
+      "name": "LinkedAccountRow.find_by_provider_external",
+      "symbol": "bytescape-server.src.db:LinkedAccountRow.find_by_provider_external",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/linked_accounts.rs",
+        "start_line": 69,
+        "end_line": 79
+      },
+      "nodes": [
+        {
+          "id": "flow-6c2a7ddeeb3646bc:n1",
+          "kind": "entry",
+          "label": "LinkedAccountRow.find_by_provider_external",
+          "location": {
+            "path": "bytescape-server/src/db/linked_accounts.rs",
+            "start_line": 69,
+            "end_line": 79
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:LinkedAccountRow.find_by_provider_external",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-6c2a7ddeeb3646bc:n2",
+          "kind": "call",
+          "label": "Call sqlx::query_as(\"SELECT * FROM linked_accounts WHERE provider = $1 AND external_id = $2\") .bind(provider) .bind(ext...",
+          "location": {
+            "path": "bytescape-server/src/db/linked_accounts.rs",
+            "start_line": 74,
+            "end_line": 78
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query_as(\"SELECT * FROM linked_accounts WHERE provider = $1 AND external_id = $2\") .bind(provider) .bind(external_id) .fetch_optional(pool) .await",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as(\"SELECT * FROM linked_accounts WHERE provider = $1 AND external_id = $2\") .bind(provider) .bind(external_id) .fetch_optional",
+              "sqlx::query_as(\"SELECT * FROM linked_accounts WHERE provider = $1 AND external_id = $2\") .bind(provider) .bind",
+              "sqlx::query_as(\"SELECT * FROM linked_accounts WHERE provider = $1 AND external_id = $2\") .bind",
+              "sqlx::query_as"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query_as(\"SELECT * FROM linked_accounts WHERE provider = $1 AND external_id = $2\") .bind(provider) .bind(external_id) .fetch_optional",
+              "bytescape-server.src.db:sqlx::query_as(\"SELECT * FROM linked_accounts WHERE provider = $1 AND external_id = $2\") .bind(provider) .bind",
+              "bytescape-server.src.db:sqlx::query_as(\"SELECT * FROM linked_accounts WHERE provider = $1 AND external_id = $2\") .bind",
+              "bytescape-server.src.db:sqlx::query_as"
+            ]
+          }
+        },
+        {
+          "id": "flow-6c2a7ddeeb3646bc:n3",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/linked_accounts.rs",
+            "start_line": 69,
+            "end_line": 79
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-6c2a7ddeeb3646bc:e1",
+          "source": "flow-6c2a7ddeeb3646bc:n1",
+          "target": "flow-6c2a7ddeeb3646bc:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6c2a7ddeeb3646bc:e2",
+          "source": "flow-6c2a7ddeeb3646bc:n2",
+          "target": "flow-6c2a7ddeeb3646bc:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-4a700fbe52591d05",
+      "name": "LinkedAccountRow.delete",
+      "symbol": "bytescape-server.src.db:LinkedAccountRow.delete",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/linked_accounts.rs",
+        "start_line": 81,
+        "end_line": 87
+      },
+      "nodes": [
+        {
+          "id": "flow-4a700fbe52591d05:n1",
+          "kind": "entry",
+          "label": "LinkedAccountRow.delete",
+          "location": {
+            "path": "bytescape-server/src/db/linked_accounts.rs",
+            "start_line": 81,
+            "end_line": 87
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:LinkedAccountRow.delete",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-4a700fbe52591d05:n2",
+          "kind": "call",
+          "label": "Call sqlx::query(\"DELETE FROM linked_accounts WHERE id = $1\") .bind(id) .execute()",
+          "location": {
+            "path": "bytescape-server/src/db/linked_accounts.rs",
+            "start_line": 82,
+            "end_line": 85
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query(\"DELETE FROM linked_accounts WHERE id = $1\") .bind(id) .execute(pool) .await?",
+          "metadata": {
+            "calls": [
+              "sqlx::query(\"DELETE FROM linked_accounts WHERE id = $1\") .bind(id) .execute",
+              "sqlx::query(\"DELETE FROM linked_accounts WHERE id = $1\") .bind",
+              "sqlx::query"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query(\"DELETE FROM linked_accounts WHERE id = $1\") .bind(id) .execute",
+              "bytescape-server.src.db:sqlx::query(\"DELETE FROM linked_accounts WHERE id = $1\") .bind",
+              "bytescape-server.src.db:sqlx::query"
+            ]
+          }
+        },
+        {
+          "id": "flow-4a700fbe52591d05:n3",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/db/linked_accounts.rs",
+            "start_line": 86,
+            "end_line": 86
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(())",
+          "metadata": {
+            "calls": [
+              "Ok"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:Ok"
+            ]
+          }
+        },
+        {
+          "id": "flow-4a700fbe52591d05:n4",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/linked_accounts.rs",
+            "start_line": 81,
+            "end_line": 87
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-4a700fbe52591d05:e1",
+          "source": "flow-4a700fbe52591d05:n1",
+          "target": "flow-4a700fbe52591d05:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4a700fbe52591d05:e2",
+          "source": "flow-4a700fbe52591d05:n2",
+          "target": "flow-4a700fbe52591d05:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4a700fbe52591d05:e3",
+          "source": "flow-4a700fbe52591d05:n3",
+          "target": "flow-4a700fbe52591d05:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    }
+  ],
+  "enums": {},
+  "constants": {},
+  "dependencies": []
+}

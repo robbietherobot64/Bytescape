@@ -1,0 +1,732 @@
+{
+  "path": "apps/web/src/components/profile/ProfileGrid.tsx",
+  "language": "typescript",
+  "sha256": "0944c58a60ffede533b65d71a134d3e79af46f3163ee76d930b45791c37f45d1",
+  "flows": [
+    {
+      "id": "flow-dbbe56f409dd8e78",
+      "name": "resolveTheme",
+      "symbol": "apps.web.src.components.profile.ProfileGrid:resolveTheme",
+      "language": "typescript",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": false,
+      "location": {
+        "path": "apps/web/src/components/profile/ProfileGrid.tsx",
+        "start_line": 39,
+        "end_line": 41
+      },
+      "nodes": [
+        {
+          "id": "flow-dbbe56f409dd8e78:n1",
+          "kind": "entry",
+          "label": "resolveTheme",
+          "location": {
+            "path": "apps/web/src/components/profile/ProfileGrid.tsx",
+            "start_line": 39,
+            "end_line": 41
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "apps.web.src.components.profile.ProfileGrid:resolveTheme",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-dbbe56f409dd8e78:n2",
+          "kind": "call",
+          "label": "Call themes.find()",
+          "location": {
+            "path": "apps/web/src/components/profile/ProfileGrid.tsx",
+            "start_line": 40,
+            "end_line": 40
+          },
+          "evidence": "VERIFIED",
+          "detail": "return themes.find(t => t.id === themeId);",
+          "metadata": {
+            "calls": [
+              "themes.find"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "apps.web.src.components.profile.ProfileGrid:themes.find"
+            ]
+          }
+        },
+        {
+          "id": "flow-dbbe56f409dd8e78:n3",
+          "kind": "terminal",
+          "label": "Return themes.find(t => t.id === themeId)",
+          "location": {
+            "path": "apps/web/src/components/profile/ProfileGrid.tsx",
+            "start_line": 40,
+            "end_line": 40
+          },
+          "evidence": "VERIFIED",
+          "detail": "return themes.find(t => t.id === themeId);",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-dbbe56f409dd8e78:e1",
+          "source": "flow-dbbe56f409dd8e78:n1",
+          "target": "flow-dbbe56f409dd8e78:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-dbbe56f409dd8e78:e2",
+          "source": "flow-dbbe56f409dd8e78:n2",
+          "target": "flow-dbbe56f409dd8e78:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": false,
+        "default_export": false,
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-b0d7e00e59e85bd0",
+      "name": "ProfileGrid",
+      "symbol": "apps.web.src.components.profile.ProfileGrid:ProfileGrid",
+      "language": "typescript",
+      "framework": "react",
+      "entry_kind": "component",
+      "is_entrypoint": true,
+      "location": {
+        "path": "apps/web/src/components/profile/ProfileGrid.tsx",
+        "start_line": 43,
+        "end_line": 165
+      },
+      "nodes": [
+        {
+          "id": "flow-b0d7e00e59e85bd0:n1",
+          "kind": "entry",
+          "label": "Component: ProfileGrid",
+          "location": {
+            "path": "apps/web/src/components/profile/ProfileGrid.tsx",
+            "start_line": 43,
+            "end_line": 165
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "apps.web.src.components.profile.ProfileGrid:ProfileGrid",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b0d7e00e59e85bd0:n2",
+          "kind": "action",
+          "label": "Set mkLayout",
+          "location": {
+            "path": "apps/web/src/components/profile/ProfileGrid.tsx",
+            "start_line": 61,
+            "end_line": 62
+          },
+          "evidence": "VERIFIED",
+          "detail": "const mkLayout = (widgets: Widget[], cols: number) => widgets.map(w => cols === 1 ? { i: w.id, x: 0, y: w.y, w: 1, h: w.h } : { i: w.id, x: w.x, y: w.y, w: w.w, h: w.h });",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b0d7e00e59e85bd0:n3",
+          "kind": "call",
+          "label": "Call mkLayout()",
+          "location": {
+            "path": "apps/web/src/components/profile/ProfileGrid.tsx",
+            "start_line": 63,
+            "end_line": 69
+          },
+          "evidence": "VERIFIED",
+          "detail": "const layouts = { lg: mkLayout(widgets, 20), md: mkLayout(widgets, 20), sm: widgets.map(w => ({ i: w.id, x: 0, y: w.y, w: 1, h: w.h })), xs: widgets.map(w => ({ i: w.id, x: 0, y: w.y, w: 1, h: w.h })), xxs: widgets.map(w => ({ i: w.id, x: 0, y: w.y, w: 1, h: w.h })), };",
+          "metadata": {
+            "calls": [
+              "mkLayout",
+              "mkLayout",
+              "widgets.map",
+              "widgets.map",
+              "widgets.map"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.profile.ProfileGrid:mkLayout",
+              "apps.web.src.components.profile.ProfileGrid:mkLayout",
+              "apps.web.src.components.profile.ProfileGrid:widgets.map",
+              "apps.web.src.components.profile.ProfileGrid:widgets.map",
+              "apps.web.src.components.profile.ProfileGrid:widgets.map"
+            ]
+          }
+        },
+        {
+          "id": "flow-b0d7e00e59e85bd0:n4",
+          "kind": "call",
+          "label": "Call useCallback()",
+          "location": {
+            "path": "apps/web/src/components/profile/ProfileGrid.tsx",
+            "start_line": 71,
+            "end_line": 84
+          },
+          "evidence": "VERIFIED",
+          "detail": "const handleLayoutChange = useCallback( (currentLayout: Layout) => { if (!onLayoutChange) return; const updated = widgets.map(w => { const found = currentLayout.find(l => l.i === w.id); if (found) { return { ...w, x: found.x, y: found.y, w: found.w, h: found.h }; } return w; }); onLayoutChange(updated); }, [widgets, onLayoutChange] );",
+          "metadata": {
+            "calls": [
+              "useCallback"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.profile.ProfileGrid:useCallback"
+            ]
+          }
+        },
+        {
+          "id": "flow-b0d7e00e59e85bd0:n5",
+          "kind": "call",
+          "label": "Call widgets.map()",
+          "location": {
+            "path": "apps/web/src/components/profile/ProfileGrid.tsx",
+            "start_line": 86,
+            "end_line": 164
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <GridLayout className=\"profile-grid\" layouts={layouts} breakpoints={{ lg: 1200, md: 996, sm: 768, xs: 480, xxs: 0 }} cols={{ lg: 20, md: 20, sm: 1, xs: 1, xxs: 1 }} rowHeight={10} compactType={null} preventCollision={true} margin={[16, 16]} isDraggable={editing} isResizable={editing} onLayoutChange={handleLayoutChange} > {widgets.map((widget, idx) => { const theme = resolveTheme(widget.theme_id, themes); const style: Record<string, string> = {}; if (theme?.background) style['--widget-b...",
+          "metadata": {
+            "calls": [
+              "widgets.map"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.profile.ProfileGrid:widgets.map"
+            ]
+          }
+        },
+        {
+          "id": "flow-b0d7e00e59e85bd0:n6",
+          "kind": "terminal",
+          "label": "Return ( <GridLayout className=\"profile-grid\" layouts={layouts} breakpoints={{ lg: 1200, md: 996, sm: 768, xs: 480, xxs...",
+          "location": {
+            "path": "apps/web/src/components/profile/ProfileGrid.tsx",
+            "start_line": 86,
+            "end_line": 164
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <GridLayout className=\"profile-grid\" layouts={layouts} breakpoints={{ lg: 1200, md: 996, sm: 768, xs: 480, xxs: 0 }} cols={{ lg: 20, md: 20, sm: 1, xs: 1, xxs: 1 }} rowHeight={10} compactType={null} preventCollision={true} margin={[16, 16]} isDraggable={editing} isResizable={editing} onLayoutChange={handleLayoutChange} > {widgets.map((widget, idx) => { const theme = resolveTheme(widget.theme_id, themes); const style: Record<string, string> = {}; if (theme?.background) style['--widget-b...",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-b0d7e00e59e85bd0:e1",
+          "source": "flow-b0d7e00e59e85bd0:n1",
+          "target": "flow-b0d7e00e59e85bd0:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b0d7e00e59e85bd0:e2",
+          "source": "flow-b0d7e00e59e85bd0:n2",
+          "target": "flow-b0d7e00e59e85bd0:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b0d7e00e59e85bd0:e3",
+          "source": "flow-b0d7e00e59e85bd0:n3",
+          "target": "flow-b0d7e00e59e85bd0:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b0d7e00e59e85bd0:e4",
+          "source": "flow-b0d7e00e59e85bd0:n4",
+          "target": "flow-b0d7e00e59e85bd0:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b0d7e00e59e85bd0:e5",
+          "source": "flow-b0d7e00e59e85bd0:n5",
+          "target": "flow-b0d7e00e59e85bd0:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": true,
+        "default_export": true,
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-767fbc585dfe376a",
+      "name": "renderWidget",
+      "symbol": "apps.web.src.components.profile.ProfileGrid:renderWidget",
+      "language": "typescript",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": true,
+      "location": {
+        "path": "apps/web/src/components/profile/ProfileGrid.tsx",
+        "start_line": 167,
+        "end_line": 224
+      },
+      "nodes": [
+        {
+          "id": "flow-767fbc585dfe376a:n1",
+          "kind": "entry",
+          "label": "renderWidget",
+          "location": {
+            "path": "apps/web/src/components/profile/ProfileGrid.tsx",
+            "start_line": 167,
+            "end_line": 224
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "apps.web.src.components.profile.ProfileGrid:renderWidget",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-767fbc585dfe376a:n2",
+          "kind": "decision",
+          "label": "Switch on widget.widget_type",
+          "location": {
+            "path": "apps/web/src/components/profile/ProfileGrid.tsx",
+            "start_line": 183,
+            "end_line": 223
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "condition": "widget.widget_type",
+            "domain": "type",
+            "values": [
+              "'custom_links'",
+              "'followers'",
+              "'following'",
+              "'friends'",
+              "'interests'",
+              "'music_player'",
+              "'navigation'",
+              "'photo_gallery'",
+              "'posts'",
+              "'profile_header'",
+              "'status'"
+            ],
+            "subject": "widget.widget_type",
+            "operator": "switch",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "'profile_header'",
+                "outcome": "returns",
+                "implicit": false
+              },
+              {
+                "label": "'navigation'",
+                "outcome": "returns",
+                "implicit": false
+              },
+              {
+                "label": "'friends'",
+                "outcome": "returns",
+                "implicit": false
+              },
+              {
+                "label": "'following'",
+                "outcome": "returns",
+                "implicit": false
+              },
+              {
+                "label": "'followers'",
+                "outcome": "returns",
+                "implicit": false
+              },
+              {
+                "label": "'music_player'",
+                "outcome": "returns",
+                "implicit": false
+              },
+              {
+                "label": "'photo_gallery'",
+                "outcome": "returns",
+                "implicit": false
+              },
+              {
+                "label": "'custom_links'",
+                "outcome": "returns",
+                "implicit": false
+              },
+              {
+                "label": "'status'",
+                "outcome": "returns",
+                "implicit": false
+              },
+              {
+                "label": "'interests'",
+                "outcome": "returns",
+                "implicit": false
+              },
+              {
+                "label": "'posts'",
+                "outcome": "returns",
+                "implicit": false
+              },
+              {
+                "label": "default",
+                "outcome": "returns",
+                "implicit": false
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-767fbc585dfe376a:n3",
+          "kind": "terminal",
+          "label": "Return <WidgetProfileHeader widget={widget} profile={profile} editing={editing} editForm={opts.editForm} onEditFormChan...",
+          "location": {
+            "path": "apps/web/src/components/profile/ProfileGrid.tsx",
+            "start_line": 185,
+            "end_line": 185
+          },
+          "evidence": "VERIFIED",
+          "detail": "return <WidgetProfileHeader widget={widget} profile={profile} editing={editing} editForm={opts.editForm} onEditFormChange={opts.onEditFormChange} onDataChange={(data) => opts.onWidgetDataChange?.(widget.id, data)} />;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-767fbc585dfe376a:n4",
+          "kind": "terminal",
+          "label": "Return ( <WidgetNavigation navItems={opts.navItems || []} activeNav={opts.activeNav || 'profile'} onNavSelect={opts.onN...",
+          "location": {
+            "path": "apps/web/src/components/profile/ProfileGrid.tsx",
+            "start_line": 187,
+            "end_line": 196
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <WidgetNavigation navItems={opts.navItems || []} activeNav={opts.activeNav || 'profile'} onNavSelect={opts.onNavSelect || (() => {})} onAddPage={opts.onAddPage || (() => {})} onRemovePage={opts.onRemovePage || (() => {})} isOwnProfile={profile.is_own_profile} /> );",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-767fbc585dfe376a:n5",
+          "kind": "terminal",
+          "label": "Return <WidgetFriends username={profile.username} onViewProfile={opts.onViewProfile} />",
+          "location": {
+            "path": "apps/web/src/components/profile/ProfileGrid.tsx",
+            "start_line": 198,
+            "end_line": 198
+          },
+          "evidence": "VERIFIED",
+          "detail": "return <WidgetFriends username={profile.username} onViewProfile={opts.onViewProfile} />;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-767fbc585dfe376a:n6",
+          "kind": "terminal",
+          "label": "Return <WidgetFollowing username={profile.username} onViewProfile={opts.onViewProfile} />",
+          "location": {
+            "path": "apps/web/src/components/profile/ProfileGrid.tsx",
+            "start_line": 200,
+            "end_line": 200
+          },
+          "evidence": "VERIFIED",
+          "detail": "return <WidgetFollowing username={profile.username} onViewProfile={opts.onViewProfile} />;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-767fbc585dfe376a:n7",
+          "kind": "terminal",
+          "label": "Return ( <WidgetFollowers username={profile.username} isOwn={profile.is_own_profile} onViewProfile={opts.onViewProfile}...",
+          "location": {
+            "path": "apps/web/src/components/profile/ProfileGrid.tsx",
+            "start_line": 202,
+            "end_line": 208
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <WidgetFollowers username={profile.username} isOwn={profile.is_own_profile} onViewProfile={opts.onViewProfile} /> );",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-767fbc585dfe376a:n8",
+          "kind": "terminal",
+          "label": "Return <WidgetMusicPlayer widget={widget} editing={editing} onDataChange={(data) => opts.onWidgetDataChange?.(widget.id...",
+          "location": {
+            "path": "apps/web/src/components/profile/ProfileGrid.tsx",
+            "start_line": 210,
+            "end_line": 210
+          },
+          "evidence": "VERIFIED",
+          "detail": "return <WidgetMusicPlayer widget={widget} editing={editing} onDataChange={(data) => opts.onWidgetDataChange?.(widget.id, data)} />;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-767fbc585dfe376a:n9",
+          "kind": "terminal",
+          "label": "Return <WidgetPhotoGallery widget={widget} editing={editing} onDataChange={(data) => opts.onWidgetDataChange?.(widget.i...",
+          "location": {
+            "path": "apps/web/src/components/profile/ProfileGrid.tsx",
+            "start_line": 212,
+            "end_line": 212
+          },
+          "evidence": "VERIFIED",
+          "detail": "return <WidgetPhotoGallery widget={widget} editing={editing} onDataChange={(data) => opts.onWidgetDataChange?.(widget.id, data)} />;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-767fbc585dfe376a:n10",
+          "kind": "terminal",
+          "label": "Return <WidgetCustomLinks widget={widget} editing={editing} onDataChange={(data) => opts.onWidgetDataChange?.(widget.id...",
+          "location": {
+            "path": "apps/web/src/components/profile/ProfileGrid.tsx",
+            "start_line": 214,
+            "end_line": 214
+          },
+          "evidence": "VERIFIED",
+          "detail": "return <WidgetCustomLinks widget={widget} editing={editing} onDataChange={(data) => opts.onWidgetDataChange?.(widget.id, data)} />;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-767fbc585dfe376a:n11",
+          "kind": "terminal",
+          "label": "Return <WidgetStatus widget={widget} editing={editing} onDataChange={(data) => opts.onWidgetDataChange?.(widget.id, dat...",
+          "location": {
+            "path": "apps/web/src/components/profile/ProfileGrid.tsx",
+            "start_line": 216,
+            "end_line": 216
+          },
+          "evidence": "VERIFIED",
+          "detail": "return <WidgetStatus widget={widget} editing={editing} onDataChange={(data) => opts.onWidgetDataChange?.(widget.id, data)} />;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-767fbc585dfe376a:n12",
+          "kind": "terminal",
+          "label": "Return <WidgetInterests profile={profile} isOwnProfile={profile.is_own_profile} />",
+          "location": {
+            "path": "apps/web/src/components/profile/ProfileGrid.tsx",
+            "start_line": 218,
+            "end_line": 218
+          },
+          "evidence": "VERIFIED",
+          "detail": "return <WidgetInterests profile={profile} isOwnProfile={profile.is_own_profile} />;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-767fbc585dfe376a:n13",
+          "kind": "terminal",
+          "label": "Return <WidgetPosts username={profile.username} />",
+          "location": {
+            "path": "apps/web/src/components/profile/ProfileGrid.tsx",
+            "start_line": 220,
+            "end_line": 220
+          },
+          "evidence": "VERIFIED",
+          "detail": "return <WidgetPosts username={profile.username} />;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-767fbc585dfe376a:n14",
+          "kind": "terminal",
+          "label": "Return <div style={{ color: 'var(--text-muted)' }}>Unknown widget: {widget.widget_type}</div>",
+          "location": {
+            "path": "apps/web/src/components/profile/ProfileGrid.tsx",
+            "start_line": 222,
+            "end_line": 222
+          },
+          "evidence": "VERIFIED",
+          "detail": "return <div style={{ color: 'var(--text-muted)' }}>Unknown widget: {widget.widget_type}</div>;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-767fbc585dfe376a:e1",
+          "source": "flow-767fbc585dfe376a:n1",
+          "target": "flow-767fbc585dfe376a:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-767fbc585dfe376a:e2",
+          "source": "flow-767fbc585dfe376a:n2",
+          "target": "flow-767fbc585dfe376a:n3",
+          "label": "'profile_header'",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-767fbc585dfe376a:e3",
+          "source": "flow-767fbc585dfe376a:n2",
+          "target": "flow-767fbc585dfe376a:n4",
+          "label": "'navigation'",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-767fbc585dfe376a:e4",
+          "source": "flow-767fbc585dfe376a:n2",
+          "target": "flow-767fbc585dfe376a:n5",
+          "label": "'friends'",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-767fbc585dfe376a:e5",
+          "source": "flow-767fbc585dfe376a:n2",
+          "target": "flow-767fbc585dfe376a:n6",
+          "label": "'following'",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-767fbc585dfe376a:e6",
+          "source": "flow-767fbc585dfe376a:n2",
+          "target": "flow-767fbc585dfe376a:n7",
+          "label": "'followers'",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-767fbc585dfe376a:e7",
+          "source": "flow-767fbc585dfe376a:n2",
+          "target": "flow-767fbc585dfe376a:n8",
+          "label": "'music_player'",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-767fbc585dfe376a:e8",
+          "source": "flow-767fbc585dfe376a:n2",
+          "target": "flow-767fbc585dfe376a:n9",
+          "label": "'photo_gallery'",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-767fbc585dfe376a:e9",
+          "source": "flow-767fbc585dfe376a:n2",
+          "target": "flow-767fbc585dfe376a:n10",
+          "label": "'custom_links'",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-767fbc585dfe376a:e10",
+          "source": "flow-767fbc585dfe376a:n2",
+          "target": "flow-767fbc585dfe376a:n11",
+          "label": "'status'",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-767fbc585dfe376a:e11",
+          "source": "flow-767fbc585dfe376a:n2",
+          "target": "flow-767fbc585dfe376a:n12",
+          "label": "'interests'",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-767fbc585dfe376a:e12",
+          "source": "flow-767fbc585dfe376a:n2",
+          "target": "flow-767fbc585dfe376a:n13",
+          "label": "'posts'",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-767fbc585dfe376a:e13",
+          "source": "flow-767fbc585dfe376a:n2",
+          "target": "flow-767fbc585dfe376a:n14",
+          "label": "default",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": true,
+        "default_export": false,
+        "test": false,
+        "performs_auth_check": false
+      }
+    }
+  ],
+  "enums": {},
+  "constants": {},
+  "dependencies": [
+    "apps/web/src/utils/api.ts",
+    "apps/web/src/components/profile/widgets/WidgetProfileHeader.tsx",
+    "apps/web/src/components/profile/widgets/WidgetNavigation.tsx",
+    "apps/web/src/components/profile/widgets/WidgetFriends.tsx",
+    "apps/web/src/components/profile/widgets/WidgetFollowing.tsx",
+    "apps/web/src/components/profile/widgets/WidgetFollowers.tsx",
+    "apps/web/src/components/profile/widgets/WidgetMusicPlayer.tsx",
+    "apps/web/src/components/profile/widgets/WidgetPhotoGallery.tsx",
+    "apps/web/src/components/profile/widgets/WidgetCustomLinks.tsx",
+    "apps/web/src/components/profile/widgets/WidgetStatus.tsx",
+    "apps/web/src/components/profile/widgets/WidgetInterests.tsx",
+    "apps/web/src/components/profile/widgets/WidgetPosts.tsx",
+    "apps/web/src/components/profile/ProfileNav.tsx"
+  ]
+}

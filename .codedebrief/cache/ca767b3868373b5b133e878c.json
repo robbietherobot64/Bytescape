@@ -1,0 +1,536 @@
+{
+  "path": "apps/web/src/components/ComposerModal.tsx",
+  "language": "typescript",
+  "sha256": "3446ab8519d517242d21972a36671dfac324738be5b381c8db96000b3dbce848",
+  "flows": [
+    {
+      "id": "flow-801b47e8605d5fce",
+      "name": "ComposerModal",
+      "symbol": "apps.web.src.components.ComposerModal:ComposerModal",
+      "language": "typescript",
+      "framework": "react",
+      "entry_kind": "component",
+      "is_entrypoint": true,
+      "location": {
+        "path": "apps/web/src/components/ComposerModal.tsx",
+        "start_line": 12,
+        "end_line": 219
+      },
+      "nodes": [
+        {
+          "id": "flow-801b47e8605d5fce:n1",
+          "kind": "entry",
+          "label": "Component: ComposerModal",
+          "location": {
+            "path": "apps/web/src/components/ComposerModal.tsx",
+            "start_line": 12,
+            "end_line": 219
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "apps.web.src.components.ComposerModal:ComposerModal",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-801b47e8605d5fce:n2",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "apps/web/src/components/ComposerModal.tsx",
+            "start_line": 13,
+            "end_line": 13
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [content, setContent] = useState('');",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.ComposerModal:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-801b47e8605d5fce:n3",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "apps/web/src/components/ComposerModal.tsx",
+            "start_line": 14,
+            "end_line": 14
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [visibility, setVisibility] = useState<'public' | 'followers' | 'friends'>('public');",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.ComposerModal:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-801b47e8605d5fce:n4",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "apps/web/src/components/ComposerModal.tsx",
+            "start_line": 15,
+            "end_line": 15
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [selectedPlatforms, setSelectedPlatforms] = useState<string[]>(['bluesky']);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.ComposerModal:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-801b47e8605d5fce:n5",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "apps/web/src/components/ComposerModal.tsx",
+            "start_line": 16,
+            "end_line": 16
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [mediaFiles, setMediaFiles] = useState<File[]>([]);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.ComposerModal:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-801b47e8605d5fce:n6",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "apps/web/src/components/ComposerModal.tsx",
+            "start_line": 17,
+            "end_line": 17
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [charCount, setCharCount] = useState(0);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.ComposerModal:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-801b47e8605d5fce:n7",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "apps/web/src/components/ComposerModal.tsx",
+            "start_line": 18,
+            "end_line": 18
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [submitting, setSubmitting] = useState(false);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.ComposerModal:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-801b47e8605d5fce:n8",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "apps/web/src/components/ComposerModal.tsx",
+            "start_line": 19,
+            "end_line": 19
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [error, setError] = useState('');",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.ComposerModal:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-801b47e8605d5fce:n9",
+          "kind": "action",
+          "label": "Set maxChars",
+          "location": {
+            "path": "apps/web/src/components/ComposerModal.tsx",
+            "start_line": 20,
+            "end_line": 20
+          },
+          "evidence": "VERIFIED",
+          "detail": "const maxChars = 300;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-801b47e8605d5fce:n10",
+          "kind": "action",
+          "label": "// Platform toggles reflect the user's LINKED accounts. A plain post should",
+          "location": {
+            "path": "apps/web/src/components/ComposerModal.tsx",
+            "start_line": 22,
+            "end_line": 22
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Platform toggles reflect the user's LINKED accounts. A plain post should",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-801b47e8605d5fce:n11",
+          "kind": "action",
+          "label": "// reach every linked network (owner bug: Mastodon was missing entirely — only",
+          "location": {
+            "path": "apps/web/src/components/ComposerModal.tsx",
+            "start_line": 23,
+            "end_line": 23
+          },
+          "evidence": "VERIFIED",
+          "detail": "// reach every linked network (owner bug: Mastodon was missing entirely — only",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-801b47e8605d5fce:n12",
+          "kind": "action",
+          "label": "// a Bluesky toggle shipped — so posts never reached the home instance). The",
+          "location": {
+            "path": "apps/web/src/components/ComposerModal.tsx",
+            "start_line": 24,
+            "end_line": 24
+          },
+          "evidence": "VERIFIED",
+          "detail": "// a Bluesky toggle shipped — so posts never reached the home instance). The",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-801b47e8605d5fce:n13",
+          "kind": "action",
+          "label": "// toggles show + default-select each linked provider, so \"regular posting\"",
+          "location": {
+            "path": "apps/web/src/components/ComposerModal.tsx",
+            "start_line": 25,
+            "end_line": 25
+          },
+          "evidence": "VERIFIED",
+          "detail": "// toggles show + default-select each linked provider, so \"regular posting\"",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-801b47e8605d5fce:n14",
+          "kind": "action",
+          "label": "// reaches both Bluesky and the Mastodon home instance for an M-linked user.",
+          "location": {
+            "path": "apps/web/src/components/ComposerModal.tsx",
+            "start_line": 26,
+            "end_line": 26
+          },
+          "evidence": "VERIFIED",
+          "detail": "// reaches both Bluesky and the Mastodon home instance for an M-linked user.",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-801b47e8605d5fce:n15",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "apps/web/src/components/ComposerModal.tsx",
+            "start_line": 27,
+            "end_line": 27
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [linkedProviders, setLinkedProviders] = useState<string[]>([]);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.ComposerModal:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-801b47e8605d5fce:n16",
+          "kind": "call",
+          "label": "Call useEffect()",
+          "location": {
+            "path": "apps/web/src/components/ComposerModal.tsx",
+            "start_line": 28,
+            "end_line": 47
+          },
+          "evidence": "VERIFIED",
+          "detail": "useEffect(() => { let alive = true; accountApi.list() .then((accts: LinkedAccount[]) => { if (!alive) return; // Native (bound) identities have no `linked_accounts` row, so a // provider backed only by one can't crosspost (the API answers // \"No … account linked\") — exclude them from the toggles. const provs: string[] = Array.from(new Set( (accts || []) .filter((a: LinkedAccount) => !a.is_native) .map((a: LinkedAccount) => a.provider) .filter((p: string) => p === 'bluesky' || p === 'mastodon'),...",
+          "metadata": {
+            "calls": [
+              "useEffect"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.ComposerModal:useEffect"
+            ]
+          }
+        },
+        {
+          "id": "flow-801b47e8605d5fce:n17",
+          "kind": "action",
+          "label": "Set handleSubmit",
+          "location": {
+            "path": "apps/web/src/components/ComposerModal.tsx",
+            "start_line": 49,
+            "end_line": 105
+          },
+          "evidence": "VERIFIED",
+          "detail": "const handleSubmit = async () => { if (!content.trim() && mediaFiles.length === 0) return; if (charCount > maxChars) return; setSubmitting(true); try { const token = localStorage.getItem('bytescape_token'); const mediaUrls: string[] = []; for (const file of mediaFiles) { const formData = new FormData(); formData.append('file', file); const res = await fetch(`${API}/api/media/upload`, { method: 'POST', headers: { Authorization: `Bearer ${token}` }, body: formData, }); if (res.ok) { const data =....",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-801b47e8605d5fce:n18",
+          "kind": "call",
+          "label": "Call mediaFiles.map()",
+          "location": {
+            "path": "apps/web/src/components/ComposerModal.tsx",
+            "start_line": 107,
+            "end_line": 218
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <div className=\"composer-modal-overlay\" onClick={onClose}> <div className=\"composer-modal\" onClick={e => e.stopPropagation()}> <header className=\"composer-header\"> <h3>Compose Post</h3> <button onClick={onClose} className=\"composer-close\">&times;</button> </header> <textarea className=\"composer-textarea\" placeholder=\"What's on your mind?\" value={content} onChange={e => { setContent(e.target.value); setCharCount(e.target.value.length); }} rows={5} disabled={submitting} /> <div className...",
+          "metadata": {
+            "calls": [
+              "mediaFiles.map",
+              "[ { id: 'bluesky', emoji: '\\u{1F98B}', name: 'Bluesky' }, { id: 'mastodon', emoji: '\\u{1F42C}', name: 'Mastodon' }, ].filter(p => linkedProviders.length === 0 || linkedProviders.includes(p.id)) .map",
+              "[ { id: 'bluesky', emoji: '\\u{1F98B}', name: 'Bluesky' }, { id: 'mastodon', emoji: '\\u{1F42C}', name: 'Mastodon' }, ].filter",
+              "content.trim"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.ComposerModal:mediaFiles.map",
+              "apps.web.src.components.ComposerModal:[ { id: 'bluesky', emoji: '\\u{1F98B}', name: 'Bluesky' }, { id: 'mastodon', emoji: '\\u{1F42C}', name: 'Mastodon' }, ].filter(p => linkedProviders.length === 0 || linkedProviders.includes(p.id)) .map",
+              "apps.web.src.components.ComposerModal:[ { id: 'bluesky', emoji: '\\u{1F98B}', name: 'Bluesky' }, { id: 'mastodon', emoji: '\\u{1F42C}', name: 'Mastodon' }, ].filter",
+              "apps.web.src.components.ComposerModal:content.trim"
+            ]
+          }
+        },
+        {
+          "id": "flow-801b47e8605d5fce:n19",
+          "kind": "terminal",
+          "label": "Return ( <div className=\"composer-modal-overlay\" onClick={onClose}> <div className=\"composer-modal\" onClick={e => e.sto...",
+          "location": {
+            "path": "apps/web/src/components/ComposerModal.tsx",
+            "start_line": 107,
+            "end_line": 218
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <div className=\"composer-modal-overlay\" onClick={onClose}> <div className=\"composer-modal\" onClick={e => e.stopPropagation()}> <header className=\"composer-header\"> <h3>Compose Post</h3> <button onClick={onClose} className=\"composer-close\">&times;</button> </header> <textarea className=\"composer-textarea\" placeholder=\"What's on your mind?\" value={content} onChange={e => { setContent(e.target.value); setCharCount(e.target.value.length); }} rows={5} disabled={submitting} /> <div className...",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-801b47e8605d5fce:e1",
+          "source": "flow-801b47e8605d5fce:n1",
+          "target": "flow-801b47e8605d5fce:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-801b47e8605d5fce:e2",
+          "source": "flow-801b47e8605d5fce:n2",
+          "target": "flow-801b47e8605d5fce:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-801b47e8605d5fce:e3",
+          "source": "flow-801b47e8605d5fce:n3",
+          "target": "flow-801b47e8605d5fce:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-801b47e8605d5fce:e4",
+          "source": "flow-801b47e8605d5fce:n4",
+          "target": "flow-801b47e8605d5fce:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-801b47e8605d5fce:e5",
+          "source": "flow-801b47e8605d5fce:n5",
+          "target": "flow-801b47e8605d5fce:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-801b47e8605d5fce:e6",
+          "source": "flow-801b47e8605d5fce:n6",
+          "target": "flow-801b47e8605d5fce:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-801b47e8605d5fce:e7",
+          "source": "flow-801b47e8605d5fce:n7",
+          "target": "flow-801b47e8605d5fce:n8",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-801b47e8605d5fce:e8",
+          "source": "flow-801b47e8605d5fce:n8",
+          "target": "flow-801b47e8605d5fce:n9",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-801b47e8605d5fce:e9",
+          "source": "flow-801b47e8605d5fce:n9",
+          "target": "flow-801b47e8605d5fce:n10",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-801b47e8605d5fce:e10",
+          "source": "flow-801b47e8605d5fce:n10",
+          "target": "flow-801b47e8605d5fce:n11",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-801b47e8605d5fce:e11",
+          "source": "flow-801b47e8605d5fce:n11",
+          "target": "flow-801b47e8605d5fce:n12",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-801b47e8605d5fce:e12",
+          "source": "flow-801b47e8605d5fce:n12",
+          "target": "flow-801b47e8605d5fce:n13",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-801b47e8605d5fce:e13",
+          "source": "flow-801b47e8605d5fce:n13",
+          "target": "flow-801b47e8605d5fce:n14",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-801b47e8605d5fce:e14",
+          "source": "flow-801b47e8605d5fce:n14",
+          "target": "flow-801b47e8605d5fce:n15",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-801b47e8605d5fce:e15",
+          "source": "flow-801b47e8605d5fce:n15",
+          "target": "flow-801b47e8605d5fce:n16",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-801b47e8605d5fce:e16",
+          "source": "flow-801b47e8605d5fce:n16",
+          "target": "flow-801b47e8605d5fce:n17",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-801b47e8605d5fce:e17",
+          "source": "flow-801b47e8605d5fce:n17",
+          "target": "flow-801b47e8605d5fce:n18",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-801b47e8605d5fce:e18",
+          "source": "flow-801b47e8605d5fce:n18",
+          "target": "flow-801b47e8605d5fce:n19",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": true,
+        "default_export": true,
+        "test": false,
+        "performs_auth_check": false
+      }
+    }
+  ],
+  "enums": {},
+  "constants": {},
+  "dependencies": [
+    "apps/web/src/utils/api.ts"
+  ]
+}

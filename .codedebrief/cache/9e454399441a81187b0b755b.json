@@ -1,0 +1,312 @@
+{
+  "path": "apps/web/src/components/stories/StoriesExplorer.tsx",
+  "language": "typescript",
+  "sha256": "2c37df5c9fbf569c39f1f76b764e5edec857dc0462bd9ca7d0e415d12d5e77ac",
+  "flows": [
+    {
+      "id": "flow-1235214d35916474",
+      "name": "StoriesExplorer",
+      "symbol": "apps.web.src.components.stories.StoriesExplorer:StoriesExplorer",
+      "language": "typescript",
+      "framework": "react",
+      "entry_kind": "component",
+      "is_entrypoint": true,
+      "location": {
+        "path": "apps/web/src/components/stories/StoriesExplorer.tsx",
+        "start_line": 6,
+        "end_line": 90
+      },
+      "nodes": [
+        {
+          "id": "flow-1235214d35916474:n1",
+          "kind": "entry",
+          "label": "Component: StoriesExplorer",
+          "location": {
+            "path": "apps/web/src/components/stories/StoriesExplorer.tsx",
+            "start_line": 6,
+            "end_line": 90
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "apps.web.src.components.stories.StoriesExplorer:StoriesExplorer",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-1235214d35916474:n2",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "apps/web/src/components/stories/StoriesExplorer.tsx",
+            "start_line": 13,
+            "end_line": 13
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [groups, setGroups] = useState<StoryGroup[]>([]);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.stories.StoriesExplorer:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-1235214d35916474:n3",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "apps/web/src/components/stories/StoriesExplorer.tsx",
+            "start_line": 14,
+            "end_line": 14
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [total, setTotal] = useState(0);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.stories.StoriesExplorer:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-1235214d35916474:n4",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "apps/web/src/components/stories/StoriesExplorer.tsx",
+            "start_line": 15,
+            "end_line": 15
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [sort, setSort] = useState('recent');",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.stories.StoriesExplorer:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-1235214d35916474:n5",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "apps/web/src/components/stories/StoriesExplorer.tsx",
+            "start_line": 16,
+            "end_line": 16
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [person, setPerson] = useState('');",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.stories.StoriesExplorer:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-1235214d35916474:n6",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "apps/web/src/components/stories/StoriesExplorer.tsx",
+            "start_line": 17,
+            "end_line": 17
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [kind, setKind] = useState('both');",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.stories.StoriesExplorer:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-1235214d35916474:n7",
+          "kind": "call",
+          "label": "Call useCallback()",
+          "location": {
+            "path": "apps/web/src/components/stories/StoriesExplorer.tsx",
+            "start_line": 19,
+            "end_line": 24
+          },
+          "evidence": "VERIFIED",
+          "detail": "const load = useCallback(() => { storiesApi.explorer({ sort, person, kind, limit: 50 }).then((r) => { setGroups(r.groups); setTotal(r.total); }).catch(() => {}); }, [sort, person, kind]);",
+          "metadata": {
+            "calls": [
+              "useCallback"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.stories.StoriesExplorer:useCallback"
+            ]
+          }
+        },
+        {
+          "id": "flow-1235214d35916474:n8",
+          "kind": "call",
+          "label": "Call useEffect()",
+          "location": {
+            "path": "apps/web/src/components/stories/StoriesExplorer.tsx",
+            "start_line": 26,
+            "end_line": 28
+          },
+          "evidence": "VERIFIED",
+          "detail": "useEffect(() => { load(); }, [load]);",
+          "metadata": {
+            "calls": [
+              "useEffect"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.stories.StoriesExplorer:useEffect"
+            ]
+          }
+        },
+        {
+          "id": "flow-1235214d35916474:n9",
+          "kind": "call",
+          "label": "Call groups.map()",
+          "location": {
+            "path": "apps/web/src/components/stories/StoriesExplorer.tsx",
+            "start_line": 30,
+            "end_line": 89
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <div className=\"composer-modal-overlay\" onClick={onClose}> <div className=\"composer-modal stories-explorer\" onClick={(e) => e.stopPropagation()}> <div className=\"story-composer-tabs\"> <span className=\"stories-explorer-title\">✦ Stories</span> <button className=\"btn story-composer-close\" onClick={onClose}>×</button> </div> <div className=\"stories-explorer-controls\"> <select className=\"btn\" value={sort} onChange={(e) => setSort(e.target.value)}> <option value=\"recent\">Most recent</option>...",
+          "metadata": {
+            "calls": [
+              "groups.map"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.stories.StoriesExplorer:groups.map"
+            ]
+          }
+        },
+        {
+          "id": "flow-1235214d35916474:n10",
+          "kind": "terminal",
+          "label": "Return ( <div className=\"composer-modal-overlay\" onClick={onClose}> <div className=\"composer-modal stories-explorer\" on...",
+          "location": {
+            "path": "apps/web/src/components/stories/StoriesExplorer.tsx",
+            "start_line": 30,
+            "end_line": 89
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <div className=\"composer-modal-overlay\" onClick={onClose}> <div className=\"composer-modal stories-explorer\" onClick={(e) => e.stopPropagation()}> <div className=\"story-composer-tabs\"> <span className=\"stories-explorer-title\">✦ Stories</span> <button className=\"btn story-composer-close\" onClick={onClose}>×</button> </div> <div className=\"stories-explorer-controls\"> <select className=\"btn\" value={sort} onChange={(e) => setSort(e.target.value)}> <option value=\"recent\">Most recent</option>...",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-1235214d35916474:e1",
+          "source": "flow-1235214d35916474:n1",
+          "target": "flow-1235214d35916474:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-1235214d35916474:e2",
+          "source": "flow-1235214d35916474:n2",
+          "target": "flow-1235214d35916474:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-1235214d35916474:e3",
+          "source": "flow-1235214d35916474:n3",
+          "target": "flow-1235214d35916474:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-1235214d35916474:e4",
+          "source": "flow-1235214d35916474:n4",
+          "target": "flow-1235214d35916474:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-1235214d35916474:e5",
+          "source": "flow-1235214d35916474:n5",
+          "target": "flow-1235214d35916474:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-1235214d35916474:e6",
+          "source": "flow-1235214d35916474:n6",
+          "target": "flow-1235214d35916474:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-1235214d35916474:e7",
+          "source": "flow-1235214d35916474:n7",
+          "target": "flow-1235214d35916474:n8",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-1235214d35916474:e8",
+          "source": "flow-1235214d35916474:n8",
+          "target": "flow-1235214d35916474:n9",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-1235214d35916474:e9",
+          "source": "flow-1235214d35916474:n9",
+          "target": "flow-1235214d35916474:n10",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": true,
+        "default_export": true,
+        "test": false,
+        "performs_auth_check": false
+      }
+    }
+  ],
+  "enums": {},
+  "constants": {},
+  "dependencies": [
+    "apps/web/src/utils/api.ts",
+    "apps/web/src/components/stories/StoryArchiveList.tsx"
+  ]
+}

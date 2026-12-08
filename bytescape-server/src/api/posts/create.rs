@@ -127,23 +127,63 @@ pub(super) async fn create_post_handler(
             .flatten();
 
             if let Some((did,)) = pds_account {
+                let post_created = chrono::Utc::now();
                 let record = serde_json::json!({
                     "$type": "app.bsky.feed.post",
                     "text": &req.content,
-                    "createdAt": chrono::Utc::now().to_rfc3339(),
+                    "createdAt": post_created.to_rfc3339(),
                 });
 
-                let rkey = format!("{}", post.id);
+                // `app.bsky.feed.post` is a `"key": "tid"` lexicon: records
+                // with UUID rkeys are out-of-spec and the AppView silently
+                // discards them (posts were invisible on Bluesky while the
+                // repo held them). TID here, like the reshare/story paths.
+                let rkey = {
+                    use rsky_common::tid::Ticker;
+                    Ticker::new().next(None).0
+                };
                 match crate::pds::create_record_internal(
-                    &state.db, &did, "app.bsky.feed.post", Some(&rkey), &record, Some(&state.config.domain),
+                    &state.db, &did, "app.bsky.feed.post", Some(&rkey), &record, Some(&state.config.domain), true,
                 ).await {
                     Ok((uri, cid, _rev)) => {
                         tracing::info!("PDS createRecord: {} (cid={})", uri, cid);
+                        // Keep the posts-row ↔ repo-record association: the
+                        // delete path resolves the record key from here, and
+                        // the wall dedupes the row against its index twins.
+                        let _ = sqlx::query(
+                            "UPDATE posts SET ap_object_id = $1 WHERE id = $2",
+                        )
+                        .bind(&uri)
+                        .bind(post.id)
+                        .execute(&state.db)
+                        .await;
+                        // Self-index for feeds: our PDS writes do not loop
+                        // back through the network firehose (same reason as
+                        // story reshares self-index).
+                        if let Err(e) = crate::appview::consumer::upsert_appview_post(
+                            &state.db,
+                            &uri,
+                            &cid,
+                            &did,
+                            &req.content,
+                            None,
+                            None,
+                            post_created,
+                        )
+                        .await
+                        {
+                            tracing::warn!("feed self-index failed for {}: {}", uri, e);
+                        }
                     }
                     Err(e) => {
                         tracing::warn!("PDS createRecord failed (post still stored in DB): {}", e);
                     }
                 }
+            } else {
+                tracing::warn!(
+                    "[native_create] no pds_accounts row for user {user_id} — \
+                     public post stored locally only (no PDS record, no AP bridge federation)"
+                );
             }
         }
     } else if req.platforms.iter().any(|p| p == "bluesky") {
@@ -207,10 +247,10 @@ pub(super) async fn create_post_handler(
                             Err(e) => Err(format!("Failed to decode DPoP key: {}", e)),
                         }
                     } else {
-                        oauth::bluesky::create_post(&http, &pds, &access_token, did, &req.content, &req.media_urls, req.link_url.as_deref()).await
+                        oauth::bluesky::create_post(&state.db, &acct, &req.content, &req.media_urls, req.link_url.as_deref()).await
                     }
                 } else {
-                    oauth::bluesky::create_post(&http, &pds, &access_token, did, &req.content, &req.media_urls, req.link_url.as_deref()).await
+                    oauth::bluesky::create_post(&state.db, &acct, &req.content, &req.media_urls, req.link_url.as_deref()).await
                 };
 
                 match create_result {
@@ -231,13 +271,12 @@ pub(super) async fn create_post_handler(
         }
     }
 
-    // ── Load linked accounts (used for Mastodon cross-posting) ──
+    // ── Load linked accounts (used for cross-posting) ──
     let accounts = db::accounts::LinkedAccountRow::find_by_user(&state.db, user_id)
         .await
         .map_err(AppError::Database)?;
 
     // AP federation delivery removed — Sprint 1 (AP subtraction)
-    // Mastodon cross-posting via REST API is handled below in the cross-post section.
 
     // ── Cross-post to external platforms (non-authoritative accounts only) ──
 
@@ -273,17 +312,11 @@ pub(super) async fn create_post_handler(
                     }
                 } else {
                     tracing::info!("[bluesky_crosspost] empty dpop key, falling back to Bearer");
-                    oauth::bluesky::create_post(
-                        &http, &pds, &acct.access_token, did,
-                        &req.content, &req.media_urls, req.link_url.as_deref(),
-                    ).await
+                    oauth::bluesky::create_post(&state.db, &acct, &req.content, &req.media_urls, req.link_url.as_deref()).await
                 }
             } else {
                 tracing::info!("[bluesky_crosspost] no dpop key, falling back to Bearer");
-                oauth::bluesky::create_post(
-                    &http, &pds, &acct.access_token, did,
-                    &req.content, &req.media_urls, req.link_url.as_deref(),
-                ).await
+                oauth::bluesky::create_post(&state.db, &acct, &req.content, &req.media_urls, req.link_url.as_deref()).await
             };
 
             match create_result {
@@ -326,128 +359,55 @@ pub(super) async fn create_post_handler(
         }
     }
 
-    // Cross-post to Mastodon
-    // Always cross-post to linked Mastodon accounts (restores pre-Sprint-9 behavior)
+    // Cross-post to the linked Mastodon account's HOME INSTANCE — M-linked
+    // users post through their home instance (design.md Decision 1): the status
+    // is written to their instance's REST API as their real home actor. The
+    // earlier code only cross-posted to Bluesky, so a post targeting Mastodon
+    // silently never reached the home instance (owner bug).
     if req.platforms.iter().any(|p| p == "mastodon") {
+        tracing::info!("[mastodon_crosspost] attempting Mastodon home-instance post");
+        let http = reqwest::Client::new();
         if let Some(acct) = accounts.iter().find(|a| a.provider == "mastodon") {
-            let instance = acct.metadata["instance"]
-                .as_str()
-                .unwrap_or("mastodon.social");
-
-            let client = oauth::mastodon::MastodonApiClient::new(&acct.access_token, instance);
-
-            // Upload media to Mastodon first if there are media URLs
-            let mut media_ids: Vec<String> = Vec::new();
-            let upload_root = std::env::current_dir().unwrap_or_else(|_| std::path::PathBuf::from("."));
-            tracing::info!("[mastodon_crosspost] media_urls: {:?}", req.media_urls);
-            for media_url in &req.media_urls {
-                let bytes_result = if media_url.starts_with("/uploads/") {
-                    let rel_path = media_url.trim_start_matches("/uploads/");
-                    let file_path = upload_root.join("uploads").join(rel_path);
-                    tracing::info!("[mastodon_crosspost] Reading file from disk: {}", file_path.display());
-                    std::fs::read(&file_path).map_err(|e| {
-                        let msg = format!("Failed to read {}: {}", file_path.display(), e);
-                        tracing::error!("[mastodon_crosspost] {}", msg);
-                        msg
-                    })
-                } else {
-                    let msg = "Unsupported media URL format (expected /uploads/ prefix)".to_string();
-                    tracing::error!("[mastodon_crosspost] {}", msg);
-                    Err(msg)
-                };
-                let (file_bytes_vec, mime) = match bytes_result {
-                    Ok(bytes) => {
-                        let mime = if media_url.ends_with(".png") { "image/png" }
-                            else if media_url.ends_with(".gif") { "image/gif" }
-                            else if media_url.ends_with(".webp") { "image/webp" }
-                            else if media_url.ends_with(".mp4") { "video/mp4" }
-                            else { "image/jpeg" };
-                        (bytes, mime.to_string())
-                    }
-                    Err(e) => {
-                        errors.push(format!("Mastodon media read: {}", e));
-                        continue;
-                    }
-                };
-                tracing::info!("[mastodon_crosspost] Uploading {} bytes (mime={}) to Mastodon", file_bytes_vec.len(), mime);
-                match client.upload_media(file_bytes_vec, &mime, None).await {
-                    Ok(mid) => {
-                        tracing::info!("[mastodon_crosspost] Media uploaded, id={}", mid);
-                        media_ids.push(mid);
-                    }
-                    Err(e) => {
-                        let msg = format!("Mastodon media upload failed: {}", e);
-                        tracing::error!("[mastodon_crosspost] {}", msg);
-                        errors.push(msg);
-                    }
+            match super::mastodon_home_instance(acct) {
+                Err(e) => {
+                    let m = format!("Mastodon cross-post failed: {}", e);
+                    tracing::error!("[mastodon_crosspost] {}", m);
+                    errors.push(m.clone());
+                    cross_posts.push(CrossPostResult { platform: "mastodon".into(), ok: false, url: None, error: Some(m) });
                 }
-            }
-
-            // Determine status text: use 📷 for media-only posts, error for truly empty
-            let status_text = if req.content.trim().is_empty() && !media_ids.is_empty() {
-                "📷".to_string()
-            } else if req.content.trim().is_empty() && media_ids.is_empty() {
-                let msg = "Mastodon post has no text and no uploaded media".to_string();
-                tracing::error!("[mastodon_crosspost] {}", msg);
-                errors.push(msg.clone());
-                cross_posts.push(CrossPostResult {
-                    platform: "mastodon".into(),
-                    ok: false,
-                    url: None,
-                    error: Some(msg),
-                });
-                String::new()
-            } else {
-                req.content.clone()
-            };
-
-            // Map visibility
-            let mastodon_visibility = match visibility.as_str() {
-                "public" => "public",
-                "followers" | "friends" => "private",
-                _ => "public",
-            };
-
-            // Only post if we have text or media to send
-            if !status_text.is_empty() || !media_ids.is_empty() {
-                match client.post_status(&status_text, media_ids, mastodon_visibility).await {
-                    Ok((status_id, status_url)) => {
-                        let external_handle = format!("@{}@{}", acct.external_username, instance);
-                        match db::cross_posts::CrossPostRow::create(
-                            &state.db, post.id, user_id, "mastodon", &status_url,
-                            Some(&status_id), Some(&external_handle),
-                        ).await {
-                            Ok(_) => tracing::info!("[cross_post] Stored mastodon cross_post for post {}", post.id),
-                            Err(e) => tracing::error!("[cross_post] Failed to store mastodon cross_post: {}", e),
+                Ok(instance) => {
+                    // Status text = content + link (the home instance auto-links).
+                    let status_text = match &req.link_url {
+                        Some(l) if !l.trim().is_empty() => format!("{}\n\n{}", req.content, l),
+                        _ => req.content.clone(),
+                    };
+                    match oauth::mastodon::post_status(&http, &instance, &acct.access_token, &status_text, "public").await {
+                        Ok(v) => {
+                            let status_id = v["id"].as_str().unwrap_or("").to_string();
+                            let status_url = v["url"].as_str().unwrap_or("").to_string();
+                            let external_handle = format!("@{}", acct.external_username);
+                            if !status_id.is_empty() {
+                                if let Err(e) = db::cross_posts::CrossPostRow::create(
+                                    &state.db, post.id, user_id, "mastodon", &status_id,
+                                    Some(&status_url), Some(&external_handle),
+                                ).await {
+                                    tracing::error!("[cross_post] Failed to store mastodon cross_post: {}", e);
+                                }
+                            }
+                            cross_posts.push(CrossPostResult { platform: "mastodon".into(), ok: true, url: Some(status_url), error: None });
                         }
-                        cross_posts.push(CrossPostResult {
-                            platform: "mastodon".into(),
-                            ok: true,
-                            url: Some(status_url),
-                            error: None,
-                        });
-                    }
-                    Err(e) => {
-                        let err_msg = format!("Mastodon cross-post failed: {}", e);
-                        tracing::error!("[mastodon_crosspost] {}", err_msg);
-                        errors.push(err_msg.clone());
-                        cross_posts.push(CrossPostResult {
-                            platform: "mastodon".into(),
-                            ok: false,
-                            url: None,
-                            error: Some(e),
-                        });
+                        Err(e) => {
+                            let m = format!("Mastodon cross-post failed: {}", e);
+                            tracing::error!("[mastodon_crosspost] {}", m);
+                            errors.push(m.clone());
+                            cross_posts.push(CrossPostResult { platform: "mastodon".into(), ok: false, url: None, error: Some(e.to_string()) });
+                        }
                     }
                 }
             }
         } else {
             errors.push("No Mastodon account linked".into());
-            cross_posts.push(CrossPostResult {
-                platform: "mastodon".into(),
-                ok: false,
-                url: None,
-                error: Some("No Mastodon account linked".into()),
-            });
+            cross_posts.push(CrossPostResult { platform: "mastodon".into(), ok: false, url: None, error: Some("No Mastodon account linked".into()) });
         }
     }
 

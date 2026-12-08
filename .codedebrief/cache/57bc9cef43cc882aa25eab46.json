@@ -1,0 +1,253 @@
+{
+  "path": "bytescape-frontend/src/components/TerminalBoot.tsx",
+  "language": "typescript",
+  "sha256": "aedaa0889fa688bce147538cdbb72a93eab5b377f9286597afa7efc803e59098",
+  "flows": [
+    {
+      "id": "flow-192af3147ba7fe44",
+      "name": "TerminalBoot",
+      "symbol": "bytescape-frontend.src.components.TerminalBoot:TerminalBoot",
+      "language": "typescript",
+      "framework": "react",
+      "entry_kind": "component",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-frontend/src/components/TerminalBoot.tsx",
+        "start_line": 17,
+        "end_line": 61
+      },
+      "nodes": [
+        {
+          "id": "flow-192af3147ba7fe44:n1",
+          "kind": "entry",
+          "label": "Component: TerminalBoot",
+          "location": {
+            "path": "bytescape-frontend/src/components/TerminalBoot.tsx",
+            "start_line": 17,
+            "end_line": 61
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-frontend.src.components.TerminalBoot:TerminalBoot",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-192af3147ba7fe44:n2",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/components/TerminalBoot.tsx",
+            "start_line": 18,
+            "end_line": 18
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [lines, setLines] = useState<Line[]>([]);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.TerminalBoot:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-192af3147ba7fe44:n3",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/components/TerminalBoot.tsx",
+            "start_line": 19,
+            "end_line": 19
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [done, setDone] = useState(false);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.TerminalBoot:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-192af3147ba7fe44:n4",
+          "kind": "call",
+          "label": "Call useRef()",
+          "location": {
+            "path": "bytescape-frontend/src/components/TerminalBoot.tsx",
+            "start_line": 20,
+            "end_line": 20
+          },
+          "evidence": "VERIFIED",
+          "detail": "const started = useRef(false);",
+          "metadata": {
+            "calls": [
+              "useRef"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.TerminalBoot:useRef"
+            ]
+          }
+        },
+        {
+          "id": "flow-192af3147ba7fe44:n5",
+          "kind": "call",
+          "label": "Call useEffect()",
+          "location": {
+            "path": "bytescape-frontend/src/components/TerminalBoot.tsx",
+            "start_line": 22,
+            "end_line": 37
+          },
+          "evidence": "VERIFIED",
+          "detail": "useEffect(() => { if (started.current) return; started.current = true; let i = 0; const next = () => { if (i < LINES.length) { setLines(prev => [...prev, LINES[i]]); i++; setTimeout(next, LINES[i - 1].delay); } else { setDone(true); } }; next(); }, []);",
+          "metadata": {
+            "calls": [
+              "useEffect"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.TerminalBoot:useEffect"
+            ]
+          }
+        },
+        {
+          "id": "flow-192af3147ba7fe44:n6",
+          "kind": "call",
+          "label": "Call useEffect()",
+          "location": {
+            "path": "bytescape-frontend/src/components/TerminalBoot.tsx",
+            "start_line": 39,
+            "end_line": 44
+          },
+          "evidence": "VERIFIED",
+          "detail": "useEffect(() => { if (done) { const t = setTimeout(() => onComplete(), 1200); return () => clearTimeout(t); } }, [done, onComplete]);",
+          "metadata": {
+            "calls": [
+              "useEffect"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.TerminalBoot:useEffect"
+            ]
+          }
+        },
+        {
+          "id": "flow-192af3147ba7fe44:n7",
+          "kind": "call",
+          "label": "Call lines.filter(l => l).map()",
+          "location": {
+            "path": "bytescape-frontend/src/components/TerminalBoot.tsx",
+            "start_line": 46,
+            "end_line": 60
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <div className=\"fullscreen\"> <div className=\"terminal-title\">BYTESCAPE</div> {lines.filter(l => l).map((l, i) => ( <div key={i} className=\"line\"> {l.text}{i === lines.length - 1 && !done && <span className=\"cursor\">▌</span>} </div> ))} {done && ( <div className=\"line\" style={{ marginTop: 8 }}> <span className=\"cursor\">▌</span> </div> )} </div> );",
+          "metadata": {
+            "calls": [
+              "lines.filter(l => l).map",
+              "lines.filter"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.TerminalBoot:lines.filter(l => l).map",
+              "bytescape-frontend.src.components.TerminalBoot:lines.filter"
+            ]
+          }
+        },
+        {
+          "id": "flow-192af3147ba7fe44:n8",
+          "kind": "terminal",
+          "label": "Return ( <div className=\"fullscreen\"> <div className=\"terminal-title\">BYTESCAPE</div> {lines.filter(l => l).map((l, i)...",
+          "location": {
+            "path": "bytescape-frontend/src/components/TerminalBoot.tsx",
+            "start_line": 46,
+            "end_line": 60
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <div className=\"fullscreen\"> <div className=\"terminal-title\">BYTESCAPE</div> {lines.filter(l => l).map((l, i) => ( <div key={i} className=\"line\"> {l.text}{i === lines.length - 1 && !done && <span className=\"cursor\">▌</span>} </div> ))} {done && ( <div className=\"line\" style={{ marginTop: 8 }}> <span className=\"cursor\">▌</span> </div> )} </div> );",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-192af3147ba7fe44:e1",
+          "source": "flow-192af3147ba7fe44:n1",
+          "target": "flow-192af3147ba7fe44:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-192af3147ba7fe44:e2",
+          "source": "flow-192af3147ba7fe44:n2",
+          "target": "flow-192af3147ba7fe44:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-192af3147ba7fe44:e3",
+          "source": "flow-192af3147ba7fe44:n3",
+          "target": "flow-192af3147ba7fe44:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-192af3147ba7fe44:e4",
+          "source": "flow-192af3147ba7fe44:n4",
+          "target": "flow-192af3147ba7fe44:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-192af3147ba7fe44:e5",
+          "source": "flow-192af3147ba7fe44:n5",
+          "target": "flow-192af3147ba7fe44:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-192af3147ba7fe44:e6",
+          "source": "flow-192af3147ba7fe44:n6",
+          "target": "flow-192af3147ba7fe44:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-192af3147ba7fe44:e7",
+          "source": "flow-192af3147ba7fe44:n7",
+          "target": "flow-192af3147ba7fe44:n8",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": true,
+        "default_export": true,
+        "test": false,
+        "performs_auth_check": false
+      }
+    }
+  ],
+  "enums": {},
+  "constants": {},
+  "dependencies": []
+}

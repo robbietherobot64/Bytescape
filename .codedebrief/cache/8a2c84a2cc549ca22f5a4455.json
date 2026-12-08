@@ -1,0 +1,1470 @@
+{
+  "path": "bytescape-server/src/ap/store.rs",
+  "language": "rust",
+  "sha256": "3ff9b13338388715c2a47001527aab716eb01b98ef4f3f75faede3d05bab5895",
+  "flows": [
+    {
+      "id": "flow-dc047fb5522569cf",
+      "name": "insert_activity",
+      "symbol": "bytescape-server.src.ap:insert_activity",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/ap/store.rs",
+        "start_line": 22,
+        "end_line": 52
+      },
+      "nodes": [
+        {
+          "id": "flow-dc047fb5522569cf:n1",
+          "kind": "entry",
+          "label": "insert_activity",
+          "location": {
+            "path": "bytescape-server/src/ap/store.rs",
+            "start_line": 22,
+            "end_line": 52
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.ap:insert_activity",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-dc047fb5522569cf:n2",
+          "kind": "action",
+          "label": "// Bare ON CONFLICT DO NOTHING covers BOTH unique columns (id PK and the",
+          "location": {
+            "path": "bytescape-server/src/ap/store.rs",
+            "start_line": 32,
+            "end_line": 32
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Bare ON CONFLICT DO NOTHING covers BOTH unique columns (id PK and the",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-dc047fb5522569cf:n3",
+          "kind": "action",
+          "label": "// local_uri undoable-original slot): one undoable original per record.",
+          "location": {
+            "path": "bytescape-server/src/ap/store.rs",
+            "start_line": 33,
+            "end_line": 33
+          },
+          "evidence": "VERIFIED",
+          "detail": "// local_uri undoable-original slot): one undoable original per record.",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-dc047fb5522569cf:n4",
+          "kind": "action",
+          "label": "// user_id is derived from the owning local actor (NULL for remote actors",
+          "location": {
+            "path": "bytescape-server/src/ap/store.rs",
+            "start_line": 34,
+            "end_line": 34
+          },
+          "evidence": "VERIFIED",
+          "detail": "// user_id is derived from the owning local actor (NULL for remote actors",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-dc047fb5522569cf:n5",
+          "kind": "action",
+          "label": "// and for retirement-staging rows): migration 087's ON DELETE CASCADE is",
+          "location": {
+            "path": "bytescape-server/src/ap/store.rs",
+            "start_line": 35,
+            "end_line": 35
+          },
+          "evidence": "VERIFIED",
+          "detail": "// and for retirement-staging rows): migration 087's ON DELETE CASCADE is",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-dc047fb5522569cf:n6",
+          "kind": "action",
+          "label": "// what guarantees \"federated artifacts do not outlive their account\".",
+          "location": {
+            "path": "bytescape-server/src/ap/store.rs",
+            "start_line": 36,
+            "end_line": 36
+          },
+          "evidence": "VERIFIED",
+          "detail": "// what guarantees \"federated artifacts do not outlive their account\".",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-dc047fb5522569cf:n7",
+          "kind": "call",
+          "label": "Call sqlx::query( \"INSERT INTO ap_activities (id, actor_id, activity_type, object_id, local_uri, direction, payload, us...",
+          "location": {
+            "path": "bytescape-server/src/ap/store.rs",
+            "start_line": 37,
+            "end_line": 50
+          },
+          "evidence": "VERIFIED",
+          "detail": "let r = sqlx::query( \"INSERT INTO ap_activities (id, actor_id, activity_type, object_id, local_uri, direction, payload, user_id) \\ VALUES ($1, $2, $3, $4, $5, $6, $7, (SELECT id FROM users WHERE ap_actor_id = $2)) \\ ON CONFLICT DO NOTHING\", ) .bind(id) .bind(actor_id) .bind(activity_type) .bind(object_id) .bind(local_uri) .bind(direction) .bind(payload) .execute(&mut *tx) .await?;",
+          "metadata": {
+            "calls": [
+              "sqlx::query( \"INSERT INTO ap_activities (id, actor_id, activity_type, object_id, local_uri, direction, payload, user_id) \\ VALUES ($1, $2, $3, $4, $5, $6, $7, (SELECT id FROM users WHERE ap_actor_id = $2)) \\ ON CONFLICT DO NOTHING\", ) .bind(id) .bind(actor_id) .bind(activity_type) .bind(object_id) .bind(local_uri) .bind(direction) .bind(payload) .execute",
+              "sqlx::query( \"INSERT INTO ap_activities (id, actor_id, activity_type, object_id, local_uri, direction, payload, user_id) \\ VALUES ($1, $2, $3, $4, $5, $6, $7, (SELECT id FROM users WHERE ap_actor_id = $2)) \\ ON CONFLICT DO NOTHING\", ) .bind(id) .bind(actor_id) .bind(activity_type) .bind(object_id) .bind(local_uri) .bind(direction) .bind",
+              "sqlx::query( \"INSERT INTO ap_activities (id, actor_id, activity_type, object_id, local_uri, direction, payload, user_id) \\ VALUES ($1, $2, $3, $4, $5, $6, $7, (SELECT id FROM users WHERE ap_actor_id = $2)) \\ ON CONFLICT DO NOTHING\", ) .bind(id) .bind(actor_id) .bind(activity_type) .bind(object_id) .bind(local_uri) .bind",
+              "sqlx::query( \"INSERT INTO ap_activities (id, actor_id, activity_type, object_id, local_uri, direction, payload, user_id) \\ VALUES ($1, $2, $3, $4, $5, $6, $7, (SELECT id FROM users WHERE ap_actor_id = $2)) \\ ON CONFLICT DO NOTHING\", ) .bind(id) .bind(actor_id) .bind(activity_type) .bind(object_id) .bind",
+              "sqlx::query( \"INSERT INTO ap_activities (id, actor_id, activity_type, object_id, local_uri, direction, payload, user_id) \\ VALUES ($1, $2, $3, $4, $5, $6, $7, (SELECT id FROM users WHERE ap_actor_id = $2)) \\ ON CONFLICT DO NOTHING\", ) .bind(id) .bind(actor_id) .bind(activity_type) .bind",
+              "sqlx::query( \"INSERT INTO ap_activities (id, actor_id, activity_type, object_id, local_uri, direction, payload, user_id) \\ VALUES ($1, $2, $3, $4, $5, $6, $7, (SELECT id FROM users WHERE ap_actor_id = $2)) \\ ON CONFLICT DO NOTHING\", ) .bind(id) .bind(actor_id) .bind",
+              "sqlx::query( \"INSERT INTO ap_activities (id, actor_id, activity_type, object_id, local_uri, direction, payload, user_id) \\ VALUES ($1, $2, $3, $4, $5, $6, $7, (SELECT id FROM users WHERE ap_actor_id = $2)) \\ ON CONFLICT DO NOTHING\", ) .bind(id) .bind",
+              "sqlx::query( \"INSERT INTO ap_activities (id, actor_id, activity_type, object_id, local_uri, direction, payload, user_id) \\ VALUES ($1, $2, $3, $4, $5, $6, $7, (SELECT id FROM users WHERE ap_actor_id = $2)) \\ ON CONFLICT DO NOTHING\", ) .bind",
+              "sqlx::query"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.ap:sqlx::query( \"INSERT INTO ap_activities (id, actor_id, activity_type, object_id, local_uri, direction, payload, user_id) \\ VALUES ($1, $2, $3, $4, $5, $6, $7, (SELECT id FROM users WHERE ap_actor_id = $2)) \\ ON CONFLICT DO NOTHING\", ) .bind(id) .bind(actor_id) .bind(activity_type) .bind(object_id) .bind(local_uri) .bind(direction) .bind(payload) .execute",
+              "bytescape-server.src.ap:sqlx::query( \"INSERT INTO ap_activities (id, actor_id, activity_type, object_id, local_uri, direction, payload, user_id) \\ VALUES ($1, $2, $3, $4, $5, $6, $7, (SELECT id FROM users WHERE ap_actor_id = $2)) \\ ON CONFLICT DO NOTHING\", ) .bind(id) .bind(actor_id) .bind(activity_type) .bind(object_id) .bind(local_uri) .bind(direction) .bind",
+              "bytescape-server.src.ap:sqlx::query( \"INSERT INTO ap_activities (id, actor_id, activity_type, object_id, local_uri, direction, payload, user_id) \\ VALUES ($1, $2, $3, $4, $5, $6, $7, (SELECT id FROM users WHERE ap_actor_id = $2)) \\ ON CONFLICT DO NOTHING\", ) .bind(id) .bind(actor_id) .bind(activity_type) .bind(object_id) .bind(local_uri) .bind",
+              "bytescape-server.src.ap:sqlx::query( \"INSERT INTO ap_activities (id, actor_id, activity_type, object_id, local_uri, direction, payload, user_id) \\ VALUES ($1, $2, $3, $4, $5, $6, $7, (SELECT id FROM users WHERE ap_actor_id = $2)) \\ ON CONFLICT DO NOTHING\", ) .bind(id) .bind(actor_id) .bind(activity_type) .bind(object_id) .bind",
+              "bytescape-server.src.ap:sqlx::query( \"INSERT INTO ap_activities (id, actor_id, activity_type, object_id, local_uri, direction, payload, user_id) \\ VALUES ($1, $2, $3, $4, $5, $6, $7, (SELECT id FROM users WHERE ap_actor_id = $2)) \\ ON CONFLICT DO NOTHING\", ) .bind(id) .bind(actor_id) .bind(activity_type) .bind",
+              "bytescape-server.src.ap:sqlx::query( \"INSERT INTO ap_activities (id, actor_id, activity_type, object_id, local_uri, direction, payload, user_id) \\ VALUES ($1, $2, $3, $4, $5, $6, $7, (SELECT id FROM users WHERE ap_actor_id = $2)) \\ ON CONFLICT DO NOTHING\", ) .bind(id) .bind(actor_id) .bind",
+              "bytescape-server.src.ap:sqlx::query( \"INSERT INTO ap_activities (id, actor_id, activity_type, object_id, local_uri, direction, payload, user_id) \\ VALUES ($1, $2, $3, $4, $5, $6, $7, (SELECT id FROM users WHERE ap_actor_id = $2)) \\ ON CONFLICT DO NOTHING\", ) .bind(id) .bind",
+              "bytescape-server.src.ap:sqlx::query( \"INSERT INTO ap_activities (id, actor_id, activity_type, object_id, local_uri, direction, payload, user_id) \\ VALUES ($1, $2, $3, $4, $5, $6, $7, (SELECT id FROM users WHERE ap_actor_id = $2)) \\ ON CONFLICT DO NOTHING\", ) .bind",
+              "bytescape-server.src.ap:sqlx::query"
+            ]
+          }
+        },
+        {
+          "id": "flow-dc047fb5522569cf:n8",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/ap/store.rs",
+            "start_line": 51,
+            "end_line": 51
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(r.rows_affected() > 0)",
+          "metadata": {
+            "calls": [
+              "Ok",
+              "r.rows_affected"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.ap:Ok",
+              "bytescape-server.src.ap:r.rows_affected"
+            ]
+          }
+        },
+        {
+          "id": "flow-dc047fb5522569cf:n9",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/ap/store.rs",
+            "start_line": 22,
+            "end_line": 52
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-dc047fb5522569cf:e1",
+          "source": "flow-dc047fb5522569cf:n1",
+          "target": "flow-dc047fb5522569cf:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-dc047fb5522569cf:e2",
+          "source": "flow-dc047fb5522569cf:n2",
+          "target": "flow-dc047fb5522569cf:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-dc047fb5522569cf:e3",
+          "source": "flow-dc047fb5522569cf:n3",
+          "target": "flow-dc047fb5522569cf:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-dc047fb5522569cf:e4",
+          "source": "flow-dc047fb5522569cf:n4",
+          "target": "flow-dc047fb5522569cf:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-dc047fb5522569cf:e5",
+          "source": "flow-dc047fb5522569cf:n5",
+          "target": "flow-dc047fb5522569cf:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-dc047fb5522569cf:e6",
+          "source": "flow-dc047fb5522569cf:n6",
+          "target": "flow-dc047fb5522569cf:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-dc047fb5522569cf:e7",
+          "source": "flow-dc047fb5522569cf:n7",
+          "target": "flow-dc047fb5522569cf:n8",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-dc047fb5522569cf:e8",
+          "source": "flow-dc047fb5522569cf:n8",
+          "target": "flow-dc047fb5522569cf:n9",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-c5cc07bb0d3603bf",
+      "name": "enqueue_for_inboxes",
+      "symbol": "bytescape-server.src.ap:enqueue_for_inboxes",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/ap/store.rs",
+        "start_line": 55,
+        "end_line": 73
+      },
+      "nodes": [
+        {
+          "id": "flow-c5cc07bb0d3603bf:n1",
+          "kind": "entry",
+          "label": "enqueue_for_inboxes",
+          "location": {
+            "path": "bytescape-server/src/ap/store.rs",
+            "start_line": 55,
+            "end_line": 73
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.ap:enqueue_for_inboxes",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-c5cc07bb0d3603bf:n2",
+          "kind": "action",
+          "label": "let mut created = 0u32",
+          "location": {
+            "path": "bytescape-server/src/ap/store.rs",
+            "start_line": 60,
+            "end_line": 60
+          },
+          "evidence": "VERIFIED",
+          "detail": "let mut created = 0u32;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-c5cc07bb0d3603bf:n3",
+          "kind": "action",
+          "label": "Repeat: for inbox in inboxes",
+          "location": {
+            "path": "bytescape-server/src/ap/store.rs",
+            "start_line": 61,
+            "end_line": 71
+          },
+          "evidence": "INFERRED",
+          "detail": "for inbox in inboxes { let r = sqlx::query( \"INSERT INTO ap_delivery_queue (activity_id, inbox_url) VALUES ($1, $2) \\ ON CONFLICT (activity_id, inbox_url) DO NOTHING\", ) .bind(activity_id) .bind(inbox) .execute(&mut *tx) .await?; created += r.rows_affected() as u32; }",
+          "metadata": {
+            "loop": true,
+            "body_outcome": "falls_through",
+            "has_else": false,
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-c5cc07bb0d3603bf:n4",
+          "kind": "call",
+          "label": "Call sqlx::query( \"INSERT INTO ap_delivery_queue (activity_id, inbox_url) VALUES ($1, $2) \\ ON CONFLICT (activity_id, i...",
+          "location": {
+            "path": "bytescape-server/src/ap/store.rs",
+            "start_line": 62,
+            "end_line": 69
+          },
+          "evidence": "VERIFIED",
+          "detail": "let r = sqlx::query( \"INSERT INTO ap_delivery_queue (activity_id, inbox_url) VALUES ($1, $2) \\ ON CONFLICT (activity_id, inbox_url) DO NOTHING\", ) .bind(activity_id) .bind(inbox) .execute(&mut *tx) .await?;",
+          "metadata": {
+            "calls": [
+              "sqlx::query( \"INSERT INTO ap_delivery_queue (activity_id, inbox_url) VALUES ($1, $2) \\ ON CONFLICT (activity_id, inbox_url) DO NOTHING\", ) .bind(activity_id) .bind(inbox) .execute",
+              "sqlx::query( \"INSERT INTO ap_delivery_queue (activity_id, inbox_url) VALUES ($1, $2) \\ ON CONFLICT (activity_id, inbox_url) DO NOTHING\", ) .bind(activity_id) .bind",
+              "sqlx::query( \"INSERT INTO ap_delivery_queue (activity_id, inbox_url) VALUES ($1, $2) \\ ON CONFLICT (activity_id, inbox_url) DO NOTHING\", ) .bind",
+              "sqlx::query"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.ap:sqlx::query( \"INSERT INTO ap_delivery_queue (activity_id, inbox_url) VALUES ($1, $2) \\ ON CONFLICT (activity_id, inbox_url) DO NOTHING\", ) .bind(activity_id) .bind(inbox) .execute",
+              "bytescape-server.src.ap:sqlx::query( \"INSERT INTO ap_delivery_queue (activity_id, inbox_url) VALUES ($1, $2) \\ ON CONFLICT (activity_id, inbox_url) DO NOTHING\", ) .bind(activity_id) .bind",
+              "bytescape-server.src.ap:sqlx::query( \"INSERT INTO ap_delivery_queue (activity_id, inbox_url) VALUES ($1, $2) \\ ON CONFLICT (activity_id, inbox_url) DO NOTHING\", ) .bind",
+              "bytescape-server.src.ap:sqlx::query"
+            ]
+          }
+        },
+        {
+          "id": "flow-c5cc07bb0d3603bf:n5",
+          "kind": "call",
+          "label": "Call r.rows_affected()",
+          "location": {
+            "path": "bytescape-server/src/ap/store.rs",
+            "start_line": 70,
+            "end_line": 70
+          },
+          "evidence": "VERIFIED",
+          "detail": "created += r.rows_affected() as u32",
+          "metadata": {
+            "calls": [
+              "r.rows_affected"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.ap:r.rows_affected"
+            ]
+          }
+        },
+        {
+          "id": "flow-c5cc07bb0d3603bf:n6",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/ap/store.rs",
+            "start_line": 72,
+            "end_line": 72
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(created)",
+          "metadata": {
+            "calls": [
+              "Ok"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.ap:Ok"
+            ]
+          }
+        },
+        {
+          "id": "flow-c5cc07bb0d3603bf:n7",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/ap/store.rs",
+            "start_line": 55,
+            "end_line": 73
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-c5cc07bb0d3603bf:e1",
+          "source": "flow-c5cc07bb0d3603bf:n1",
+          "target": "flow-c5cc07bb0d3603bf:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-c5cc07bb0d3603bf:e2",
+          "source": "flow-c5cc07bb0d3603bf:n2",
+          "target": "flow-c5cc07bb0d3603bf:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-c5cc07bb0d3603bf:e3",
+          "source": "flow-c5cc07bb0d3603bf:n3",
+          "target": "flow-c5cc07bb0d3603bf:n4",
+          "label": "Iteration",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-c5cc07bb0d3603bf:e4",
+          "source": "flow-c5cc07bb0d3603bf:n4",
+          "target": "flow-c5cc07bb0d3603bf:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-c5cc07bb0d3603bf:e5",
+          "source": "flow-c5cc07bb0d3603bf:n3",
+          "target": "flow-c5cc07bb0d3603bf:n6",
+          "label": "Done",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-c5cc07bb0d3603bf:e6",
+          "source": "flow-c5cc07bb0d3603bf:n5",
+          "target": "flow-c5cc07bb0d3603bf:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-c5cc07bb0d3603bf:e7",
+          "source": "flow-c5cc07bb0d3603bf:n6",
+          "target": "flow-c5cc07bb0d3603bf:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-afede6b63c26db29",
+      "name": "audience_inboxes",
+      "symbol": "bytescape-server.src.ap:audience_inboxes",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/ap/store.rs",
+        "start_line": 85,
+        "end_line": 178
+      },
+      "nodes": [
+        {
+          "id": "flow-afede6b63c26db29:n1",
+          "kind": "entry",
+          "label": "audience_inboxes",
+          "location": {
+            "path": "bytescape-server/src/ap/store.rs",
+            "start_line": 85,
+            "end_line": 178
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.ap:audience_inboxes",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-afede6b63c26db29:n2",
+          "kind": "action",
+          "label": "let followers_collection = format!(\"{actor_id}/followers\")",
+          "location": {
+            "path": "bytescape-server/src/ap/store.rs",
+            "start_line": 90,
+            "end_line": 90
+          },
+          "evidence": "VERIFIED",
+          "detail": "let followers_collection = format!(\"{actor_id}/followers\");",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-afede6b63c26db29:n3",
+          "kind": "call",
+          "label": "Call Vec::new()",
+          "location": {
+            "path": "bytescape-server/src/ap/store.rs",
+            "start_line": 91,
+            "end_line": 91
+          },
+          "evidence": "VERIFIED",
+          "detail": "let mut out: Vec<String> = Vec::new();",
+          "metadata": {
+            "calls": [
+              "Vec::new"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.ap:Vec::new"
+            ]
+          }
+        },
+        {
+          "id": "flow-afede6b63c26db29:n4",
+          "kind": "call",
+          "label": "Call std::collections::HashSet::new()",
+          "location": {
+            "path": "bytescape-server/src/ap/store.rs",
+            "start_line": 92,
+            "end_line": 92
+          },
+          "evidence": "VERIFIED",
+          "detail": "let mut seen: std::collections::HashSet<String> = std::collections::HashSet::new();",
+          "metadata": {
+            "calls": [
+              "std::collections::HashSet::new"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.ap:std::collections::HashSet::new"
+            ]
+          }
+        },
+        {
+          "id": "flow-afede6b63c26db29:n5",
+          "kind": "action",
+          "label": "let push = |inbox: String, out: &mut Vec<String>, seen: &mut std::collections::HashSet<St...",
+          "location": {
+            "path": "bytescape-server/src/ap/store.rs",
+            "start_line": 93,
+            "end_line": 97
+          },
+          "evidence": "VERIFIED",
+          "detail": "let push = |inbox: String, out: &mut Vec<String>, seen: &mut std::collections::HashSet<String>| { if !inbox.is_empty() && seen.insert(inbox.clone()) { out.push(inbox); } };",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-afede6b63c26db29:n6",
+          "kind": "action",
+          "label": "Repeat: for entry in audience",
+          "location": {
+            "path": "bytescape-server/src/ap/store.rs",
+            "start_line": 99,
+            "end_line": 176
+          },
+          "evidence": "INFERRED",
+          "detail": "for entry in audience { if entry.is_empty() || entry == AS_PUBLIC { continue; } if *entry == followers_collection || (entry.starts_with(&format!(\"{actor_id}/\")) && entry.ends_with(\"/followers\")) { // Expand the sender's followers collection. Two followers sharing // a sharedInbox collapse to one delivery (COALESCE + dedupe). let rows: Vec<(Option<String>, String)> = sqlx::query_as( \"SELECT ra.shared_inbox_url, f.inbox_url \\ FROM followers f \\ LEFT JOIN ap_remote_actors ra ON ra.actor_id = f.act...",
+          "metadata": {
+            "loop": true,
+            "body_outcome": "falls_through",
+            "has_else": false,
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-afede6b63c26db29:n7",
+          "kind": "action",
+          "label": "Handle internal condition: entry.is_empty() || entry == AS_PUBLIC",
+          "location": {
+            "path": "bytescape-server/src/ap/store.rs",
+            "start_line": 100,
+            "end_line": 102
+          },
+          "evidence": "INFERRED",
+          "detail": "if entry.is_empty() || entry == AS_PUBLIC { continue; }",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-afede6b63c26db29:n8",
+          "kind": "decision",
+          "label": "*entry == followers_collection || (entry.starts_with(&format!(\"{actor_id}/\")) && entry.ends_with(\"/followers\"))",
+          "location": {
+            "path": "bytescape-server/src/ap/store.rs",
+            "start_line": 103,
+            "end_line": 104
+          },
+          "evidence": "VERIFIED",
+          "detail": "*entry == followers_collection || (entry.starts_with(&format!(\"{actor_id}/\")) && entry.ends_with(\"/followers\"))",
+          "metadata": {
+            "condition": "*entry == followers_collection || (entry.starts_with(&format!(\"{actor_id}/\")) && entry.ends_with(\"/followers\"))",
+            "domain": "",
+            "values": [
+              "followers_collection"
+            ],
+            "subject": "*entry",
+            "operator": "==",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "falls_through",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-afede6b63c26db29:n9",
+          "kind": "action",
+          "label": "// Expand the sender's followers collection. Two followers sharing",
+          "location": {
+            "path": "bytescape-server/src/ap/store.rs",
+            "start_line": 106,
+            "end_line": 106
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Expand the sender's followers collection. Two followers sharing",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-afede6b63c26db29:n10",
+          "kind": "action",
+          "label": "// a sharedInbox collapse to one delivery (COALESCE + dedupe).",
+          "location": {
+            "path": "bytescape-server/src/ap/store.rs",
+            "start_line": 107,
+            "end_line": 107
+          },
+          "evidence": "VERIFIED",
+          "detail": "// a sharedInbox collapse to one delivery (COALESCE + dedupe).",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-afede6b63c26db29:n11",
+          "kind": "call",
+          "label": "Call sqlx::query_as( \"SELECT ra.shared_inbox_url, f.inbox_url \\ FROM followers f \\ LEFT JOIN ap_remote_actors ra ON ra....",
+          "location": {
+            "path": "bytescape-server/src/ap/store.rs",
+            "start_line": 108,
+            "end_line": 121
+          },
+          "evidence": "VERIFIED",
+          "detail": "let rows: Vec<(Option<String>, String)> = sqlx::query_as( \"SELECT ra.shared_inbox_url, f.inbox_url \\ FROM followers f \\ LEFT JOIN ap_remote_actors ra ON ra.actor_id = f.actor_id \\ WHERE f.user_id = (SELECT id FROM users WHERE ap_actor_id = $1) \\ AND f.accepted = true\", ) .bind(actor_id) .fetch_all(pool) .await .unwrap_or_else(|e| { tracing::warn!(\"[AP] followers expansion failed for {actor_id}: {e}\"); Vec::new() });",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as( \"SELECT ra.shared_inbox_url, f.inbox_url \\ FROM followers f \\ LEFT JOIN ap_remote_actors ra ON ra.actor_id = f.actor_id \\ WHERE f.user_id = (SELECT id FROM users WHERE ap_actor_id = $1) \\ AND f.accepted = true\", ) .bind(actor_id) .fetch_all(pool) .await .unwrap_or_else",
+              "sqlx::query_as( \"SELECT ra.shared_inbox_url, f.inbox_url \\ FROM followers f \\ LEFT JOIN ap_remote_actors ra ON ra.actor_id = f.actor_id \\ WHERE f.user_id = (SELECT id FROM users WHERE ap_actor_id = $1) \\ AND f.accepted = true\", ) .bind(actor_id) .fetch_all",
+              "sqlx::query_as( \"SELECT ra.shared_inbox_url, f.inbox_url \\ FROM followers f \\ LEFT JOIN ap_remote_actors ra ON ra.actor_id = f.actor_id \\ WHERE f.user_id = (SELECT id FROM users WHERE ap_actor_id = $1) \\ AND f.accepted = true\", ) .bind",
+              "sqlx::query_as"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.ap:sqlx::query_as( \"SELECT ra.shared_inbox_url, f.inbox_url \\ FROM followers f \\ LEFT JOIN ap_remote_actors ra ON ra.actor_id = f.actor_id \\ WHERE f.user_id = (SELECT id FROM users WHERE ap_actor_id = $1) \\ AND f.accepted = true\", ) .bind(actor_id) .fetch_all(pool) .await .unwrap_or_else",
+              "bytescape-server.src.ap:sqlx::query_as( \"SELECT ra.shared_inbox_url, f.inbox_url \\ FROM followers f \\ LEFT JOIN ap_remote_actors ra ON ra.actor_id = f.actor_id \\ WHERE f.user_id = (SELECT id FROM users WHERE ap_actor_id = $1) \\ AND f.accepted = true\", ) .bind(actor_id) .fetch_all",
+              "bytescape-server.src.ap:sqlx::query_as( \"SELECT ra.shared_inbox_url, f.inbox_url \\ FROM followers f \\ LEFT JOIN ap_remote_actors ra ON ra.actor_id = f.actor_id \\ WHERE f.user_id = (SELECT id FROM users WHERE ap_actor_id = $1) \\ AND f.accepted = true\", ) .bind",
+              "bytescape-server.src.ap:sqlx::query_as"
+            ]
+          }
+        },
+        {
+          "id": "flow-afede6b63c26db29:n12",
+          "kind": "action",
+          "label": "Repeat: for (shared, inbox) in rows",
+          "location": {
+            "path": "bytescape-server/src/ap/store.rs",
+            "start_line": 122,
+            "end_line": 124
+          },
+          "evidence": "INFERRED",
+          "detail": "for (shared, inbox) in rows { push(shared.unwrap_or(inbox), &mut out, &mut seen); }",
+          "metadata": {
+            "loop": true,
+            "body_outcome": "falls_through",
+            "has_else": false,
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-afede6b63c26db29:n13",
+          "kind": "call",
+          "label": "Call push()",
+          "location": {
+            "path": "bytescape-server/src/ap/store.rs",
+            "start_line": 123,
+            "end_line": 123
+          },
+          "evidence": "VERIFIED",
+          "detail": "push(shared.unwrap_or(inbox), &mut out, &mut seen)",
+          "metadata": {
+            "calls": [
+              "push",
+              "shared.unwrap_or"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.ap:push",
+              "bytescape-server.src.ap:shared.unwrap_or"
+            ]
+          }
+        },
+        {
+          "id": "flow-afede6b63c26db29:n14",
+          "kind": "action",
+          "label": "continue",
+          "location": {
+            "path": "bytescape-server/src/ap/store.rs",
+            "start_line": 125,
+            "end_line": 125
+          },
+          "evidence": "VERIFIED",
+          "detail": "continue",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-afede6b63c26db29:n15",
+          "kind": "action",
+          "label": "// Local actor → same server, nothing to deliver.",
+          "location": {
+            "path": "bytescape-server/src/ap/store.rs",
+            "start_line": 128,
+            "end_line": 128
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Local actor → same server, nothing to deliver.",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-afede6b63c26db29:n16",
+          "kind": "call",
+          "label": "Call sqlx::query_as( \"SELECT ap_actor_id FROM users WHERE ap_actor_id = $1 AND ap_enabled = true\", ) .bind(entry) .fetc...",
+          "location": {
+            "path": "bytescape-server/src/ap/store.rs",
+            "start_line": 129,
+            "end_line": 136
+          },
+          "evidence": "VERIFIED",
+          "detail": "let is_local: Option<(String,)> = sqlx::query_as( \"SELECT ap_actor_id FROM users WHERE ap_actor_id = $1 AND ap_enabled = true\", ) .bind(entry) .fetch_optional(pool) .await .ok() .flatten();",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as( \"SELECT ap_actor_id FROM users WHERE ap_actor_id = $1 AND ap_enabled = true\", ) .bind(entry) .fetch_optional(pool) .await .ok() .flatten",
+              "sqlx::query_as( \"SELECT ap_actor_id FROM users WHERE ap_actor_id = $1 AND ap_enabled = true\", ) .bind(entry) .fetch_optional(pool) .await .ok",
+              "sqlx::query_as( \"SELECT ap_actor_id FROM users WHERE ap_actor_id = $1 AND ap_enabled = true\", ) .bind(entry) .fetch_optional",
+              "sqlx::query_as( \"SELECT ap_actor_id FROM users WHERE ap_actor_id = $1 AND ap_enabled = true\", ) .bind",
+              "sqlx::query_as"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.ap:sqlx::query_as( \"SELECT ap_actor_id FROM users WHERE ap_actor_id = $1 AND ap_enabled = true\", ) .bind(entry) .fetch_optional(pool) .await .ok() .flatten",
+              "bytescape-server.src.ap:sqlx::query_as( \"SELECT ap_actor_id FROM users WHERE ap_actor_id = $1 AND ap_enabled = true\", ) .bind(entry) .fetch_optional(pool) .await .ok",
+              "bytescape-server.src.ap:sqlx::query_as( \"SELECT ap_actor_id FROM users WHERE ap_actor_id = $1 AND ap_enabled = true\", ) .bind(entry) .fetch_optional",
+              "bytescape-server.src.ap:sqlx::query_as( \"SELECT ap_actor_id FROM users WHERE ap_actor_id = $1 AND ap_enabled = true\", ) .bind",
+              "bytescape-server.src.ap:sqlx::query_as"
+            ]
+          }
+        },
+        {
+          "id": "flow-afede6b63c26db29:n17",
+          "kind": "action",
+          "label": "Handle internal condition: is_local.is_some()",
+          "location": {
+            "path": "bytescape-server/src/ap/store.rs",
+            "start_line": 137,
+            "end_line": 139
+          },
+          "evidence": "INFERRED",
+          "detail": "if is_local.is_some() { continue; }",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-afede6b63c26db29:n18",
+          "kind": "call",
+          "label": "Call sqlx::query_as( \"SELECT shared_inbox_url, inbox_url FROM ap_remote_actors WHERE actor_id = $1\", ) .bind(entry) .fe...",
+          "location": {
+            "path": "bytescape-server/src/ap/store.rs",
+            "start_line": 141,
+            "end_line": 148
+          },
+          "evidence": "VERIFIED",
+          "detail": "let row: Option<(Option<String>, String)> = sqlx::query_as( \"SELECT shared_inbox_url, inbox_url FROM ap_remote_actors WHERE actor_id = $1\", ) .bind(entry) .fetch_optional(pool) .await .ok() .flatten();",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as( \"SELECT shared_inbox_url, inbox_url FROM ap_remote_actors WHERE actor_id = $1\", ) .bind(entry) .fetch_optional(pool) .await .ok() .flatten",
+              "sqlx::query_as( \"SELECT shared_inbox_url, inbox_url FROM ap_remote_actors WHERE actor_id = $1\", ) .bind(entry) .fetch_optional(pool) .await .ok",
+              "sqlx::query_as( \"SELECT shared_inbox_url, inbox_url FROM ap_remote_actors WHERE actor_id = $1\", ) .bind(entry) .fetch_optional",
+              "sqlx::query_as( \"SELECT shared_inbox_url, inbox_url FROM ap_remote_actors WHERE actor_id = $1\", ) .bind",
+              "sqlx::query_as"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.ap:sqlx::query_as( \"SELECT shared_inbox_url, inbox_url FROM ap_remote_actors WHERE actor_id = $1\", ) .bind(entry) .fetch_optional(pool) .await .ok() .flatten",
+              "bytescape-server.src.ap:sqlx::query_as( \"SELECT shared_inbox_url, inbox_url FROM ap_remote_actors WHERE actor_id = $1\", ) .bind(entry) .fetch_optional(pool) .await .ok",
+              "bytescape-server.src.ap:sqlx::query_as( \"SELECT shared_inbox_url, inbox_url FROM ap_remote_actors WHERE actor_id = $1\", ) .bind(entry) .fetch_optional",
+              "bytescape-server.src.ap:sqlx::query_as( \"SELECT shared_inbox_url, inbox_url FROM ap_remote_actors WHERE actor_id = $1\", ) .bind",
+              "bytescape-server.src.ap:sqlx::query_as"
+            ]
+          }
+        },
+        {
+          "id": "flow-afede6b63c26db29:n19",
+          "kind": "decision",
+          "label": "Switch on row",
+          "location": {
+            "path": "bytescape-server/src/ap/store.rs",
+            "start_line": 149,
+            "end_line": 175
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "condition": "row",
+            "domain": "",
+            "values": [
+              "None",
+              "Some((shared, inbox))"
+            ],
+            "subject": "row",
+            "operator": "switch",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Some((shared, inbox))",
+                "outcome": "falls_through",
+                "implicit": false
+              },
+              {
+                "label": "None",
+                "outcome": "falls_through",
+                "implicit": false
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-afede6b63c26db29:n20",
+          "kind": "call",
+          "label": "Call push()",
+          "location": {
+            "path": "bytescape-server/src/ap/store.rs",
+            "start_line": 150,
+            "end_line": 150
+          },
+          "evidence": "VERIFIED",
+          "detail": "push(shared.unwrap_or(inbox), &mut out, &mut seen)",
+          "metadata": {
+            "calls": [
+              "push",
+              "shared.unwrap_or"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.ap:push",
+              "bytescape-server.src.ap:shared.unwrap_or"
+            ]
+          }
+        },
+        {
+          "id": "flow-afede6b63c26db29:n21",
+          "kind": "action",
+          "label": "// Fetch-on-miss: activities name actors we may never have seen",
+          "location": {
+            "path": "bytescape-server/src/ap/store.rs",
+            "start_line": 152,
+            "end_line": 152
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Fetch-on-miss: activities name actors we may never have seen",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-afede6b63c26db29:n22",
+          "kind": "action",
+          "label": "// (liking a stranger's post names its author). Resolving here",
+          "location": {
+            "path": "bytescape-server/src/ap/store.rs",
+            "start_line": 153,
+            "end_line": 153
+          },
+          "evidence": "VERIFIED",
+          "detail": "// (liking a stranger's post names its author). Resolving here",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-afede6b63c26db29:n23",
+          "kind": "action",
+          "label": "// is what makes cross-protocol delivery actually reach the",
+          "location": {
+            "path": "bytescape-server/src/ap/store.rs",
+            "start_line": 154,
+            "end_line": 154
+          },
+          "evidence": "VERIFIED",
+          "detail": "// is what makes cross-protocol delivery actually reach the",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-afede6b63c26db29:n24",
+          "kind": "action",
+          "label": "// remote server — before this, every Like to an uncached",
+          "location": {
+            "path": "bytescape-server/src/ap/store.rs",
+            "start_line": 155,
+            "end_line": 155
+          },
+          "evidence": "VERIFIED",
+          "detail": "// remote server — before this, every Like to an uncached",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-afede6b63c26db29:n25",
+          "kind": "action",
+          "label": "// author died at \"no known inbox ...; skipping\". The fetch is",
+          "location": {
+            "path": "bytescape-server/src/ap/store.rs",
+            "start_line": 156,
+            "end_line": 156
+          },
+          "evidence": "VERIFIED",
+          "detail": "// author died at \"no known inbox ...; skipping\". The fetch is",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-afede6b63c26db29:n26",
+          "kind": "action",
+          "label": "// signed with the acting actor's key (authorized-fetch",
+          "location": {
+            "path": "bytescape-server/src/ap/store.rs",
+            "start_line": 157,
+            "end_line": 157
+          },
+          "evidence": "VERIFIED",
+          "detail": "// signed with the acting actor's key (authorized-fetch",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-afede6b63c26db29:n27",
+          "kind": "action",
+          "label": "// instances 401 unsigned GETs). Failures stay non-fatal and",
+          "location": {
+            "path": "bytescape-server/src/ap/store.rs",
+            "start_line": 158,
+            "end_line": 158
+          },
+          "evidence": "VERIFIED",
+          "detail": "// instances 401 unsigned GETs). Failures stay non-fatal and",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-afede6b63c26db29:n28",
+          "kind": "action",
+          "label": "// are skipped exactly as before.",
+          "location": {
+            "path": "bytescape-server/src/ap/store.rs",
+            "start_line": 159,
+            "end_line": 159
+          },
+          "evidence": "VERIFIED",
+          "detail": "// are skipped exactly as before.",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-afede6b63c26db29:n29",
+          "kind": "decision",
+          "label": "entry.starts_with(\"http\")",
+          "location": {
+            "path": "bytescape-server/src/ap/store.rs",
+            "start_line": 160,
+            "end_line": 160
+          },
+          "evidence": "VERIFIED",
+          "detail": "entry.starts_with(\"http\")",
+          "metadata": {
+            "condition": "entry.starts_with(\"http\")",
+            "domain": "",
+            "values": [],
+            "subject": "entry.starts_with(\"http\")",
+            "operator": "",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "falls_through",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-afede6b63c26db29:n30",
+          "kind": "call",
+          "label": "Call crate::ap::keys::actor_fetch_signer()",
+          "location": {
+            "path": "bytescape-server/src/ap/store.rs",
+            "start_line": 161,
+            "end_line": 161
+          },
+          "evidence": "VERIFIED",
+          "detail": "let signer = crate::ap::keys::actor_fetch_signer(pool, actor_id).await;",
+          "metadata": {
+            "calls": [
+              "crate::ap::keys::actor_fetch_signer"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.ap:crate::ap::keys::actor_fetch_signer"
+            ]
+          }
+        },
+        {
+          "id": "flow-afede6b63c26db29:n31",
+          "kind": "action",
+          "label": "Handle internal condition: let Some(a) = crate::ap::remote::resolve_delivery_actor( pool, entry, signer.as_ref().map(|(...",
+          "location": {
+            "path": "bytescape-server/src/ap/store.rs",
+            "start_line": 162,
+            "end_line": 171
+          },
+          "evidence": "INFERRED",
+          "detail": "if let Some(a) = crate::ap::remote::resolve_delivery_actor( pool, entry, signer.as_ref().map(|(k, p)| (k.as_str(), p.as_str())), ) .await { push(a.delivery_inbox().to_string(), &mut out, &mut seen); continue; }",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-afede6b63c26db29:n32",
+          "kind": "action",
+          "label": "tracing::warn!(\"[AP] no known inbox for audience actor {entry}; skipping\")",
+          "location": {
+            "path": "bytescape-server/src/ap/store.rs",
+            "start_line": 173,
+            "end_line": 173
+          },
+          "evidence": "VERIFIED",
+          "detail": "tracing::warn!(\"[AP] no known inbox for audience actor {entry}; skipping\")",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-afede6b63c26db29:n33",
+          "kind": "action",
+          "label": "out",
+          "location": {
+            "path": "bytescape-server/src/ap/store.rs",
+            "start_line": 177,
+            "end_line": 177
+          },
+          "evidence": "VERIFIED",
+          "detail": "out",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-afede6b63c26db29:n34",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/ap/store.rs",
+            "start_line": 85,
+            "end_line": 178
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-afede6b63c26db29:e1",
+          "source": "flow-afede6b63c26db29:n1",
+          "target": "flow-afede6b63c26db29:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-afede6b63c26db29:e2",
+          "source": "flow-afede6b63c26db29:n2",
+          "target": "flow-afede6b63c26db29:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-afede6b63c26db29:e3",
+          "source": "flow-afede6b63c26db29:n3",
+          "target": "flow-afede6b63c26db29:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-afede6b63c26db29:e4",
+          "source": "flow-afede6b63c26db29:n4",
+          "target": "flow-afede6b63c26db29:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-afede6b63c26db29:e5",
+          "source": "flow-afede6b63c26db29:n5",
+          "target": "flow-afede6b63c26db29:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-afede6b63c26db29:e6",
+          "source": "flow-afede6b63c26db29:n6",
+          "target": "flow-afede6b63c26db29:n7",
+          "label": "Iteration",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-afede6b63c26db29:e7",
+          "source": "flow-afede6b63c26db29:n7",
+          "target": "flow-afede6b63c26db29:n8",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-afede6b63c26db29:e8",
+          "source": "flow-afede6b63c26db29:n8",
+          "target": "flow-afede6b63c26db29:n9",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-afede6b63c26db29:e9",
+          "source": "flow-afede6b63c26db29:n9",
+          "target": "flow-afede6b63c26db29:n10",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-afede6b63c26db29:e10",
+          "source": "flow-afede6b63c26db29:n10",
+          "target": "flow-afede6b63c26db29:n11",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-afede6b63c26db29:e11",
+          "source": "flow-afede6b63c26db29:n11",
+          "target": "flow-afede6b63c26db29:n12",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-afede6b63c26db29:e12",
+          "source": "flow-afede6b63c26db29:n12",
+          "target": "flow-afede6b63c26db29:n13",
+          "label": "Iteration",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-afede6b63c26db29:e13",
+          "source": "flow-afede6b63c26db29:n12",
+          "target": "flow-afede6b63c26db29:n14",
+          "label": "Done",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-afede6b63c26db29:e14",
+          "source": "flow-afede6b63c26db29:n13",
+          "target": "flow-afede6b63c26db29:n14",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-afede6b63c26db29:e15",
+          "source": "flow-afede6b63c26db29:n14",
+          "target": "flow-afede6b63c26db29:n15",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-afede6b63c26db29:e16",
+          "source": "flow-afede6b63c26db29:n8",
+          "target": "flow-afede6b63c26db29:n15",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-afede6b63c26db29:e17",
+          "source": "flow-afede6b63c26db29:n15",
+          "target": "flow-afede6b63c26db29:n16",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-afede6b63c26db29:e18",
+          "source": "flow-afede6b63c26db29:n16",
+          "target": "flow-afede6b63c26db29:n17",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-afede6b63c26db29:e19",
+          "source": "flow-afede6b63c26db29:n17",
+          "target": "flow-afede6b63c26db29:n18",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-afede6b63c26db29:e20",
+          "source": "flow-afede6b63c26db29:n18",
+          "target": "flow-afede6b63c26db29:n19",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-afede6b63c26db29:e21",
+          "source": "flow-afede6b63c26db29:n19",
+          "target": "flow-afede6b63c26db29:n20",
+          "label": "Some((shared, inbox))",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-afede6b63c26db29:e22",
+          "source": "flow-afede6b63c26db29:n19",
+          "target": "flow-afede6b63c26db29:n21",
+          "label": "None",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-afede6b63c26db29:e23",
+          "source": "flow-afede6b63c26db29:n21",
+          "target": "flow-afede6b63c26db29:n22",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-afede6b63c26db29:e24",
+          "source": "flow-afede6b63c26db29:n22",
+          "target": "flow-afede6b63c26db29:n23",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-afede6b63c26db29:e25",
+          "source": "flow-afede6b63c26db29:n23",
+          "target": "flow-afede6b63c26db29:n24",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-afede6b63c26db29:e26",
+          "source": "flow-afede6b63c26db29:n24",
+          "target": "flow-afede6b63c26db29:n25",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-afede6b63c26db29:e27",
+          "source": "flow-afede6b63c26db29:n25",
+          "target": "flow-afede6b63c26db29:n26",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-afede6b63c26db29:e28",
+          "source": "flow-afede6b63c26db29:n26",
+          "target": "flow-afede6b63c26db29:n27",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-afede6b63c26db29:e29",
+          "source": "flow-afede6b63c26db29:n27",
+          "target": "flow-afede6b63c26db29:n28",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-afede6b63c26db29:e30",
+          "source": "flow-afede6b63c26db29:n28",
+          "target": "flow-afede6b63c26db29:n29",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-afede6b63c26db29:e31",
+          "source": "flow-afede6b63c26db29:n29",
+          "target": "flow-afede6b63c26db29:n30",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-afede6b63c26db29:e32",
+          "source": "flow-afede6b63c26db29:n30",
+          "target": "flow-afede6b63c26db29:n31",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-afede6b63c26db29:e33",
+          "source": "flow-afede6b63c26db29:n31",
+          "target": "flow-afede6b63c26db29:n32",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-afede6b63c26db29:e34",
+          "source": "flow-afede6b63c26db29:n29",
+          "target": "flow-afede6b63c26db29:n32",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-afede6b63c26db29:e35",
+          "source": "flow-afede6b63c26db29:n6",
+          "target": "flow-afede6b63c26db29:n33",
+          "label": "Done",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-afede6b63c26db29:e36",
+          "source": "flow-afede6b63c26db29:n20",
+          "target": "flow-afede6b63c26db29:n33",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-afede6b63c26db29:e37",
+          "source": "flow-afede6b63c26db29:n32",
+          "target": "flow-afede6b63c26db29:n33",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-afede6b63c26db29:e38",
+          "source": "flow-afede6b63c26db29:n33",
+          "target": "flow-afede6b63c26db29:n34",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    }
+  ],
+  "enums": {},
+  "constants": {},
+  "dependencies": []
+}

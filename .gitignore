@@ -2,13 +2,15 @@
 target/
 **/*.rs.bk
 Cargo.lock
+# The server crate's lock is committed so CI resolves reproducibly.
+!bytescape-server/Cargo.lock
 
 # Node
 node_modules/
 dist/
 build/
 .env
-.env.*
+.env.local
 .DS_Store
 
 # Editors
@@ -17,11 +19,23 @@ build/
 
 # Bytescape specific
 bytescape-server/target/
-bytescape-web/dist/
-tauri-browser/target/
+# Obsidian: local app state anywhere (the repo root is the vault)
+.obsidian/
+# Compound Engineering: local-only overrides stay out of the repo
+.compound-engineering/*.local.yaml
+# _ref: source trees are tracked (since 2026-10-04); build output, user data, and tooling stay out
+_ref/bytescape-frontend/node_modules/
+_ref/bytescape-frontend/dist/
+_ref/bytescape-server/target/
+_ref/bytescape-server/uploads/
+_ref/bytescape-server/backups/
+_ref/tooling/
 instagram-*/
 facebook-*/
 *.zip
+# Test fixtures are small, representative archives checked in with the
+# import-pipeline verification tests (see specs/import/*/spec.md).
+!bytescape-server/tests/fixtures/*.zip
 .agent/
 fix_summary.md
 
@@ -44,7 +58,7 @@ bytescape-server/uploads/
 .opencode/
 .claude/
 .github/
-archive/
+/archive/
 _bmad-output/
 _bmad/
 skills/
@@ -58,3 +72,4 @@ kanban-viewer.html
 start-kanban-viewer.sh
 session_*.zip
 bytescape-server/.env
+progress/

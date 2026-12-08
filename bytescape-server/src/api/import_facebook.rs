@@ -146,7 +146,7 @@ static PIN_IMG_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(
 pub fn routes() -> Router<AppState> {
     Router::new()
         .route("/api/import/facebook", post(import_facebook_archive))
-        .layer(DefaultBodyLimit::disable())
+        .layer(DefaultBodyLimit::max(crate::api::import::import_body_limit()))
 }
 
 fn extract_user_id(headers: &HeaderMap, secret: &str) -> Result<Uuid, AppError> {
@@ -436,16 +436,11 @@ fn extract_posts_from_html(html: &str, _errors: &mut Vec<String>) -> Vec<ParsedP
             if text_clean.starts_with("Updated ") && DATE_RE.is_match(&text_clean) {
                 continue;
             }
-            // Skip empty
-            if text_clean.is_empty() {
-                continue;
-            }
-            // Skip if it's just the date repeated
-            if text_clean == date_text {
-                continue;
-            }
 
-            // Extract link_url and media from <a href> FIRST, before text check
+            // Extract link_url and media from <a href> FIRST — before the
+            // text-based skips below. Gap fix (same class as the album parser):
+            // image-only/link-only `_2pin` blocks have empty text, and the old
+            // order hit `is_empty()` first, silently dropping their media.
             for a_el in pin_el.select(&a_sel) {
                 if let Some(href) = a_el.value().attr("href") {
                     // Skip internal media links
@@ -500,6 +495,15 @@ fn extract_posts_from_html(html: &str, _errors: &mut Vec<String>) -> Vec<ParsedP
                         }
                     }
                 }
+            }
+
+            // Skip empty
+            if text_clean.is_empty() {
+                continue;
+            }
+            // Skip if it's just the date repeated
+            if text_clean == date_text {
+                continue;
             }
 
             // Clean the content
@@ -634,16 +638,12 @@ fn extract_media_posts_from_html(html: &str, album_name: Option<&str>) -> Vec<Pa
             if text_clean.starts_with("Updated ") && DATE_RE.is_match(&text_clean) {
                 continue;
             }
-            if text_clean.is_empty() || text_clean == date_text {
-                continue;
-            }
 
-            let cleaned = clean_facebook_content(&text_clean);
-            if !cleaned.is_empty() && cleaned != post_text {
-                if !post_text.is_empty() { post_text.push_str("\n"); }
-                post_text.push_str(&cleaned);
-            }
-
+            // Gap fix (fixture: album with 3 images): collect media BEFORE the
+            // text-based skips below. Album/photo `_2pin` blocks are frequently
+            // image-only (no text at all) — the old order hit `is_empty()`
+            // first and silently dropped their <img>/<a> media, so an album of
+            // 3 images parsed as 0 media entries.
             for img_el in pin_el.select(&img_sel) {
                 if let Some(src) = img_el.value().attr("src") {
                     if src.contains("/stickers_used/") { continue; }
@@ -667,6 +667,16 @@ fn extract_media_posts_from_html(html: &str, album_name: Option<&str>) -> Vec<Pa
                         }
                     }
                 }
+            }
+
+            if text_clean.is_empty() || text_clean == date_text {
+                continue;
+            }
+
+            let cleaned = clean_facebook_content(&text_clean);
+            if !cleaned.is_empty() && cleaned != post_text {
+                if !post_text.is_empty() { post_text.push_str("\n"); }
+                post_text.push_str(&cleaned);
             }
         }
 
@@ -952,7 +962,7 @@ pub async fn import_facebook_archive_from_path(
     }
 
     // Create MediaRow entries for extracted media
-    let mut _media_count = 0usize;
+    let mut media_count = 0usize;
     for (file_path, storage_url) in &extracted_media {
         let mime = if file_path.ends_with(".mp4") || file_path.ends_with(".mov") {
             "video/mp4"
@@ -968,7 +978,7 @@ pub async fn import_facebook_archive_from_path(
                 &state.db, user_id, storage_url, None, mime,
                 None, None, None, Some(file_meta.len() as i64),
             ).await;
-            _media_count += 1;
+            media_count += 1;
         }
     }
 
@@ -1132,7 +1142,9 @@ pub async fn import_facebook_archive_from_path(
     }
 
     if imported > 0 {
-        db::imports::ImportRow::complete(&state.db, session.id, imported as i32, 0).await.ok();
+        // R4: import_sessions must record total/imported media accurately —
+        // this previously hard-coded 0 media.
+        db::imports::ImportRow::complete(&state.db, session.id, imported as i32, media_count as i32).await.ok();
     } else {
         db::imports::ImportRow::fail(
             &state.db, session.id, &format!("No posts imported. Errors: {}", errors.join("; "))).await.ok();
@@ -1174,16 +1186,6 @@ pub fn parse_facebook_archive_sync(
             return (vec![], vec![format!("Invalid ZIP: {}", e)]);
         }
     };
-
-    let tracker_categories: &[(&str, &[&str])] = &[
-        ("ad_preferences", &["ad_preferences", "advertisers"]),
-        ("off_facebook_activity", &["off_facebook_activity", "your_off_facebook_activity"]),
-        ("apps_and_websites", &["apps_and_websites"]),
-        ("location_history", &["location_history", "location"]),
-        ("search_history", &["search_history"]),
-        ("device_info", &["device_info"]),
-        ("account_activity", &["account_activity"]),
-    ];
 
     let streaming_hard_skip: &[&str] = &[
         "media_used_for", "edits_you", "content_sharing", "trash",
@@ -1228,11 +1230,8 @@ pub fn parse_facebook_archive_sync(
 
         zip_index.insert(name.clone(), i);
 
-        for (category, patterns) in tracker_categories {
-            if patterns.iter().any(|p| name.contains(p)) {
-                send(serde_json::json!({"type":"tracker","category":category,"filename":name.clone(),"count":1}));
-                break;
-            }
+        if let Some((category, _)) = crate::api::import::classify_tracker(&name) {
+            send(serde_json::json!({"type":"tracker","category":category,"filename":name.clone(),"count":1}));
         }
 
         if name.contains("/media/") && !name.ends_with('/') && !name.contains("stickers_used/") {
@@ -1455,16 +1454,6 @@ pub async fn import_facebook_archive_streaming(
         }
     };
 
-    let tracker_categories: &[(&str, &[&str])] = &[
-        ("ad_preferences", &["ad_preferences", "advertisers"]),
-        ("off_facebook_activity", &["off_facebook_activity", "your_off_facebook_activity"]),
-        ("apps_and_websites", &["apps_and_websites"]),
-        ("location_history", &["location_history", "location"]),
-        ("search_history", &["search_history"]),
-        ("device_info", &["device_info"]),
-        ("account_activity", &["account_activity"]),
-    ];
-
     let streaming_hard_skip: &[&str] = &[
         "media_used_for", "edits_you", "content_sharing", "trash",
         "posts_on_other", "places_you_have", "visual_search", "fundraiser",
@@ -1494,11 +1483,8 @@ pub async fn import_facebook_archive_streaming(
         };
 
         // Detect trackers
-        for (category, patterns) in tracker_categories {
-            if patterns.iter().any(|p| name.contains(p)) {
-                send(serde_json::json!({"type":"tracker","category":category,"filename":name.clone(),"count":1}));
-                break;
-            }
+        if let Some((category, _)) = crate::api::import::classify_tracker(&name) {
+            send(serde_json::json!({"type":"tracker","category":category,"filename":name.clone(),"count":1}));
         }
 
         // Count media files
@@ -1813,6 +1799,8 @@ pub fn parse_facebook_friends_json(data: &[u8]) -> Vec<ContactEntry> {
                         contact_handle: None,
                         contact_platform_url: None,
                         source: "facebook".to_string(),
+                        remote_handle: None,
+                        direction: None,
                     });
                 }
             }
@@ -1839,6 +1827,8 @@ pub fn parse_facebook_following_json(data: &[u8]) -> Vec<ContactEntry> {
                         contact_handle: None,
                         contact_platform_url: None,
                         source: "facebook".to_string(),
+                        remote_handle: None,
+                        direction: None,
                     });
                 }
             }
@@ -1868,6 +1858,8 @@ pub fn parse_facebook_friends_html(data: &[u8]) -> Vec<ContactEntry> {
                 contact_handle: None,
                 contact_platform_url: None,
                 source: "facebook".to_string(),
+                remote_handle: None,
+                direction: None,
             });
         }
     }
@@ -2036,5 +2028,304 @@ mod tests {
 
         println!("✅ JSON parser test passed!");
         println!("   Post 0: text={:?}, media={}", posts[0].content_text, posts[0].media_urls.len());
+    }
+
+    // ─── Fixture-based verification (specs/import/facebook-archive/spec.md) ──
+    //
+    // Fixture: `tests/fixtures/facebook_fixture.zip` (checked in, ~3.4 KB):
+    //   - your_facebook_activity/posts/your_posts.json        → 3 JSON posts
+    //   - your_facebook_activity/posts/timeline/timeline.html → 1 HTML post
+    //   - your_facebook_activity/posts/album/album_Test_Photos/album.html
+    //       → 1 album post: one image-only `_2pin` with 3 images + a caption pin
+    //   - your_facebook_activity/posts/media/AlbumTestPhotos/photo{1,2,3}.jpg
+    //   - connections/friends/your_friends.json               → 4 friends
+    //
+    // Known counts: 5 posts (3 JSON + 2 HTML), 3 media entries (all on the
+    // album post), 4 contacts. Timestamps: 3 JSON posts at epochs
+    // 1708938000/1709037000/1709156700 (2024-02-26..28), timeline
+    // "Mar 05, 2024 8:15:00 am" → 2024-03-05T08:15:00Z, album
+    // "Mar 06, 2024 6:30:00 pm" → 2024-03-06T18:30:00Z (parse_fb_date reads
+    // Facebook's local-looking stamps as UTC).
+    //
+    // Gaps found while building these tests (correctness fixes only):
+    // 1. Image-only `_2pin` blocks were dropped by BOTH HTML parsers: media
+    //    extraction ran after `text_clean.is_empty() → continue`, so a pin with
+    //    only <img> tags contributed 0 media — an album of 3 images parsed as
+    //    0 media entries (R2 violated). Fixed by hoisting media extraction
+    //    above the text-based skips in `extract_media_posts_from_html` and
+    //    `extract_posts_from_html`.
+    // 2. `import_sessions` always recorded 0 media: `ImportRow::complete(..., 0)`
+    //    in `import_facebook_archive_from_path` and in the streaming import in
+    //    `import.rs`. Fixed to record the extracted (from_path) / imported
+    //    (streaming) media count (R4).
+    // Not a gap: `your_friends.json` carries no profile-URL field in real
+    // Facebook exports, so `ContactEntry::contact_platform_url` is None per
+    // spec R3 ("where present").
+    //
+    // Endpoint note (R5): `GET /api/profile/{username}/wall` is the guestbook
+    // (wall_posts table — visitor messages), which never contains imported
+    // posts. Imported posts land in the `posts` table and render on the
+    // profile's post wall, `GET /api/profile/{username}/feed` — the endpoint
+    // that serves media + original timestamps (design.md: "Imported posts land
+    // in the same posts table the app serves the profile wall from"). That is
+    // the endpoint exercised below.
+
+    /// The two tests below extract media into the shared `./uploads/import/`
+    /// directory; serialize them so one test's cleanup can't race the other's
+    /// reads.
+    static FIXTURE_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+    const FIXTURE_ZIP: &[u8] = include_bytes!("../../tests/fixtures/facebook_fixture.zip");
+
+    const JSON_POSTS: [(&str, i64); 3] = [
+        ("Fixture JSON post one: coffee before the commute", 1708938000),
+        ("Fixture JSON post two: rain on the trail", 1709037000),
+        ("Fixture JSON post three: wrapping up the week", 1709156700),
+    ];
+    const TIMELINE_NEEDLE: &str = "Fixture HTML timeline post with a line break";
+    const ALBUM_NEEDLE: &str = "Sunset over the ridge";
+    const TIMELINE_TS: &str = "2024-03-05T08:15:00+00:00";
+    const ALBUM_TS: &str = "2024-03-06T18:30:00+00:00";
+    const ALBUM_MEDIA: [&str; 3] = [
+        "/uploads/import/AlbumTestPhotos/photo1.jpg",
+        "/uploads/import/AlbumTestPhotos/photo2.jpg",
+        "/uploads/import/AlbumTestPhotos/photo3.jpg",
+    ];
+
+    /// Materialize the checked-in fixture ZIP at a unique temp path.
+    fn fixture_path(tag: &str) -> std::path::PathBuf {
+        let path = std::env::temp_dir().join(format!(
+            "bytescape_fb_fixture_{}_{}.zip",
+            tag,
+            std::process::id()
+        ));
+        std::fs::write(&path, FIXTURE_ZIP).expect("write fixture zip to temp");
+        path
+    }
+
+    fn rfc3339(s: &str) -> chrono::DateTime<chrono::Utc> {
+        chrono::DateTime::parse_from_rfc3339(s)
+            .expect("rfc3339 literal")
+            .with_timezone(&chrono::Utc)
+    }
+
+    fn find_post<'a>(posts: &'a [ParsedPost], needle: &str) -> &'a ParsedPost {
+        posts.iter().find(|p| p.content_text.contains(needle)).unwrap_or_else(|| {
+            panic!(
+                "no post containing {needle:?}; got: {:?}",
+                posts.iter().map(|p| p.content_text.clone()).collect::<Vec<_>>()
+            )
+        })
+    }
+
+    /// Best-effort removal of media this fixture extracts into ./uploads/import/.
+    fn cleanup_fixture_media() {
+        for n in 1..=3 {
+            let _ = std::fs::remove_file(format!("./uploads/import/AlbumTestPhotos/photo{n}.jpg"));
+        }
+        let _ = std::fs::remove_dir("./uploads/import/AlbumTestPhotos");
+    }
+
+    /// R1 + R2 + R3: `parse_facebook_archive_sync` against the fixture —
+    /// 5 posts (3 JSON, 2 HTML) with exact timestamps and action metadata,
+    /// 3 media entries on the album post (extracted to disk), 4 contacts.
+    #[test]
+    fn fixture_archive_sync_parses_known_counts() {
+        let _guard = FIXTURE_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let path = fixture_path("sync");
+
+        let (tx, _rx) = tokio::sync::mpsc::unbounded_channel::<String>();
+        let sender = crate::api::import::tokio_to_std_sender(&tx);
+        let (posts, errors) = parse_facebook_archive_sync(path.to_str().unwrap(), &sender);
+
+        // R1: exactly 5 posts — 3 JSON + 2 HTML, and dedup must not drop any.
+        assert_eq!(
+            posts.len(),
+            5,
+            "expected 5 posts, got {:?} (errors: {:?})",
+            posts.iter().map(|p| p.content_text.clone()).collect::<Vec<_>>(),
+            errors
+        );
+
+        // R1: JSON posts — content, epoch timestamps, action metadata.
+        for (text, epoch) in JSON_POSTS {
+            let post = find_post(&posts, text);
+            assert_eq!(post.original_ts.timestamp(), epoch, "timestamp for {text:?}");
+            assert_eq!(post.display_name.as_deref(), Some("Rob Meyer"), "display_name for {text:?}");
+            assert_eq!(post.action_text.as_deref(), Some("updated his status"), "action for {text:?}");
+        }
+
+        // R1: HTML timeline post — "Mar 05, 2024 8:15:00 am" parsed as UTC.
+        let timeline = find_post(&posts, TIMELINE_NEEDLE);
+        assert_eq!(timeline.original_ts, rfc3339(TIMELINE_TS), "timeline timestamp");
+        assert!(
+            timeline.content_text.contains("second line here"),
+            "line break should be preserved: {:?}",
+            timeline.content_text
+        );
+        assert_eq!(timeline.action_text.as_deref(), Some("updated his status"));
+
+        // R2: the album post carries all 3 media entries (image-only pin) and
+        // the caption; no other post carries media.
+        let album = find_post(&posts, ALBUM_NEEDLE);
+        assert_eq!(album.original_ts, rfc3339(ALBUM_TS), "album timestamp");
+        assert_eq!(album.action_text.as_deref(), Some("added 3 new photos"));
+        assert_eq!(album.media_urls, ALBUM_MEDIA.to_vec(), "album media urls");
+        let total_media: usize = posts.iter().map(|p| p.media_urls.len()).sum();
+        assert_eq!(total_media, 3, "exactly 3 media entries across all posts");
+
+        // The 3 referenced media files were extracted from the ZIP.
+        for url in ALBUM_MEDIA {
+            let on_disk = format!(".{url}");
+            assert!(
+                std::path::Path::new(&on_disk).exists(),
+                "extracted media missing on disk: {on_disk}"
+            );
+        }
+        assert!(
+            errors.iter().any(|e| e.contains("Extracted 3 referenced media files")),
+            "media extraction not reported: {errors:?}"
+        );
+
+        // R3: contact-extraction step over the same fixture — 4 friends with
+        // names. Facebook's friends JSON has no profile-URL field, so
+        // contact_platform_url stays None (spec: "where present").
+        let contacts = crate::api::import::parse_contacts_from_archive(path.to_str().unwrap(), "facebook");
+        assert_eq!(contacts.len(), 4, "expected 4 contacts, got {contacts:?}");
+        let mut names: Vec<&str> = contacts.iter().map(|c| c.contact_name.as_str()).collect();
+        names.sort_unstable();
+        assert_eq!(names, vec!["Alice Anderson", "Bob Brown", "Carol Clark", "Dave Davis"]);
+        for contact in &contacts {
+            assert_eq!(contact.source, "facebook");
+            assert!(contact.contact_platform_url.is_none());
+        }
+
+        let _ = std::fs::remove_file(&path);
+        cleanup_fixture_media();
+    }
+
+    fn database_url() -> Option<String> {
+        if let Ok(url) = std::env::var("DATABASE_URL") {
+            return Some(url);
+        }
+        // cargo test doesn't load .env — read it from the crate root like main() does.
+        let env_file = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(".env");
+        let content = std::fs::read_to_string(env_file).ok()?;
+        content
+            .lines()
+            .find_map(|l| l.strip_prefix("DATABASE_URL=").map(|s| s.trim().to_string()))
+    }
+
+    /// R4 + R5: import the fixture through `import_facebook_archive_from_path`,
+    /// assert `import_sessions` counts match the fixture (5/5 posts, 3/3
+    /// media), then query the profile's post wall endpoint and assert the
+    /// imported posts render with correct media and timestamps.
+    #[tokio::test]
+    async fn fixture_import_records_session_counts_and_renders_on_profile_wall() {
+        let _guard = FIXTURE_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+
+        let Some(database_url) = database_url() else {
+            eprintln!("DATABASE_URL unset — skipping DB integration test");
+            return;
+        };
+
+        // Config for AppState: JWT_SECRET etc. come from bytescape-server/.env
+        // (dotenvy preserves variables already set in the environment).
+        let crate_root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+        let _ = dotenvy::from_path(crate_root.join(".env"));
+        let config = crate::config::AppConfig::from_env().expect("AppConfig::from_env");
+        let pool = sqlx::PgPool::connect(&database_url).await.expect("db connect");
+        let state = crate::AppState {
+            config: std::sync::Arc::new(config),
+            db: pool.clone(),
+            og_cache: Default::default(),
+        };
+
+        // Fresh user so the profile starts empty.
+        let stamp = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_millis();
+        let username = format!("fbwalltest{stamp}");
+        let user = db::users::UserRow::create_active(&pool, &username, "", "fixture-hash", "fixture-pubkey")
+            .await
+            .expect("create test user");
+        let user_id = user.id;
+
+        let path = fixture_path("import");
+        let (imported, session_id, errors) = import_facebook_archive_from_path(&state, user_id, path.to_str().unwrap())
+            .await
+            .expect("fixture import");
+        assert_eq!(imported, 5, "imported post count (errors: {errors:?})");
+        assert!(
+            errors.iter().any(|e| e.contains("Extracted 3 media files")),
+            "media extraction not reported: {errors:?}"
+        );
+
+        // R4: import_sessions counts match the fixture's known content counts.
+        let session_uuid = uuid::Uuid::parse_str(&session_id).expect("session id is a uuid");
+        let session = db::imports::ImportRow::find_by_id(&pool, session_uuid)
+            .await
+            .expect("session query")
+            .expect("session row exists");
+        assert_eq!(session.status, "completed");
+        assert_eq!(session.total_posts, 5, "total_posts");
+        assert_eq!(session.imported_posts, 5, "imported_posts");
+        assert_eq!(session.total_media, 3, "total_media");
+        assert_eq!(session.imported_media, 3, "imported_media");
+
+        // R5: query the profile's post wall (feed endpoint — see note above)
+        // and assert every imported post renders with media and timestamps.
+        let app = axum::Router::new()
+            .merge(crate::api::profile::routes())
+            .with_state(state.clone());
+        let request = axum::http::Request::builder()
+            .method("GET")
+            .uri(format!("/api/profile/{username}/feed?limit=20"))
+            .body(axum::body::Body::empty())
+            .expect("build request");
+        let response = tower::ServiceExt::oneshot(app, request).await.expect("endpoint call");
+        assert_eq!(response.status(), axum::http::StatusCode::OK, "feed endpoint status");
+        let body = axum::body::to_bytes(response.into_body(), usize::MAX).await.expect("response body");
+        let feed: crate::api::feed::FeedResponse = serde_json::from_slice(&body).expect("feed JSON");
+
+        assert_eq!(feed.items.len(), 5, "imported posts rendered on profile wall");
+
+        // Album post: 3 media entries with correct URLs + original timestamp.
+        let album = feed
+            .items
+            .iter()
+            .find(|p| p.content.contains(ALBUM_NEEDLE))
+            .expect("album post rendered");
+        let media_urls: Vec<&str> = album.media.iter().map(|m| m.url.as_str()).collect();
+        assert_eq!(media_urls, ALBUM_MEDIA, "rendered media urls");
+        assert_eq!(album.created_at, ALBUM_TS, "rendered album timestamp");
+
+        // JSON posts: present with original epoch timestamps.
+        for (text, epoch) in JSON_POSTS {
+            let post = feed
+                .items
+                .iter()
+                .find(|p| p.content.contains(text))
+                .unwrap_or_else(|| panic!("JSON post {text:?} not rendered"));
+            let expected = chrono::DateTime::from_timestamp(epoch, 0).unwrap().to_rfc3339();
+            assert_eq!(post.created_at, expected, "rendered timestamp for {text:?}");
+        }
+
+        // HTML timeline post: present with its parsed timestamp.
+        let timeline = feed
+            .items
+            .iter()
+            .find(|p| p.content.contains(TIMELINE_NEEDLE))
+            .expect("timeline post rendered");
+        assert_eq!(timeline.created_at, TIMELINE_TS, "rendered timeline timestamp");
+
+        // Cleanup: imported rows cascade from the user; drop the fixture files.
+        let _ = sqlx::query("DELETE FROM media WHERE user_id = $1").bind(user_id).execute(&pool).await;
+        let _ = sqlx::query("DELETE FROM posts WHERE user_id = $1").bind(user_id).execute(&pool).await;
+        let _ = sqlx::query("DELETE FROM import_sessions WHERE user_id = $1").bind(user_id).execute(&pool).await;
+        let _ = sqlx::query("DELETE FROM users WHERE id = $1").bind(user_id).execute(&pool).await;
+        let _ = std::fs::remove_file(&path);
+        cleanup_fixture_media();
     }
 }

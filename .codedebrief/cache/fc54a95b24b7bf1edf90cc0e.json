@@ -1,0 +1,221 @@
+{
+  "path": "apps/web/src/utils/classifieds.test.ts",
+  "language": "typescript",
+  "sha256": "f19b46ea010ea72864d7d1d8292a479ea48740c6f756ca1f080e4f0ad30b6ec9",
+  "flows": [
+    {
+      "id": "flow-710b3e733561f14f",
+      "name": "installGlobals",
+      "symbol": "apps.web.src.utils.classifieds.test:installGlobals",
+      "language": "typescript",
+      "framework": "generic",
+      "entry_kind": "test",
+      "is_entrypoint": false,
+      "location": {
+        "path": "apps/web/src/utils/classifieds.test.ts",
+        "start_line": 11,
+        "end_line": 39
+      },
+      "nodes": [
+        {
+          "id": "flow-710b3e733561f14f:n1",
+          "kind": "entry",
+          "label": "Test: installGlobals",
+          "location": {
+            "path": "apps/web/src/utils/classifieds.test.ts",
+            "start_line": 11,
+            "end_line": 39
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "apps.web.src.utils.classifieds.test:installGlobals",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-710b3e733561f14f:n2",
+          "kind": "call",
+          "label": "Call Object.entries()",
+          "location": {
+            "path": "apps/web/src/utils/classifieds.test.ts",
+            "start_line": 15,
+            "end_line": 15
+          },
+          "evidence": "VERIFIED",
+          "detail": "const map = new Map(Object.entries(tokens));",
+          "metadata": {
+            "calls": [
+              "Object.entries"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.utils.classifieds.test:Object.entries"
+            ]
+          }
+        },
+        {
+          "id": "flow-710b3e733561f14f:n3",
+          "kind": "action",
+          "label": "Set calls",
+          "location": {
+            "path": "apps/web/src/utils/classifieds.test.ts",
+            "start_line": 16,
+            "end_line": 16
+          },
+          "evidence": "VERIFIED",
+          "detail": "const calls: Array<{ url: string; init?: RequestInit }> = [];",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-710b3e733561f14f:n4",
+          "kind": "action",
+          "label": "Set fetchMock",
+          "location": {
+            "path": "apps/web/src/utils/classifieds.test.ts",
+            "start_line": 17,
+            "end_line": 28
+          },
+          "evidence": "VERIFIED",
+          "detail": "const fetchMock = async (input: string | URL | Request, init?: RequestInit) => { const url = String(input); calls.push({ url, init }); const r = response(url); return { ok: r.ok, status: r.status, headers: { get: () => 'application/json' }, json: async () => r.body ?? {}, text: async () => JSON.stringify(r.body ?? {}), } as unknown as Response; };",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-710b3e733561f14f:n5",
+          "kind": "action",
+          "label": "(globalThis as Record<string, unknown>).localStorage = { getItem: (k: string) => map.get(...",
+          "location": {
+            "path": "apps/web/src/utils/classifieds.test.ts",
+            "start_line": 29,
+            "end_line": 33
+          },
+          "evidence": "VERIFIED",
+          "detail": "(globalThis as Record<string, unknown>).localStorage = { getItem: (k: string) => map.get(k) ?? null, setItem: (k: string, v: string) => void map.set(k, v), removeItem: (k: string) => void map.delete(k), };",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-710b3e733561f14f:n6",
+          "kind": "action",
+          "label": "(globalThis as Record<string, unknown>).window = { location: { hostname: 'test.bytescape....",
+          "location": {
+            "path": "apps/web/src/utils/classifieds.test.ts",
+            "start_line": 34,
+            "end_line": 36
+          },
+          "evidence": "VERIFIED",
+          "detail": "(globalThis as Record<string, unknown>).window = { location: { hostname: 'test.bytescape.social', href: '/app' }, };",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-710b3e733561f14f:n7",
+          "kind": "action",
+          "label": "(globalThis as Record<string, unknown>).fetch = fetchMock",
+          "location": {
+            "path": "apps/web/src/utils/classifieds.test.ts",
+            "start_line": 37,
+            "end_line": 37
+          },
+          "evidence": "VERIFIED",
+          "detail": "(globalThis as Record<string, unknown>).fetch = fetchMock;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-710b3e733561f14f:n8",
+          "kind": "terminal",
+          "label": "Return { calls }",
+          "location": {
+            "path": "apps/web/src/utils/classifieds.test.ts",
+            "start_line": 38,
+            "end_line": 38
+          },
+          "evidence": "VERIFIED",
+          "detail": "return { calls };",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-710b3e733561f14f:e1",
+          "source": "flow-710b3e733561f14f:n1",
+          "target": "flow-710b3e733561f14f:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-710b3e733561f14f:e2",
+          "source": "flow-710b3e733561f14f:n2",
+          "target": "flow-710b3e733561f14f:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-710b3e733561f14f:e3",
+          "source": "flow-710b3e733561f14f:n3",
+          "target": "flow-710b3e733561f14f:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-710b3e733561f14f:e4",
+          "source": "flow-710b3e733561f14f:n4",
+          "target": "flow-710b3e733561f14f:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-710b3e733561f14f:e5",
+          "source": "flow-710b3e733561f14f:n5",
+          "target": "flow-710b3e733561f14f:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-710b3e733561f14f:e6",
+          "source": "flow-710b3e733561f14f:n6",
+          "target": "flow-710b3e733561f14f:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-710b3e733561f14f:e7",
+          "source": "flow-710b3e733561f14f:n7",
+          "target": "flow-710b3e733561f14f:n8",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": false,
+        "default_export": false,
+        "test": true,
+        "performs_auth_check": false
+      }
+    }
+  ],
+  "enums": {},
+  "constants": {},
+  "dependencies": []
+}

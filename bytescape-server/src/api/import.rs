@@ -16,12 +16,24 @@ use uuid::Uuid;
 use crate::{auth, db, error::AppError, AppState};
 use sqlx::Row;
 
+/// Hard cap for archive uploads. The handler streams the archive to a temp
+/// file, so this bounds disk/bandwidth rather than memory. GDPR exports with
+/// videos can be large; the default is deliberately generous (4 GiB) but no
+/// longer unlimited, and `IMPORT_MAX_BYTES` can raise it for an operator.
+pub(crate) fn import_body_limit() -> usize {
+    std::env::var("IMPORT_MAX_BYTES")
+        .ok()
+        .and_then(|v| v.trim().parse::<usize>().ok())
+        .filter(|v| *v > 0)
+        .unwrap_or(4 * 1024 * 1024 * 1024)
+}
+
 pub fn routes() -> Router<AppState> {
     Router::new()
         .route("/api/import", post(unified_import))
         .route("/api/import/stream", post(unified_import_stream))
         .route("/api/import/{session_id}/social-graph", get(social_graph_handler))
-        .layer(DefaultBodyLimit::disable())
+        .layer(DefaultBodyLimit::max(import_body_limit()))
 }
 
 fn extract_user_id(headers: &HeaderMap, secret: &str) -> Result<Uuid, AppError> {
@@ -94,8 +106,11 @@ async fn unified_import(
         for i in 0..len {
             if let Ok(entry) = archive.by_index(i) {
                 let name = entry.name();
-                // Facebook exports: root dir is user-specific, content is under .../posts/, .../posts_and_comments/
-                if name.contains("/posts/") || name.contains("/posts_and_comments/") || name.contains("your_facebook_activity/") || name.contains("your_posts.html") || name.contains("your_posts_1.html") {
+                // Mastodon GDPR archives: outbox.json / actor.json at any depth.
+                if name.ends_with("outbox.json") || name.ends_with("actor.json") {
+                    detected = "mastodon".to_string();
+                    break;
+                } else if name.contains("/posts/") || name.contains("/posts_and_comments/") || name.contains("your_facebook_activity/") || name.contains("your_posts.html") || name.contains("your_posts_1.html") {
                     detected = "facebook".to_string();
                     break;
                 } else if name.contains("your_instagram_activity/") || name.contains("/content/posts_") || name.contains("/media/") {
@@ -112,7 +127,7 @@ async fn unified_import(
 
     if source.is_empty() {
         tokio::fs::remove_file(&temp_path).await.ok();
-        return Err(AppError::BadRequest("Could not detect archive source. Expected Facebook, Instagram, or Threads ZIP.".into()));
+        return Err(AppError::BadRequest("Could not detect archive source. Expected Facebook, Instagram, Threads, or Mastodon ZIP.".into()));
     }
 
     // Delegate to the appropriate handler
@@ -128,6 +143,10 @@ async fn unified_import(
         "threads" => {
             // Threads uses the same parser as Instagram (both Meta JSON format)
             crate::api::import_instagram::import_instagram_archive_from_path(
+                &state, user_id, &temp_path).await
+        }
+        "mastodon" => {
+            crate::api::import_mastodon::import_mastodon_archive_from_path(
                 &state, user_id, &temp_path).await
         }
         _ => {
@@ -210,7 +229,10 @@ async fn unified_import_stream(
         for i in 0..len {
             if let Ok(entry) = archive.by_index(i) {
                 let name = entry.name();
-                if name.contains("/posts/") || name.contains("/posts_and_comments/") || name.contains("your_facebook_activity/") || name.contains("your_posts.html") || name.contains("your_posts_1.html") {
+                if name.ends_with("outbox.json") || name.ends_with("actor.json") {
+                    detected = "mastodon".to_string();
+                    break;
+                } else if name.contains("/posts/") || name.contains("/posts_and_comments/") || name.contains("your_facebook_activity/") || name.contains("your_posts.html") || name.contains("your_posts_1.html") {
                     detected = "facebook".to_string();
                     break;
                 } else if name.contains("your_instagram_activity/") || name.contains("/content/posts_") || name.contains("/media/") {
@@ -228,7 +250,7 @@ async fn unified_import_stream(
     if source.is_empty() {
         tokio::fs::remove_file(&temp_path).await.ok();
         return Err(AppError::BadRequest(
-            "Could not detect archive source. Expected Facebook, Instagram, or Threads ZIP.".into(),
+            "Could not detect archive source. Expected Facebook, Instagram, Threads, or Mastodon ZIP.".into(),
         ));
     }
 
@@ -242,7 +264,10 @@ async fn unified_import_stream(
                 let entry = zip.by_index(i).map_err(|e| AppError::Internal(format!("ZIP read error: {}", e)))?;
                 entry.name().to_string()
             };
-            if name.contains("your_facebook_activity/") {
+            if name.ends_with("outbox.json") || name.ends_with("actor.json") {
+                detected = "mastodon".to_string();
+                break;
+            } else if name.contains("your_facebook_activity/") {
                 detected = "facebook".to_string();
                 break;
             } else if name.contains("your_instagram_activity/") {
@@ -254,7 +279,7 @@ async fn unified_import_stream(
             }
         }
         if detected.is_empty() {
-            return Err(AppError::BadRequest("Could not detect archive source. Expected Facebook, Instagram, or Threads ZIP.".into()));
+            return Err(AppError::BadRequest("Could not detect archive source. Expected Facebook, Instagram, Threads, or Mastodon ZIP.".into()));
         }
         detected
     };
@@ -290,6 +315,11 @@ async fn unified_import_stream(
                     &temp_path_clone, &crate::api::import::tokio_to_std_sender(&tx_clone),
                 )
             }
+            "mastodon" => {
+                crate::api::import_mastodon::parse_mastodon_archive_sync(
+                    &temp_path_clone, &crate::api::import::tokio_to_std_sender(&tx_clone),
+                )
+            }
             _ => (vec![], vec!["Unsupported source".to_string()]),
         };
 
@@ -322,6 +352,11 @@ async fn unified_import_stream(
             db::imports::ImportRow::start(&state_clone.db, session.id).await.ok();
 
             let mut imported = 0usize;
+            // Distinct local media files referenced by successfully imported
+            // posts — mirrors what the sync parser extracted to ./uploads/import/.
+            // (R4: import_sessions must record total/imported media accurately;
+            // this previously always recorded 0.)
+            let mut imported_media: std::collections::HashSet<String> = std::collections::HashSet::new();
             for post in &posts {
                 let content_obj = serde_json::json!({
                     "text": post.content_text,
@@ -337,7 +372,12 @@ async fn unified_import_stream(
                     &state_clone.db, user_id, &source_clone, None, None, &content_obj, "short",
                     None, None, None, post.original_ts, true, Some(session.id), "public",
                 ).await {
-                    Ok(_) => imported += 1,
+                    Ok(_) => {
+                        imported += 1;
+                        imported_media.extend(
+                            post.media_urls.iter().filter(|u| u.starts_with("/uploads/import/")).cloned(),
+                        );
+                    }
                     Err(e) => {
                         if errors.len() < 10 {
                             send(serde_json::json!({"type":"error","message":format!("DB insert error: {}", e)}));
@@ -347,7 +387,7 @@ async fn unified_import_stream(
             }
 
             if imported > 0 {
-                db::imports::ImportRow::complete(&state_clone.db, session.id, imported as i32, 0).await.ok();
+                db::imports::ImportRow::complete(&state_clone.db, session.id, imported as i32, imported_media.len() as i32).await.ok();
             } else {
                 db::imports::ImportRow::fail(
                     &state_clone.db, session.id, &format!("No posts imported. Errors: {}", errors.join("; "))).await.ok();
@@ -383,6 +423,8 @@ async fn unified_import_stream(
                             contact_handle: c.contact_handle.clone(),
                             contact_platform_url: c.contact_platform_url.clone(),
                             source: c.source.clone(),
+                            remote_handle: c.remote_handle.clone(),
+                            direction: c.direction.clone(),
                             import_session_id: Some(session.id),
                         }
                     }).collect();
@@ -544,6 +586,17 @@ async fn unified_import_stream(
 
                     let total_matched = handle_matched + name_matched;
 
+                    // Mastodon: handle/instance-aware matching on top of the
+                    // generic handle matching above (spec R3).
+                    if source_clone == "mastodon" {
+                        match crate::api::import_mastodon::match_mastodon_contacts(
+                            &state_clone.db, user_id, session.id,
+                        ).await {
+                            Ok(n) => eprintln!("[import] mastodon-specific matching linked {} contacts", n),
+                            Err(e) => eprintln!("[import] mastodon contact matching failed: {}", e),
+                        }
+                    }
+
                     // Categorize contacts (matched, rss_candidate, unreachable)
                     if let Err(e) = db::imported_contacts::ImportedContactRow::categorize_contacts(
                         &state_clone.db, session.id, user_id,
@@ -575,6 +628,10 @@ pub struct ContactEntry {
     pub contact_handle: Option<String>,
     pub contact_platform_url: Option<String>,
     pub source: String,
+    /// Canonical ActivityPub handle (`@user@instance`) — Mastodon archives only.
+    pub remote_handle: Option<String>,
+    /// Direction in the archive: "following" / "follower" (Mastodon only).
+    pub direction: Option<String>,
 }
 
 // ─── Matching result types ──────────────────────────────────────────────────
@@ -713,6 +770,28 @@ fn parse_archive_owner_handle(temp_path: &str, source: &str, original_filename: 
             }
             None
         }
+        "mastodon" => {
+            for i in 0..archive.len() {
+                let name = {
+                    let entry = match archive.by_index(i) { Ok(e) => e, Err(_) => continue };
+                    entry.name().to_string()
+                };
+                if name.rsplit('/').next() == Some("actor.json") {
+                    let mut buf = Vec::new();
+                    if let Ok(mut entry) = archive.by_index(i) {
+                        entry.read_to_end(&mut buf).ok();
+                    }
+                    if let Some(owner) = crate::api::import_mastodon::parse_mastodon_actor(&buf) {
+                        return Some(OwnerIdentity {
+                            handle: Some(owner.handle),
+                            display_name: owner.display_name,
+                            profile_url: owner.profile_url,
+                        });
+                    }
+                }
+            }
+            None
+        }
         _ => None,
     }
 }
@@ -739,7 +818,7 @@ fn extract_html_field(html: &str, field_name: &str) -> Option<String> {
     None
 }
 
-fn parse_contacts_from_archive(temp_path: &str, source: &str) -> Vec<ContactEntry> {
+pub(crate) fn parse_contacts_from_archive(temp_path: &str, source: &str) -> Vec<ContactEntry> {
     let file = match std::fs::File::open(temp_path) {
         Ok(f) => f,
         Err(_) => return vec![],
@@ -762,6 +841,10 @@ fn parse_contacts_from_archive(temp_path: &str, source: &str) -> Vec<ContactEntr
         if entry.read_to_end(&mut buf).is_err() { continue; }
         if buf.is_empty() { continue; }
 
+        // File component only: the `followers_and_following/` folder name
+        // itself contains "followers", so match the filename, not the path.
+        let fname = name.rsplit('/').next().unwrap_or("");
+
         match source {
             "facebook" => {
                 if name.ends_with("your_friends.json") && (name.contains("connections/friends/") || name.contains("friends/")) {
@@ -773,21 +856,30 @@ fn parse_contacts_from_archive(temp_path: &str, source: &str) -> Vec<ContactEntr
                 }
             }
             "instagram" => {
-                if name.ends_with("following.json") && name.contains("followers_and_following") {
+                if fname == "following.json" && name.contains("followers_and_following") {
                     contacts.extend(crate::api::import_instagram::parse_instagram_following_json(&buf));
-                } else if name.ends_with("followers_1.json") && name.contains("followers_and_following") {
+                } else if fname.starts_with("followers") && fname.ends_with(".json") && name.contains("followers_and_following") {
+                    // followers.json (older exports), followers_1.json, followers_2.json (shards)
                     contacts.extend(crate::api::import_instagram::parse_instagram_followers_json(&buf));
-                } else if (name.ends_with("following.html") || name.ends_with("followers.html")) && name.contains("followers_and_following") {
-                    contacts.extend(crate::api::import_instagram::parse_threads_follow_html(&buf));
+                } else if (fname == "following.html" || fname == "followers.html") && name.contains("followers_and_following") {
+                    contacts.extend(crate::api::import_instagram::parse_follow_html(&buf, "instagram"));
                 }
             }
             "threads" => {
-                if name.ends_with("following.json") && name.contains("threads") {
+                if fname == "following.json" && name.contains("threads") {
                     contacts.extend(crate::api::import_instagram::parse_threads_following_json(&buf));
-                } else if name.ends_with("followers.json") && name.contains("threads") {
+                } else if fname == "followers.json" && name.contains("threads") {
                     contacts.extend(crate::api::import_instagram::parse_threads_followers_json(&buf));
-                } else if (name.ends_with("following.html") || name.ends_with("followers.html")) && name.contains("threads") {
-                    contacts.extend(crate::api::import_instagram::parse_threads_follow_html(&buf));
+                } else if (fname == "following.html" || fname == "followers.html") && name.contains("threads") {
+                    contacts.extend(crate::api::import_instagram::parse_follow_html(&buf, "threads"));
+                }
+            }
+            "mastodon" => {
+                // GDPR archives keep these at the root (or one folder deep).
+                if fname == "following.json" {
+                    contacts.extend(crate::api::import_mastodon::parse_mastodon_following_json(&buf));
+                } else if fname == "followers.json" {
+                    contacts.extend(crate::api::import_mastodon::parse_mastodon_followers_json(&buf));
                 }
             }
             _ => {}
@@ -797,7 +889,7 @@ fn parse_contacts_from_archive(temp_path: &str, source: &str) -> Vec<ContactEntr
     contacts
 }
 
-/// Adapter: tokio UnboundedSender can be used as a simple sync sender from std threads
+/// Wrap a tokio sender for use from sync code
 pub struct StdSyncSender(tokio::sync::mpsc::UnboundedSender<String>);
 
 impl StdSyncSender {
@@ -807,8 +899,76 @@ impl StdSyncSender {
 }
 
 /// Wrap a tokio sender for use from sync code
-fn tokio_to_std_sender(tx: &tokio::sync::mpsc::UnboundedSender<String>) -> StdSyncSender {
+pub fn tokio_to_std_sender(tx: &tokio::sync::mpsc::UnboundedSender<String>) -> StdSyncSender {
     StdSyncSender(tx.clone())
+}
+
+// ─── Tracker surface classification ─────────────────────────────────────────
+//
+// ZIP members whose names match a pattern below are reported to the import UI
+// as SSE `{"type":"tracker","category":…,"filename":…,"count":1}` events.
+// First matching category wins (table order, pattern order), matching the
+// original Facebook behavior.
+
+/// Facebook export tracker surfaces: (category, filename patterns).
+const FB_TRACKER_CATEGORIES: &[(&'static str, &'static [&'static str])] = &[
+    ("ad_preferences", &["ad_preferences", "advertisers"]),
+    ("off_facebook_activity", &["off_facebook_activity", "your_off_facebook_activity"]),
+    ("apps_and_websites", &["apps_and_websites"]),
+    ("location_history", &["location_history", "location"]),
+    ("search_history", &["search_history"]),
+    ("device_info", &["device_info"]),
+    ("account_activity", &["account_activity"]),
+];
+
+/// Instagram/Threads export tracker surfaces, consulted before the Facebook
+/// table so Instagram-specific paths get Instagram-specific categories.
+const IG_TRACKER_CATEGORIES: &[(&'static str, &'static [&'static str])] = &[
+    ("ad_views", &["ads_and_topics/ads_viewed", "ads_and_topics/in-app_message"]),
+    ("content_views", &[
+        "ads_and_topics/posts_viewed",
+        "ads_and_topics/videos_watched",
+        "ads_and_topics/posts_you're_not_interested_in",
+        "ads_and_topics/profiles_you're_not_interested_in",
+    ]),
+    ("ad_preferences", &["instagram_ads_and_businesses/ad_preferences"]),
+    ("advertisers", &[
+        "instagram_ads_and_businesses/advertisers_using_your_activity_or_information",
+        "instagram_ads_and_businesses/ads_about_meta",
+        "instagram_ads_and_businesses/other_categories_used_to_reach_you",
+    ]),
+    ("apps_and_websites", &["apps_and_websites_off_of_instagram"]),
+    ("synced_contacts", &["connections/contacts/synced_contacts"]),
+    ("search_history", &["logged_information/recent_searches/profile_searches"]),
+    ("location_history", &["personal_information/information_about_you/locations_of_interest"]),
+];
+
+/// Classify a Facebook export ZIP member name as a tracker surface.
+/// Returns `(category, matched_pattern)`.
+pub fn classify_tracker(name: &str) -> Option<(&'static str, &'static str)> {
+    match_tracker_table(FB_TRACKER_CATEGORIES, name)
+}
+
+/// Classify an Instagram/Threads export ZIP member name as a tracker surface:
+/// Instagram-specific patterns first, then the Facebook table.
+/// Returns `(category, matched_pattern)`.
+pub fn classify_tracker_instagram(name: &str) -> Option<(&'static str, &'static str)> {
+    match_tracker_table(IG_TRACKER_CATEGORIES, name)
+        .or_else(|| match_tracker_table(FB_TRACKER_CATEGORIES, name))
+}
+
+fn match_tracker_table(
+    table: &[(&'static str, &'static [&'static str])],
+    name: &str,
+) -> Option<(&'static str, &'static str)> {
+    for &(category, patterns) in table {
+        for &pattern in patterns {
+            if name.contains(pattern) {
+                return Some((category, pattern));
+            }
+        }
+    }
+    None
 }
 
 // ─── Social Graph API endpoint ──────────────────────────────────────────────
@@ -992,5 +1152,191 @@ fn derive_rss_url(source: &str, handle: Option<&str>) -> String {
         }
         // Instagram/Threads/Facebook don't have public RSS — requires RSS-Bridge integration
         _ => String::new(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::api::import_instagram::fixtures;
+
+    /// Spec R3: `following.json` (3 accounts) + `followers.json` (2 accounts)
+    /// → 5 `ContactEntry` records from the contact-extraction step.
+    #[test]
+    fn instagram_fixture_contact_extraction() {
+        let fixture = fixtures::instagram_archive();
+        let contacts = parse_contacts_from_archive(fixture.path().to_str().unwrap(), "instagram");
+
+        assert_eq!(contacts.len(), 5, "3 following + 2 followers, got {contacts:?}");
+        assert!(contacts.iter().all(|c| c.source == "instagram"),
+            "all instagram contacts tagged instagram: {contacts:?}");
+
+        // following rows carry name + handle
+        assert_eq!(contacts[0].contact_name, "Alice Artist");
+        assert_eq!(contacts[0].contact_handle.as_deref(), Some("alice_artist"));
+        assert_eq!(contacts[1].contact_name, "Bob Builder");
+        assert_eq!(contacts[2].contact_name, "Carol Cooks");
+
+        // follower rows have no name — the handle doubles as the name
+        assert_eq!(contacts[3].contact_name, "dave_reads");
+        assert_eq!(contacts[3].contact_handle.as_deref(), Some("dave_reads"));
+        assert_eq!(contacts[4].contact_name, "erin_writes");
+        assert_eq!(contacts[4].contact_handle.as_deref(), Some("erin_writes"));
+    }
+
+    #[test]
+    fn threads_fixture_contact_extraction() {
+        let fixture = fixtures::threads_archive();
+        let contacts = parse_contacts_from_archive(fixture.path().to_str().unwrap(), "threads");
+
+        assert_eq!(contacts.len(), 5, "3 following + 2 followers, got {contacts:?}");
+        assert!(contacts.iter().all(|c| c.source == "threads"),
+            "all threads contacts tagged threads: {contacts:?}");
+        assert_eq!(contacts[0].contact_name, "Garden Gal");
+        assert_eq!(contacts[0].contact_handle.as_deref(), Some("garden_gal"));
+        assert_eq!(contacts[3].contact_name, "Follower One");
+    }
+
+    /// Spec R3: HTML equivalents produce contact entries too — and an
+    /// Instagram archive's HTML contacts must be tagged `instagram`
+    /// (regression: they used to be hardcoded to `threads`).
+    #[test]
+    fn instagram_html_follow_file_produces_contacts() {
+        let fixture = fixtures::instagram_follow_html_archive();
+        let contacts = parse_contacts_from_archive(fixture.path().to_str().unwrap(), "instagram");
+
+        assert_eq!(contacts.len(), 2, "2 HTML follow entries, got {contacts:?}");
+        assert!(contacts.iter().all(|c| c.source == "instagram"),
+            "instagram HTML contacts must be tagged instagram: {contacts:?}");
+        assert_eq!(contacts[0].contact_name, "HTML Person One");
+        assert_eq!(contacts[0].contact_handle.as_deref(), Some("html_person_one"));
+        assert_eq!(contacts[1].contact_name, "HTML Person Two");
+    }
+
+    // ─── Tracker surface classification ─────────────────────────────────────
+
+    /// Facebook classification must be byte-identical to the original inline
+    /// table: table order, first matching pattern wins.
+    #[test]
+    fn facebook_tracker_classification_preserved() {
+        assert_eq!(
+            classify_tracker("facebook-123/some_export/ad_preferences.json"),
+            Some(("ad_preferences", "ad_preferences"))
+        );
+        assert_eq!(
+            classify_tracker("facebook-123/some_export/advertisers.json"),
+            Some(("ad_preferences", "advertisers"))
+        );
+        // `your_off_facebook_activity` contains the `off_facebook_activity`
+        // pattern, which is listed first — first pattern wins.
+        assert_eq!(
+            classify_tracker("facebook-123/your_off_facebook_activity/website_activity.json"),
+            Some(("off_facebook_activity", "off_facebook_activity"))
+        );
+        assert_eq!(
+            classify_tracker("facebook-123/apps_and_websites.json"),
+            Some(("apps_and_websites", "apps_and_websites"))
+        );
+        assert_eq!(
+            classify_tracker("facebook-123/location_history.json"),
+            Some(("location_history", "location_history"))
+        );
+        assert_eq!(
+            classify_tracker("facebook-123/search_history.json"),
+            Some(("search_history", "search_history"))
+        );
+        assert_eq!(
+            classify_tracker("facebook-123/device_info.json"),
+            Some(("device_info", "device_info"))
+        );
+        assert_eq!(
+            classify_tracker("facebook-123/account_activity.json"),
+            Some(("account_activity", "account_activity"))
+        );
+        assert_eq!(classify_tracker("facebook-123/some_export/other_file.json"), None);
+        assert_eq!(
+            classify_tracker("personal_information/information_about_you/possible_phone_numbers.json"),
+            None
+        );
+    }
+
+    #[test]
+    fn instagram_tracker_classification_specific_surfaces() {
+        assert_eq!(
+            classify_tracker_instagram("ads_information/ads_and_topics/ads_viewed.json"),
+            Some(("ad_views", "ads_and_topics/ads_viewed"))
+        );
+        assert_eq!(
+            classify_tracker_instagram("ads_information/ads_and_topics/posts_viewed.json"),
+            Some(("content_views", "ads_and_topics/posts_viewed"))
+        );
+        assert_eq!(
+            classify_tracker_instagram("ads_information/ads_and_topics/videos_watched.json"),
+            Some(("content_views", "ads_and_topics/videos_watched"))
+        );
+        assert_eq!(
+            classify_tracker_instagram("instagram_ads_and_businesses/ad_preferences.json"),
+            Some(("ad_preferences", "instagram_ads_and_businesses/ad_preferences"))
+        );
+        // IG-specific path wins over the Facebook fallback table
+        // (the FB table would classify it as `ad_preferences`).
+        assert_eq!(
+            classify_tracker_instagram(
+                "instagram_ads_and_businesses/advertisers_using_your_activity_or_information.json"
+            ),
+            Some((
+                "advertisers",
+                "instagram_ads_and_businesses/advertisers_using_your_activity_or_information"
+            ))
+        );
+        assert_eq!(
+            classify_tracker_instagram("instagram_ads_and_businesses/ads_about_meta.json"),
+            Some(("advertisers", "instagram_ads_and_businesses/ads_about_meta"))
+        );
+        assert_eq!(
+            classify_tracker_instagram(
+                "instagram_ads_and_businesses/other_categories_used_to_reach_you.json"
+            ),
+            Some((
+                "advertisers",
+                "instagram_ads_and_businesses/other_categories_used_to_reach_you"
+            ))
+        );
+        assert_eq!(
+            classify_tracker_instagram(
+                "apps_and_websites_off_of_instagram/apps_and_websites/your_activity_off_meta_technologies_settings.json"
+            ),
+            Some(("apps_and_websites", "apps_and_websites_off_of_instagram"))
+        );
+        assert_eq!(
+            classify_tracker_instagram("connections/contacts/synced_contacts.json"),
+            Some(("synced_contacts", "connections/contacts/synced_contacts"))
+        );
+        assert_eq!(
+            classify_tracker_instagram("logged_information/recent_searches/profile_searches.json"),
+            Some(("search_history", "logged_information/recent_searches/profile_searches"))
+        );
+        assert_eq!(
+            classify_tracker_instagram(
+                "personal_information/information_about_you/locations_of_interest.json"
+            ),
+            Some((
+                "location_history",
+                "personal_information/information_about_you/locations_of_interest"
+            ))
+        );
+        // Facebook-table fallback still applies to IG/Threads archives
+        assert_eq!(
+            classify_tracker_instagram(
+                "security_and_login_information/login_and_profile_creation/last_known_location.json"
+            ),
+            Some(("location_history", "location"))
+        );
+        // Non-tracker files never match
+        assert_eq!(
+            classify_tracker_instagram("personal_information/information_about_you/possible_phone_numbers.json"),
+            None
+        );
+        assert_eq!(classify_tracker_instagram("your_instagram_activity/media/posts/1.jpg"), None);
     }
 }

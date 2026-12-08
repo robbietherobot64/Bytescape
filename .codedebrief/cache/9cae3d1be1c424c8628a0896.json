@@ -1,0 +1,106 @@
+{
+  "path": "bytescape-frontend/src/components/feed/MobileNav.tsx",
+  "language": "typescript",
+  "sha256": "2cb7d2372b6da267943f80bbfd68e3859300f202edb1cc8cb49977a924fe75c5",
+  "flows": [
+    {
+      "id": "flow-314bbe3bcf2f1c9f",
+      "name": "MobileNav",
+      "symbol": "bytescape-frontend.src.components.feed.MobileNav:MobileNav",
+      "language": "typescript",
+      "framework": "react",
+      "entry_kind": "component",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-frontend/src/components/feed/MobileNav.tsx",
+        "start_line": 7,
+        "end_line": 34
+      },
+      "nodes": [
+        {
+          "id": "flow-314bbe3bcf2f1c9f:n1",
+          "kind": "entry",
+          "label": "Component: MobileNav",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/MobileNav.tsx",
+            "start_line": 7,
+            "end_line": 34
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-frontend.src.components.feed.MobileNav:MobileNav",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-314bbe3bcf2f1c9f:n2",
+          "kind": "call",
+          "label": "Call useNavigate()",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/MobileNav.tsx",
+            "start_line": 8,
+            "end_line": 8
+          },
+          "evidence": "VERIFIED",
+          "detail": "const navigate = useNavigate();",
+          "metadata": {
+            "calls": [
+              "useNavigate"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.feed.MobileNav:useNavigate"
+            ]
+          }
+        },
+        {
+          "id": "flow-314bbe3bcf2f1c9f:n3",
+          "kind": "terminal",
+          "label": "Return ( <nav className=\"mobile-nav\" role=\"navigation\" aria-label=\"Main navigation\"> <div className=\"mobile-nav-items\">...",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/MobileNav.tsx",
+            "start_line": 9,
+            "end_line": 33
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <nav className=\"mobile-nav\" role=\"navigation\" aria-label=\"Main navigation\"> <div className=\"mobile-nav-items\"> <button className=\"mobile-nav-item\" onClick={() => navigate(\"/\")}> <span>📰</span> <span className=\"mn-label\">Feed</span> </button> <button className=\"mobile-nav-item\" onClick={() => navigate(\"/media\")}> <span>📷</span> <span className=\"mn-label\">Media</span> </button> <button className=\"mobile-nav-item composer-btn\" onClick={() => document.dispatchEvent(new CustomEvent(\"bytesca...",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-314bbe3bcf2f1c9f:e1",
+          "source": "flow-314bbe3bcf2f1c9f:n1",
+          "target": "flow-314bbe3bcf2f1c9f:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-314bbe3bcf2f1c9f:e2",
+          "source": "flow-314bbe3bcf2f1c9f:n2",
+          "target": "flow-314bbe3bcf2f1c9f:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": true,
+        "default_export": false,
+        "test": false,
+        "performs_auth_check": false
+      }
+    }
+  ],
+  "enums": {},
+  "constants": {},
+  "dependencies": []
+}

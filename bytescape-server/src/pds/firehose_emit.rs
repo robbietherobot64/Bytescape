@@ -1,6 +1,6 @@
 //! Firehose emit — records commit events to pds_firehose_seq and notifies subscribers.
 
-use anyhow::Result;
+use anyhow::{anyhow, Result};
 use rsky_repo::types::{CommitData, CommitAction};
 use serde_json::{json, Value};
 use sqlx::PgPool;
@@ -20,15 +20,33 @@ pub struct FirehoseEvent {
 
 /// Record a firehose event in the sequence table.
 /// Called after a successful repo commit.
+///
+/// The `blocks` payload is a real CAR v1 file (`rsky_repo::car::blocks_to_car_file`)
+/// rooted at the commit — NOT a hand-rolled "CAR-like" container. Relays parse
+/// every `#commit`/`#sync` frame's `blocks` as a CAR and require a non-empty
+/// `roots` (indigo `car.go` `ErrNoRoot`); a `roots: []` header or a bare DAG-CBOR
+/// block is dropped, the account never gets a repo row, and `getLatestCommit`
+/// stays `RepoNotSynchronized` forever. The commit block alone suffices — the
+/// relay's `LoadCommitFromCAR` stops at the root commit block.
 pub async fn emit_commit(
     pool: &PgPool,
     did: &str,
     commit: &CommitData,
     ops: Vec<(CommitAction, String, Option<lexicon_cid::Cid>)>,
+    prev_data: Option<lexicon_cid::Cid>,
 ) -> Result<FirehoseEvent> {
-    // Serialize the relevant blocks into a CAR-like byte array
-    // For firehose, we send the blocks that are needed to verify the commit
-    let blocks_bytes = serialize_blocks_car(&commit.new_blocks);
+    // Canonical CAR v1 with the commit as root (non-empty roots). commit.new_blocks
+    // includes the commit block itself (format_commit sets it).
+    let blocks_bytes =
+        rsky_repo::car::blocks_to_car_file(Some(&commit.cid), commit.new_blocks.clone()).await?;
+
+    // `prevData` (the previous commit's MST-root `data` CID) is REQUIRED on every
+    // commit whose `prev` is set — indigo verify.go enforces `prevRepo != nil →
+    // prevData MUST be present`. It is threaded in by the caller (captured from
+    // `repo.commit.data` BEFORE apply_commit) because apply_commit deletes the
+    // previous commit block (format_commit adds it to removed_cids), so it cannot
+    // be looked up from the DB at emit time. `since` is the previous rev, already
+    // carried on CommitData.
 
     // Build ops JSON
     let ops_json: Vec<Value> = ops
@@ -48,10 +66,12 @@ pub async fn emit_commit(
 
     let time = chrono::Utc::now();
 
-    // Insert into pds_firehose_seq — seq is auto-incremented
+    // Insert into pds_firehose_seq — seq is auto-incremented. `prev_data` (the
+    // previous commit's `data` CID) and `since` (the previous rev) are persisted
+    // so replayed events can carry them without re-deriving from block history.
     let row: (i64,) = sqlx::query_as(
-        "INSERT INTO pds_firehose_seq (did, commit_cid, prev_cid, rev, ops, blocks, time)
-         VALUES ($1, $2, $3, $4, $5, $6, $7)
+        "INSERT INTO pds_firehose_seq (did, commit_cid, prev_cid, rev, ops, blocks, time, prev_data, since)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
          RETURNING seq",
     )
     .bind(did)
@@ -61,6 +81,8 @@ pub async fn emit_commit(
     .bind(sqlx::types::Json(&ops_json))
     .bind(&blocks_bytes)
     .bind(time)
+    .bind(prev_data.map(|c| c.to_string()))
+    .bind(&commit.since)
     .fetch_one(pool)
     .await?;
 
@@ -82,44 +104,4 @@ pub async fn emit_commit(
         .await?;
 
     Ok(event)
-}
-
-/// Serialize a BlockMap into a CAR-like byte array.
-/// Format: [header_chunk] [block_chunk...] where each chunk is uvarint-length-prefixed.
-fn serialize_blocks_car(blocks: &rsky_repo::block_map::BlockMap) -> Vec<u8> {
-    use std::io::Write;
-
-    let mut out = Vec::new();
-
-    // CAR header: {version: 1, roots: []}
-    let header = serde_ipld_dagcbor::to_vec(&serde_json::json!({
-        "version": 1u8,
-        "roots": []
-    }))
-    .unwrap_or_default();
-
-    // Write header chunk: uvarint(len) + data
-    write_uvarint(&mut out, header.len() as u64);
-    out.extend_from_slice(&header);
-
-    // Write each block chunk: uvarint(len) + cid_bytes + block_data
-    for (cid_str, data) in blocks.map.iter() {
-        let cid = lexicon_cid::Cid::try_from(cid_str.as_str())
-            .unwrap_or_else(|_| panic!("Invalid CID in BlockMap: {}", cid_str));
-        let cid_bytes = cid.to_bytes();
-        let chunk_len = cid_bytes.len() + data.0.len();
-        write_uvarint(&mut out, chunk_len as u64);
-        out.extend_from_slice(&cid_bytes);
-        out.extend_from_slice(&data.0);
-    }
-
-    out
-}
-
-fn write_uvarint(out: &mut Vec<u8>, mut value: u64) {
-    while value >= 0x80 {
-        out.push((value as u8) | 0x80);
-        value >>= 7;
-    }
-    out.push(value as u8);
 }

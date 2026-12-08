@@ -1,7 +1,10 @@
 //! API — Linked account management.
-//! GET    /api/accounts       — list linked accounts
+//! GET    /api/accounts       — list linked accounts, prefixed with the
+//!                              synthesized native (bound) identities that
+//!                              have no `linked_accounts` row
 //! POST   /api/accounts/link  — link account via credentials or OAuth
-//! DELETE /api/accounts/:id   — unlink an account
+//! DELETE /api/accounts/:id   — unlink an account (linked rows only; native
+//!                              bound ids are rejected with 404)
 
 use axum::{
     extract::{Path, State},
@@ -38,15 +41,52 @@ fn extract_user_id(headers: &HeaderMap, secret: &str) -> Result<Uuid, AppError> 
     Uuid::parse_str(&claims.sub).map_err(|_| AppError::Auth("Invalid user ID in token".into()))
 }
 
+/// One-per-network rule: reject a second link for a provider that already has
+/// one. Exactly one Bluesky link and one Mastodon link per Bytescape account.
+/// Applies to authenticated linking only (not fresh signup provisioning).
+pub(crate) async fn ensure_one_per_network(
+    db: &sqlx::PgPool,
+    user_id: Uuid,
+    provider: &str,
+) -> Result<(), AppError> {
+    let existing =
+        crate::db::accounts::LinkedAccountRow::count_by_user_provider(db, user_id, provider).await?;
+    if existing > 0 {
+        let network = match provider {
+            "bluesky" => "Bluesky",
+            "mastodon" => "Mastodon",
+            other => other,
+        };
+        return Err(AppError::BadRequest(format!(
+            "You already have a {} account linked",
+            network
+        )));
+    }
+    Ok(())
+}
+
 #[derive(Serialize)]
 struct AccountView {
     id: String,
     provider: String,
     external_username: String,
     created_at: String,
-    following: u32,
-    followers: u32,
-    posts: u32,
+    /// Present only for OAuth-linked rows. A native (bound) row omits its
+    /// stats entirely — Bytescape never stores them, so they must never be
+    /// serialized as zeros the UI could render as real counts.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    following: Option<u32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    followers: Option<u32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    posts: Option<u32>,
+    /// Mastodon only: how many home-instance follows the link-time import
+    /// mirrored into `follows` (0 until an import has run).
+    imported_follows: u32,
+    /// True for a synthesized row (email-native binding read from
+    /// `pds_accounts` / the local AP actor) — no `linked_accounts` row exists,
+    /// so the card is "Primary · bound" and must never offer unlink.
+    is_native: bool,
 }
 
 async fn list_accounts(
@@ -59,18 +99,76 @@ async fn list_accounts(
         .await
         .map_err(AppError::Database)?;
 
-    let accounts: Vec<AccountView> = rows
-        .into_iter()
-        .map(|r| AccountView {
-            id: r.id.to_string(),
-            provider: r.provider,
-            external_username: r.external_username,
-            created_at: r.created_at.to_rfc3339(),
-            following: r.metadata["following"].as_u64().unwrap_or(0) as u32,
-            followers: r.metadata["followers"].as_u64().unwrap_or(0) as u32,
-            posts: r.metadata["posts_count"].as_u64().unwrap_or(0) as u32,
-        })
-        .collect();
+    let mut accounts: Vec<AccountView> = Vec::new();
+
+    // Native Bluesky binding: the email signup's local PDS account. It has no
+    // `linked_accounts` row, so without this synthesis the API returns []
+    // ("No accounts linked yet") for a fully provisioned account. Synthesized
+    // in the response only — never stored.
+    let pds: Option<(String, String, chrono::DateTime<chrono::Utc>)> = sqlx::query_as(
+        "SELECT did, COALESCE(NULLIF(handle, ''), did), created_at \
+         FROM pds_accounts WHERE user_id = $1",
+    )
+    .bind(user_id)
+    .fetch_optional(&state.db)
+    .await
+    .map_err(AppError::Database)?;
+    if let Some((did, handle, created_at)) = pds {
+        accounts.push(AccountView {
+            // Synthetic, non-UUID id: a bound row has no `linked_accounts`
+            // row, and the prefix keeps it from ever colliding with one.
+            id: format!("pds:{did}"),
+            provider: "bluesky".into(),
+            external_username: handle,
+            created_at: created_at.to_rfc3339(),
+            following: None,
+            followers: None,
+            posts: None,
+            imported_follows: 0,
+            is_native: true,
+        });
+    }
+
+    // Native Mastodon binding: the local AP actor minted at signup (recorded
+    // on `users`, gated by AP_ACTORS_ENABLED — the actor is not served when
+    // the flag is off, so no bound identity exists to show). A Mastodon
+    // signup keeps its home-instance actor and never gets one minted, so this
+    // row and a linked Mastodon card are distinct identities.
+    if crate::ap::ap_actors_enabled() {
+        let user = crate::db::users::UserRow::find_by_id(&state.db, user_id)
+            .await
+            .map_err(AppError::Database)?;
+        if let Some(u) = user {
+            if u.ap_enabled && u.ap_actor_id.is_some() {
+                accounts.push(AccountView {
+                    id: format!("ap:{user_id}"),
+                    provider: "mastodon".into(),
+                    // The canonical WebFinger identity: `acct:username@domain`.
+                    external_username: format!("{}@{}", u.username, state.config.domain),
+                    created_at: u.created_at.to_rfc3339(),
+                    following: None,
+                    followers: None,
+                    posts: None,
+                    imported_follows: 0,
+                    is_native: true,
+                });
+            }
+        }
+    }
+
+    // OAuth-linked rows follow, unchanged.
+    accounts.extend(rows.into_iter().map(|r| AccountView {
+        id: r.id.to_string(),
+        provider: r.provider,
+        external_username: r.external_username,
+        created_at: r.created_at.to_rfc3339(),
+        following: Some(r.metadata["following"].as_u64().unwrap_or(0) as u32),
+        followers: Some(r.metadata["followers"].as_u64().unwrap_or(0) as u32),
+        posts: Some(r.metadata["posts_count"].as_u64().unwrap_or(0) as u32),
+        imported_follows: r.metadata["mastodon_following_imported"].as_u64().unwrap_or(0)
+            as u32,
+        is_native: false,
+    }));
 
     Ok(Json(accounts))
 }
@@ -78,9 +176,16 @@ async fn list_accounts(
 async fn unlink_account(
     State(state): State<AppState>,
     headers: HeaderMap,
-    Path(id): Path<Uuid>,
+    Path(id): Path<String>,
 ) -> Result<Json<serde_json::Value>, AppError> {
     let user_id = extract_user_id(&headers, &state.config.jwt_secret)?;
+
+    // Native bindings (`pds:…` / `ap:…`) are synthesized rows, not
+    // `linked_accounts` rows, and are never unlinkable: a synthetic id fails
+    // this UUID parse (→ 404) and can't reach a delete, and a random UUID
+    // misses the table (→ 404 below).
+    let id = Uuid::parse_str(&id)
+        .map_err(|_| AppError::NotFound("Account not found".into()))?;
 
     // Get account info before deleting so we know the provider
     let account = crate::db::accounts::LinkedAccountRow::find_by_id(&state.db, id)
@@ -105,10 +210,9 @@ async fn unlink_account(
         &state.db, user_id, &account.provider,
     )
     .await;
-    // Clean up imported feeds from this provider (bluesky_saved_feed / mastodon_saved_feed)
+    // Clean up imported feeds from this provider (bluesky_saved_feed)
     let import_source = match account.provider.as_str() {
         "bluesky" => "bluesky_saved_feed",
-        "mastodon" => "mastodon_saved_feed",
         _ => "",
     };
     if !import_source.is_empty() {
@@ -117,20 +221,11 @@ async fn unlink_account(
         )
         .await;
     }
-    // Clean up Mastodon followed hashtags
-    if account.provider == "mastodon" {
-        let _ = crate::db::subscriptions::SubscriptionRow::delete_mastodon_hashtags(
-            &state.db, user_id,
-        ).await;
-    }
     // Lemmy community cleanup removed — Sprint 1 (Lemmy deletion)
 
     // Clean up imported follows from this provider
-    if account.provider == "bluesky" || account.provider == "mastodon" {
-        let follow_type = match account.provider.as_str() {
-            "bluesky" => "bluesky_import",
-            other => other,
-        };
+    if account.provider == "bluesky" {
+        let follow_type = "bluesky_import";
         match sqlx::query("DELETE FROM follows WHERE follower_id = $1 AND follow_type = $2")
             .bind(user_id)
             .bind(follow_type)
@@ -151,11 +246,11 @@ async fn unlink_account(
 
 #[derive(Deserialize)]
 struct LinkCredentialsReq {
-    provider: String,           // "bluesky" or "mastodon"
-    identifier: String,         // Bluesky handle/email, Mastodon email
+    provider: String,           // "bluesky"
+    identifier: String,         // Bluesky handle/email
     password: String,
     #[serde(default)]
-    instance: Option<String>,   // Mastodon instance URL (required for mastodon)
+    instance: Option<String>,   // Bluesky PDS URL (optional; defaults to bsky.social)
 }
 
 #[derive(Serialize)]
@@ -180,6 +275,11 @@ async fn link_account_credentials(
     // The real username will be set during the setup phase.
     let mut login_user: Option<(Uuid, String)> = None;
     if is_login_flow {
+        // Unauthenticated "login flow" provisions a new account — that is a
+        // signup and must respect the invite gate.
+        if state.config.require_invite_code {
+            return Err(AppError::Auth("Invite code required to create an account".into()));
+        }
         let temp_username = format!("user_{}", uuid::Uuid::new_v4().to_string().replace('-', "").get(..12).unwrap_or("temp"));
         let temp_password = uuid::Uuid::new_v4().to_string();
         let password_hash = crate::auth::hash_password(&temp_password)
@@ -192,6 +292,13 @@ async fn link_account_credentials(
     }
     let user_id = auth_user_id.or_else(|| login_user.as_ref().map(|(id, _)| *id))
         .ok_or_else(|| AppError::Auth("Authentication required".into()))?;
+
+    // One-per-network rule: an AUTHENTICATED user may hold at most one link per
+    // network (anti-spam-farm). This is linking, not the unauthenticated login/
+    // signup provisioning path — a fresh account is exempt until it links.
+    if auth_user_id.is_some() {
+        ensure_one_per_network(&state.db, user_id, req.provider.as_str()).await?;
+    }
 
     match req.provider.as_str() {
          "bluesky" => {
@@ -225,6 +332,7 @@ async fn link_account_credentials(
                 &handle,
                 &access_token,
                 Some(&refresh_token),
+                None,
                 None,
                 None,
                 &serde_json::json!({"instance": pds_url, "did": did, "followers": followers, "following": following, "posts_count": posts_count}),
@@ -361,135 +469,8 @@ async fn link_account_credentials(
             Ok((StatusCode::CREATED, Json(resp)))
         }
 
-        "fediverse" | "auto" => {
-            let instance = req
-                .instance
-                .as_deref()
-                .ok_or_else(|| AppError::BadRequest("Instance URL required".into()))?;
-
-            let platform = oauth::nodeinfo::detect_platform(&http, instance).await
-                .map_err(AppError::BadRequest)?;
-
-            match platform {
-                oauth::nodeinfo::FediversePlatform::Mastodon |
-                oauth::nodeinfo::FediversePlatform::Pixelfed |
-                oauth::nodeinfo::FediversePlatform::PieFed => {
-                    Err(AppError::BadRequest(
-                        "This instance requires OAuth authorization. Please use the 'Authorize' button instead of credential login.".into()
-                    ))
-                }
-                oauth::nodeinfo::FediversePlatform::Lemmy => {
-                    // Lemmy login removed — Sprint 1 (Lemmy deletion)
-                    Err(AppError::BadRequest(
-                        "Lemmy is not supported. Please use a Mastodon instance instead.".into()
-                    ))
-                }
-                _ => {
-                    Err(AppError::BadRequest("Unsupported Fediverse platform. Try a different instance.".into()))
-                }
-            }
-        }
-
-        "mastodon" => {
-            let instance = req
-                .instance
-                .as_deref()
-                .ok_or_else(|| AppError::BadRequest("Instance URL required for Mastodon".into()))?;
-
-            let (access_token, handle, display_name, external_id, followers, following, posts_count) =
-                oauth::mastodon::login_with_password(
-                    &http, instance, &req.identifier, &req.password,
-                    &state.config.mastodon_redirect_uri,
-                )
-                .await
-                .map_err(|e| AppError::Internal(format!("Mastodon login failed: {}", e)))?;
-
-            let row = crate::db::accounts::LinkedAccountRow::create(
-                &state.db,
-                user_id,
-                "mastodon",
-                &external_id,
-                &handle,
-                &access_token,
-                None,
-                None,
-                None,
-                &serde_json::json!({"instance": instance, "external_id": external_id, "followers": followers, "following": following, "posts_count": posts_count}),
-            )
-            .await
-            .map_err(AppError::Database)?;
-
-            // Populate follow subscriptions from linked Mastodon account
-            let masto_client = oauth::mastodon::MastodonApiClient::new(&access_token, instance);
-            match masto_client.get_follows(&external_id, 0).await {
-                Ok(follows) => {
-                    let mut count = 0usize;
-                    for (fid, fhandle, fdisplay, _favatar) in &follows {
-                        let label = if fdisplay.is_empty() { fhandle } else { fdisplay };
-                        if let Err(e) = crate::db::subscriptions::SubscriptionRow::create(
-                            &state.db,
-                            user_id,
-                            "mastodon",
-                            fid,
-                            label,
-                            "👤",
-                            "follows",
-                        )
-                        .await
-                        {
-                            tracing::warn!("Failed to create follow subscription for {}: {}", fhandle, e);
-                        } else {
-                            count += 1;
-                        }
-                    }
-                    tracing::info!("Populated {} follow subscriptions from linked Mastodon account", count);
-                }
-                Err(e) => {
-                    tracing::warn!("Failed to fetch Mastodon follows after link (non-fatal): {}", e);
-                }
-            }
-
-            // Import followed hashtags
-            match masto_client.get_followed_hashtags().await {
-                Ok(tags) => {
-                    for tag in &tags {
-                        let _ = crate::db::subscriptions::SubscriptionRow::create(
-                            &state.db, user_id,
-                            "hashtag",
-                            &format!("mastodon:{}", tag),
-                            &format!("#{}", tag),
-                            "#",
-                            "hashtags",
-                        ).await;
-                    }
-                    tracing::info!("Imported {} followed mastodon hashtags", tags.len());
-                }
-                Err(e) => {
-                    tracing::warn!("Failed to fetch mastodon followed tags: {}", e);
-                }
-            }
-
-            let mut resp = serde_json::json!({
-                "id": row.id.to_string(),
-                "provider": "mastodon",
-                "external_username": row.external_username,
-                "display_name": display_name,
-                "external_id": row.external_id,
-            });
-            if is_login_flow {
-                let (uid, uname) = login_user.as_ref().ok_or_else(|| AppError::Auth("Login session missing".into()))?;
-                let access_token = crate::auth::create_token(*uid, uname, &state.config.jwt_secret)?;
-                let manager = crate::auth::RefreshTokenManager { db: state.db.clone() };
-                let (refresh_token, _) = manager.create(*uid).await?;
-                resp["access_token"] = serde_json::Value::String(access_token);
-                resp["refresh_token"] = serde_json::Value::String(refresh_token);
-                resp["is_new_user"] = serde_json::Value::Bool(true);
-            }
-            Ok((StatusCode::CREATED, Json(resp)))
-        }
-
         _ => Err(AppError::BadRequest(format!(
-            "Unsupported provider: {}. Use 'bluesky' or 'mastodon'.",
+            "Unsupported provider: {}. Use 'bluesky'.",
             req.provider
         ))),
     }
@@ -590,24 +571,6 @@ async fn mutual_friends(
                     });
                 }
             }
-        } else if acct.provider == "mastodon" {
-            let instance = acct.metadata["instance"].as_str().unwrap_or("mastodon.social");
-            let client = oauth::mastodon::MastodonApiClient::new(&acct.access_token, instance);
-            let account_id = &acct.external_id;
-
-            let follows = client.get_follows(account_id, 80).await.unwrap_or_default();
-            let followers = client.get_followers(account_id, 80).await.unwrap_or_default();
-
-            let follows_set: std::collections::HashSet<String> = follows.iter().map(|(id, _, _, _)| id.clone()).collect();
-            for (id, handle, display, avatar) in &followers {
-                if follows_set.contains(id) {
-                    all_mutual.push(MutualFriend {
-                        handle: handle.clone(),
-                        display_name: display.clone(),
-                        avatar: avatar.clone(),
-                    });
-                }
-            }
         }
     }
 
@@ -672,34 +635,44 @@ async fn refresh_follows(
                 }
             }
             "mastodon" => {
-                let instance = acct.metadata["instance"].as_str().unwrap_or("mastodon.social");
-                let client = oauth::mastodon::MastodonApiClient::new(&acct.access_token, instance);
-                match client.get_follows(&acct.external_id, 0).await {
-                    Ok(follows) => {
-                        for (fid, fhandle, fdisplay, _favatar) in &follows {
-                            let label = if fdisplay.is_empty() { fhandle } else { fdisplay };
-                            let _ = crate::db::subscriptions::SubscriptionRow::create(
-                                &state.db, user_id, "mastodon", fid, label, "👤", "follows",
-                            ).await;
-                            total += 1;
-                        }
-                    }
-                    Err(e) => { tracing::warn!("Failed to refresh mastodon follows: {}", e); }
+                // Live re-import of the home-instance follow graph (the same
+                // delete-then-reimport the sign-up/link hooks run). Synchronous
+                // here: this endpoint is an explicit user action whose whole
+                // point is the resulting count.
+                let instance = acct
+                    .metadata
+                    .get("instance")
+                    .and_then(serde_json::Value::as_str)
+                    .unwrap_or("")
+                    .to_string();
+                if instance.is_empty() {
+                    tracing::warn!(
+                        "Mastodon account {} has no instance metadata — skipping follow import",
+                        acct.external_username
+                    );
+                    continue;
                 }
-                match client.get_followed_hashtags().await {
-                    Ok(tags) => {
-                        for tag in &tags {
-                            let _ = crate::db::subscriptions::SubscriptionRow::create(
-                                &state.db, user_id,
-                                "hashtag",
-                                &format!("mastodon:{}", tag),
-                                &format!("#{}", tag),
-                                "#",
-                                "hashtags",
-                            ).await;
-                        }
+                match crate::ap::follow_import::import_follows(
+                    &state.db,
+                    user_id,
+                    &instance,
+                    &acct.access_token,
+                    &state.config.jwt_secret,
+                )
+                .await
+                {
+                    Ok(outcome) => {
+                        crate::ap::follow_import::persist_outcome(&state.db, user_id, &outcome)
+                            .await;
+                        total += outcome.written;
                     }
-                    Err(e) => { tracing::warn!("Failed to refresh mastodon hashtags: {}", e); }
+                    Err(e) => {
+                        tracing::warn!(
+                            "Failed to import Mastodon follows for {}: {}",
+                            acct.external_username,
+                            e
+                        );
+                    }
                 }
             }
             _ => {}
@@ -742,6 +715,72 @@ async fn delete_account(
     let username = username.ok_or_else(|| AppError::NotFound("User not found".into()))?;
 
     if req.immediate {
+        // Federated retirement FIRST (add-identity-realignment): standing
+        // remote interactions get their full-embed Undos and the actor's
+        // Delete fan-out is frozen while followers/delivery history still
+        // exist. The staged rows outlive the row delete below (user_id NULL)
+        // and the drain worker delivers them. Staging before the content
+        // purge is load-bearing: it marks standing originals undone_at, so
+        // purge_native_repo's after_delete cannot double-emit retractions.
+        if let Err(e) = crate::ap::retire::stage_actor_retirement(&state.db, user_id).await {
+            tracing::warn!("[retire] staging for deleted account {user_id} failed: {e} — purging anyway");
+        }
+        // Home-REST favourites are NOT in `ap_activities` — retract them as
+        // the home actor while the link tokens still exist (best-effort,
+        // recorded; deletion never blocks).
+        match crate::api::feed::retract_home_rest_reactions(&state.db, user_id).await {
+            Ok(n) if n > 0 => tracing::info!("[delete] retracted {n} home-REST favourite(s) for {user_id}"),
+            Ok(_) => {}
+            Err(e) => tracing::warn!("[delete] home-REST retraction for {user_id} failed: {e} — purging anyway"),
+        }
+
+        // Purge Bytescape-authored content (stories + mirrored status) from the
+        // AT Protocol repo before the DB row goes away. Per deletion policy this
+        // removes com.bytescape.story + app.bsky.actor.status for BOTH native and
+        // Bluesky-linked accounts; standard Bluesky records (app.bsky.feed.post)
+        // are left intact for linked accounts (they belong to the user's Bluesky
+        // presence). Native accounts get their full repo wiped separately below.
+        let mut dids: Vec<String> = sqlx::query_scalar(
+            "SELECT did FROM pds_accounts WHERE user_id = $1",
+        )
+        .bind(user_id)
+        .fetch_all(&state.db)
+        .await
+        .unwrap_or_default();
+        let linked_dids: Vec<String> = sqlx::query_scalar(
+            "SELECT external_id FROM linked_accounts WHERE user_id = $1",
+        )
+        .bind(user_id)
+        .fetch_all(&state.db)
+        .await
+        .unwrap_or_default();
+        dids.extend(linked_dids);
+        dids.sort();
+        dids.dedup();
+        for did in &dids {
+            crate::api::stories::purge_author_content(&state.db, did).await;
+            crate::api::classifieds::purge_author(&state, did).await;
+        }
+        // Native accounts: full repo wipe (Bytescape owns the PDS). Linked
+        // (Bluesky) accounts keep their standard records — only the Bytescape
+        // story/status above were removed.
+        let native_dids: Vec<String> = sqlx::query_scalar(
+            "SELECT did FROM pds_accounts WHERE user_id = $1",
+        )
+        .bind(user_id)
+        .fetch_all(&state.db)
+        .await
+        .unwrap_or_default();
+        for did in &native_dids {
+            // ATProto sessions outlive the row unless revoked here: the
+            // DELETE below cascades user-bound rows, but a session issued for
+            // the DID is still a live credential until this runs.
+            let _ = crate::auth::PdsSessionManager { db: state.db.clone() }
+                .revoke_for_did(did)
+                .await;
+            crate::pds::purge_native_repo(&state.db, did).await;
+        }
+
         // Clean up tables without FK constraints pointing to users
         // chat_messages: no FK to users, clean up by provider_account_id via linked_accounts
         let linked_ids: Vec<String> = sqlx::query_scalar(
@@ -777,6 +816,9 @@ async fn delete_account(
             .execute(&state.db)
             .await
             .map_err(|e| AppError::Internal(format!("Failed to delete account: {}", e)))?;
+        // Any previously-retired minted actor's staged rows purge now if its
+        // drain already completed (spec: "purged with the account").
+        crate::ap::retire::on_account_gone(&state.db, user_id).await;
 
         if result.rows_affected() == 0 {
             return Err(AppError::NotFound("User not found".into()));
@@ -798,6 +840,11 @@ async fn delete_account(
         // Revoke all refresh tokens
         let manager = auth::RefreshTokenManager { db: state.db.clone() };
         let _ = manager.revoke_all_for_user(user_id).await;
+        // …and every PDS session (ATProto access/refresh pairs) the account
+        // holds: a soft-deleted account must not keep a working PDS token.
+        let _ = crate::auth::PdsSessionManager { db: state.db.clone() }
+            .revoke_for_user(user_id)
+            .await;
 
         Ok(Json(serde_json::json!({
             "ok": true,
@@ -826,4 +873,512 @@ async fn restore_account(
         "user_id": restored.id.to_string(),
         "username": restored.username,
     })))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::ap::testutil::{connect_pool, enable_ap_flags, make_local_actor, test_state, unique};
+    use sqlx::PgPool;
+
+    /// Seed one standing outbound Like + its delivery-history row (the shape
+    /// `insert_activity` + a delivered fan-out leave behind).
+    async fn seed_standing_like(pool: &PgPool, actor_id: &str, user_id: Uuid, suffix: &str) -> String {
+        let id = format!("{actor_id}/activities/like-{suffix}");
+        let payload = serde_json::json!({
+            "@context": "https://www.w3.org/ns/activitystreams",
+            "id": id,
+            "type": "Like",
+            "actor": actor_id,
+            "object": format!("https://remote.test/users/z/statuses/{suffix}"),
+            "to": ["https://remote.test/users/z"],
+        });
+        sqlx::query(
+            "INSERT INTO ap_activities (id, actor_id, activity_type, object_id, direction, payload, user_id) \
+             VALUES ($1, $2, 'Like', $3, 'out', $4, $5)",
+        )
+        .bind(&id)
+        .bind(actor_id)
+        .bind(format!("https://remote.test/users/z/statuses/{suffix}"))
+        .bind(&payload)
+        .bind(user_id)
+        .execute(pool)
+        .await
+        .expect("seed like");
+        crate::ap::delivery::enqueue(pool, &id, "https://remote.test/users/z/inbox")
+            .await
+            .expect("seed delivery history");
+        sqlx::query("UPDATE ap_delivery_queue SET status = 'delivered' WHERE activity_id = $1")
+            .bind(&id)
+            .execute(pool)
+            .await
+            .expect("history delivered");
+        id
+    }
+
+    /// Task 4.1 acceptance (handler level): `delete_account(immediate)` stages
+    /// the shared retraction+Delete routine BEFORE the purge — the standing
+    /// remote favourite gets its full-embed Undo and the `Delete` is queued to
+    /// every delivery-history inbox before the row delete, and the staged rows
+    /// outlive the account (user_id NULL beats the 087 cascade).
+    #[tokio::test]
+    async fn immediate_delete_stages_retraction_and_delete_before_purge() {
+        let _due = crate::ap::testutil::due_rows_lock().lock().await;
+        enable_ap_flags();
+        let Some(pool) = connect_pool().await else { return };
+        let Some(state) = test_state(&pool) else { return };
+        let la = make_local_actor(&pool, "bytescape.test").await;
+        let suffix = unique();
+        let like_id = seed_standing_like(&pool, &la.actor_id, la.user.id, &suffix).await;
+
+        let jwt = crate::auth::create_token(la.user.id, &la.username, &state.config.jwt_secret)
+            .expect("token");
+        let app = crate::api::routes()
+            .merge(crate::ap::routes())
+            .with_state(state.clone());
+        let req = axum::http::Request::builder()
+            .method("POST")
+            .uri("/api/account/delete")
+            .header("authorization", format!("Bearer {jwt}"))
+            .header("content-type", "application/json")
+            .body(axum::body::Body::from(r#"{"immediate":true}"#))
+            .expect("delete request");
+        let resp = tower::ServiceExt::oneshot(app, req).await.expect("oneshot");
+        assert_eq!(resp.status().as_u16(), 200, "delete completes");
+        let bytes = axum::body::to_bytes(resp.into_body(), 1024 * 1024).await.expect("body");
+        let doc: serde_json::Value = serde_json::from_slice(&bytes).expect("JSON");
+        assert_eq!(doc["ok"], serde_json::json!(true));
+
+        // Account row gone; staged rows survive (the drain delivers them).
+        assert!(
+            crate::db::users::UserRow::find_by_id(&pool, la.user.id).await.expect("reload").is_none(),
+            "account deleted"
+        );
+        // Undo embeds the exact original and is queued to the delivery-history
+        // inbox BEFORE the row delete — the Delete(Tombstone) is deliberately
+        // deferred until the retractions leave `pending` (FIFO tombstone
+        // ordering, drain pass 2), then finalize purges the staged rows.
+        let (undo_id, undo_payload): (String, serde_json::Value) = sqlx::query_as(
+            "SELECT id, payload FROM ap_activities \
+             WHERE actor_id = $1 AND activity_type = 'Undo'",
+        )
+        .bind(&la.actor_id)
+        .fetch_one(&pool)
+        .await
+        .expect("staged undo");
+        assert_eq!(
+            undo_payload["object"]["id"], serde_json::json!(like_id),
+            "Undo embeds the exact original (Mastodon undo_like rule)"
+        );
+        let (queued,): (i64,) = sqlx::query_as(
+            "SELECT count(*) FROM ap_delivery_queue \
+             WHERE inbox_url = 'https://remote.test/users/z/inbox' AND activity_id = $1",
+        )
+        .bind(&undo_id)
+        .fetch_one(&pool)
+        .await
+        .expect("queue rows");
+        assert_eq!(queued, 1, "retraction queued to every delivery-history inbox");
+
+        // Drain choreography: retractions first…
+        sqlx::query("UPDATE ap_delivery_queue SET status = 'delivered' WHERE activity_id = $1")
+            .bind(&undo_id)
+            .execute(&pool)
+            .await
+            .expect("deliver undo");
+        crate::ap::retire::drain_once(&pool).await.expect("drain 1");
+        let (delete_payload,): (serde_json::Value,) = sqlx::query_as(
+            "SELECT payload FROM ap_activities \
+             WHERE actor_id = $1 AND activity_type = 'Delete'",
+        )
+        .bind(&la.actor_id)
+        .fetch_one(&pool)
+        .await
+        .expect("staged delete after retractions drain");
+        assert_eq!(
+            delete_payload["object"]["type"], serde_json::json!("Tombstone"),
+            "Delete(Tombstone) staged once retractions left pending"
+        );
+        let (delivered_del,): (i64,) = sqlx::query_as(
+            "SELECT count(*) FROM ap_delivery_queue \
+             WHERE inbox_url = 'https://remote.test/users/z/inbox' AND activity_id = $1",
+        )
+        .bind(delete_payload["id"].as_str().unwrap())
+        .fetch_one(&pool)
+        .await
+        .expect("delete queue rows");
+        assert_eq!(delivered_del, 1, "Delete queued to every delivery-history inbox");
+
+        // …then finalize purges the staged rows ("purged with the account").
+        sqlx::query("UPDATE ap_delivery_queue SET status = 'delivered' WHERE activity_id = $1")
+            .bind(delete_payload["id"].as_str().unwrap())
+            .execute(&pool)
+            .await
+            .expect("deliver delete");
+        crate::ap::retire::drain_once(&pool).await.expect("drain 2 (finalize)");
+        let (remaining,): (i64,) = sqlx::query_as(
+            "SELECT count(*) FROM ap_activities WHERE actor_id = $1",
+        )
+        .bind(&la.actor_id)
+        .fetch_one(&pool)
+        .await
+        .expect("staged rows");
+        assert_eq!(remaining, 0, "staged rows purged after the drain");
+
+        let _ = sqlx::query(
+            "DELETE FROM ap_delivery_queue WHERE activity_id IN (SELECT id FROM ap_activities WHERE actor_id = $1)",
+        )
+        .bind(&la.actor_id)
+        .execute(&pool)
+        .await;
+        let _ = sqlx::query("DELETE FROM ap_activities WHERE actor_id = $1")
+            .bind(&la.actor_id)
+            .execute(&pool)
+            .await;
+        let _ = sqlx::query("DELETE FROM retired_ap_actors WHERE actor_id = $1")
+            .bind(&la.actor_id)
+            .execute(&pool)
+            .await;
+    }
+
+    /// Task 4.3 acceptance (death-path half): soft-delete and restore emit
+    /// NOTHING federated — only real death federates (design.md Decision 4).
+    /// Complements `ap/retire.rs::soft_delete_and_restore_emit_no_federation`.
+    #[tokio::test]
+    async fn soft_delete_and_restore_through_handlers_emit_nothing() {
+        enable_ap_flags();
+        let Some(pool) = connect_pool().await else { return };
+        let Some(state) = test_state(&pool) else { return };
+        let la = make_local_actor(&pool, "bytescape.test").await;
+        let suffix = unique();
+        let _ = seed_standing_like(&pool, &la.actor_id, la.user.id, &suffix).await;
+        let jwt = crate::auth::create_token(la.user.id, &la.username, &state.config.jwt_secret)
+            .expect("token");
+
+        let app = crate::api::routes().with_state(state.clone());
+        let req = axum::http::Request::builder()
+            .method("POST")
+            .uri("/api/account/delete")
+            .header("authorization", format!("Bearer {jwt}"))
+            .header("content-type", "application/json")
+            .body(axum::body::Body::from(r#"{"immediate":false}"#))
+            .expect("soft delete request");
+        let resp = tower::ServiceExt::oneshot(app, req).await.expect("oneshot");
+        assert_eq!(resp.status().as_u16(), 200);
+
+        let app = crate::api::routes().with_state(state);
+        let req = axum::http::Request::builder()
+            .method("POST")
+            .uri("/api/account/restore")
+            .header("authorization", format!("Bearer {jwt}"))
+            .body(axum::body::Body::empty())
+            .expect("restore request");
+        let resp = tower::ServiceExt::oneshot(app, req).await.expect("oneshot");
+        assert_eq!(resp.status().as_u16(), 200);
+
+        let (federated,): (i64,) = sqlx::query_as(
+            "SELECT count(*) FROM ap_activities WHERE actor_id = $1 AND activity_type IN ('Undo','Delete')",
+        )
+        .bind(&la.actor_id)
+        .fetch_one(&pool)
+        .await
+        .expect("federated count");
+        assert_eq!(federated, 0, "nothing federated at soft-delete or restore");
+        assert!(
+            crate::ap::retire::load_retired_actor(&pool, &la.actor_id).await.is_none(),
+            "no retirement staged on soft-delete/restore"
+        );
+
+        let _ = sqlx::query(
+            "DELETE FROM ap_delivery_queue WHERE activity_id IN (SELECT id FROM ap_activities WHERE actor_id = $1)",
+        )
+        .bind(&la.actor_id)
+        .execute(&pool)
+        .await;
+        let _ = sqlx::query("DELETE FROM ap_activities WHERE actor_id = $1")
+            .bind(&la.actor_id)
+            .execute(&pool)
+            .await;
+        let _ = sqlx::query("DELETE FROM users WHERE id = $1")
+            .bind(la.user.id)
+            .execute(&pool)
+            .await;
+    }
+
+    // ── Native (bound) account synthesis ──
+
+    /// Seed the email-native PDS binding a real email signup leaves behind
+    /// (`pds_accounts.user_id`, migration 052). Key bytes are inert fixtures.
+    async fn seed_pds_account(pool: &PgPool, user_id: Uuid, suffix: &str) -> String {
+        let did = format!("did:plc:{suffix}");
+        sqlx::query(
+            "INSERT INTO pds_accounts \
+             (did, handle, signing_key_private, signing_key_public, user_id) \
+             VALUES ($1, $2, $3, $4, $5)",
+        )
+        .bind(&did)
+        .bind(format!("native_{suffix}"))
+        .bind(vec![0u8; 8])
+        .bind("test-public-key")
+        .bind(user_id)
+        .execute(pool)
+        .await
+        .expect("seed pds account");
+        did
+    }
+
+    /// Authenticated `GET /api/accounts` through the real router.
+    async fn list_via_api(
+        state: &crate::AppState,
+        user_id: Uuid,
+        username: &str,
+    ) -> Vec<serde_json::Value> {
+        let jwt = crate::auth::create_token(user_id, username, &state.config.jwt_secret)
+            .expect("token");
+        let app = crate::api::routes().with_state(state.clone());
+        let req = axum::http::Request::builder()
+            .method("GET")
+            .uri("/api/accounts")
+            .header("authorization", format!("Bearer {jwt}"))
+            .body(axum::body::Body::empty())
+            .expect("list request");
+        let resp = tower::ServiceExt::oneshot(app, req).await.expect("oneshot");
+        assert_eq!(resp.status().as_u16(), 200);
+        let bytes = axum::body::to_bytes(resp.into_body(), 1024 * 1024).await.expect("body");
+        let doc: serde_json::Value = serde_json::from_slice(&bytes).expect("JSON");
+        doc.as_array().expect("accounts array").clone()
+    }
+
+    /// Task (h) acceptance: an email-native account (PDS row + issued AP
+    /// actor, zero `linked_accounts` rows) lists BOTH bound identities with
+    /// their real usernames, `is_native: true`, and NO stat keys — synthesized
+    /// in the response, stored nowhere.
+    #[tokio::test]
+    async fn native_only_user_lists_bound_rows_with_real_handles() {
+        enable_ap_flags();
+        let Some(pool) = connect_pool().await else { return };
+        let Some(state) = test_state(&pool) else { return };
+        let la = make_local_actor(&pool, "bytescape.test").await;
+        let suffix = unique();
+        let did = seed_pds_account(&pool, la.user.id, &suffix).await;
+
+        let rows = list_via_api(&state, la.user.id, &la.username).await;
+        assert_eq!(rows.len(), 2, "native bluesky + native mastodon, nothing else");
+
+        let bsky = rows
+            .iter()
+            .find(|r| r.get("provider").and_then(|v| v.as_str()) == Some("bluesky"))
+            .expect("native bluesky row");
+        assert_eq!(bsky.get("id"), Some(&serde_json::json!(format!("pds:{did}"))));
+        assert_eq!(
+            bsky.get("external_username"),
+            Some(&serde_json::json!(format!("native_{suffix}"))),
+            "the real PDS handle, not a placeholder"
+        );
+        assert_eq!(bsky.get("is_native"), Some(&serde_json::json!(true)));
+        for key in ["posts", "following", "followers"] {
+            assert!(
+                bsky.get(key).is_none(),
+                "native row must omit `{key}` rather than fabricate 0"
+            );
+        }
+        assert_eq!(
+            bsky.get("imported_follows"),
+            Some(&serde_json::json!(0)),
+            "no home-instance import ran for a native row"
+        );
+
+        let masto = rows
+            .iter()
+            .find(|r| r.get("provider").and_then(|v| v.as_str()) == Some("mastodon"))
+            .expect("native mastodon row");
+        assert_eq!(masto.get("id"), Some(&serde_json::json!(format!("ap:{}", la.user.id))));
+        assert_eq!(
+            masto.get("external_username"),
+            Some(&serde_json::json!(format!("{}@{}", la.username, state.config.domain))),
+            "the real `username@domain` actor identity"
+        );
+        assert_eq!(masto.get("is_native"), Some(&serde_json::json!(true)));
+        for key in ["posts", "following", "followers"] {
+            assert!(masto.get(key).is_none(), "native row must omit `{key}`");
+        }
+
+        // Synthesis is read-only: no `linked_accounts` row was created.
+        let (linked,): (i64,) = sqlx::query_as(
+            "SELECT count(*) FROM linked_accounts WHERE user_id = $1",
+        )
+        .bind(la.user.id)
+        .fetch_one(&pool)
+        .await
+        .expect("linked count");
+        assert_eq!(linked, 0, "GET /api/accounts must not write linked_accounts");
+
+        let _ = sqlx::query("DELETE FROM pds_accounts WHERE did = $1")
+            .bind(&did)
+            .execute(&pool)
+            .await;
+        let _ = sqlx::query("DELETE FROM users WHERE id = $1")
+            .bind(la.user.id)
+            .execute(&pool)
+            .await;
+    }
+
+    /// Both identities at once: the native rows come FIRST, and the
+    /// OAuth-linked row follows with `is_native: false` plus its stats —
+    /// linked behavior is unchanged by the synthesis.
+    #[tokio::test]
+    async fn native_rows_precede_the_linked_row_which_keeps_its_stats() {
+        enable_ap_flags();
+        let Some(pool) = connect_pool().await else { return };
+        let Some(state) = test_state(&pool) else { return };
+        let la = make_local_actor(&pool, "bytescape.test").await;
+        let suffix = unique();
+        let did = seed_pds_account(&pool, la.user.id, &suffix).await;
+        let linked_handle = format!("linked_{suffix}.bsky.social");
+        let linked = crate::db::accounts::LinkedAccountRow::create(
+            &pool,
+            la.user.id,
+            "bluesky",
+            &format!("did:plc:linked{suffix}"),
+            &linked_handle,
+            "test-token",
+            None,
+            None,
+            None,
+            None,
+            &serde_json::json!({"followers": 7, "following": 11, "posts_count": 5}),
+        )
+        .await
+        .expect("seed linked account");
+
+        let rows = list_via_api(&state, la.user.id, &la.username).await;
+        assert_eq!(rows.len(), 3, "native bluesky, native mastodon, linked bluesky");
+
+        assert_eq!(rows[0].get("provider").and_then(|v| v.as_str()), Some("bluesky"));
+        assert_eq!(rows[0]["id"], serde_json::json!(format!("pds:{did}")));
+        assert_eq!(rows[0].get("is_native"), Some(&serde_json::json!(true)));
+        assert!(rows[0].get("posts").is_none(), "native row carries no stats");
+
+        assert_eq!(rows[1].get("provider").and_then(|v| v.as_str()), Some("mastodon"));
+        assert_eq!(rows[1].get("is_native"), Some(&serde_json::json!(true)));
+        assert!(rows[1].get("followers").is_none());
+
+        assert_eq!(rows[2]["id"], serde_json::json!(linked.id.to_string()));
+        assert_eq!(rows[2].get("provider").and_then(|v| v.as_str()), Some("bluesky"));
+        assert_eq!(rows[2].get("is_native"), Some(&serde_json::json!(false)));
+        assert_eq!(rows[2].get("external_username"), Some(&serde_json::json!(&linked_handle)));
+        assert_eq!(rows[2].get("posts"), Some(&serde_json::json!(5)));
+        assert_eq!(rows[2].get("following"), Some(&serde_json::json!(11)));
+        assert_eq!(rows[2].get("followers"), Some(&serde_json::json!(7)));
+
+        let _ = sqlx::query("DELETE FROM pds_accounts WHERE did = $1")
+            .bind(&did)
+            .execute(&pool)
+            .await;
+        let _ = sqlx::query("DELETE FROM users WHERE id = $1")
+            .bind(la.user.id)
+            .execute(&pool)
+            .await;
+    }
+
+    /// A linked-only account (no PDS binding, no issued AP actor) gets exactly
+    /// its linked row — synthesis never invents a row that isn't bound.
+    #[tokio::test]
+    async fn linked_only_user_gets_no_synthesized_rows() {
+        enable_ap_flags();
+        let Some(pool) = connect_pool().await else { return };
+        let Some(state) = test_state(&pool) else { return };
+        let suffix = unique();
+        let username = format!("linkedonly_{suffix}");
+        let user = crate::db::users::UserRow::create_active(&pool, &username, "", "x", "x")
+            .await
+            .expect("create user");
+        let linked_handle = format!("linked_{suffix}.bsky.social");
+        let linked = crate::db::accounts::LinkedAccountRow::create(
+            &pool,
+            user.id,
+            "bluesky",
+            &format!("did:plc:only{suffix}"),
+            &linked_handle,
+            "test-token",
+            None,
+            None,
+            None,
+            None,
+            &serde_json::json!({"followers": 3, "following": 4, "posts_count": 9}),
+        )
+        .await
+        .expect("seed linked account");
+
+        let rows = list_via_api(&state, user.id, &username).await;
+        assert_eq!(rows.len(), 1, "no native row without a PDS binding or AP actor");
+        assert_eq!(rows[0]["id"], serde_json::json!(linked.id.to_string()));
+        assert_eq!(rows[0].get("is_native"), Some(&serde_json::json!(false)));
+        assert_eq!(rows[0].get("posts"), Some(&serde_json::json!(9)));
+        assert_eq!(rows[0].get("following"), Some(&serde_json::json!(4)));
+        assert_eq!(rows[0].get("followers"), Some(&serde_json::json!(3)));
+
+        let _ = sqlx::query("DELETE FROM users WHERE id = $1")
+            .bind(user.id)
+            .execute(&pool)
+            .await;
+    }
+
+    /// Native ids are never unlinkable: they fail the UUID parse before any
+    /// query (404), and a random UUID misses the table (404) — in every case
+    /// the bound `pds_accounts` / AP actor rows are untouched.
+    #[tokio::test]
+    async fn native_bound_ids_and_random_ids_cannot_be_unlinked() {
+        enable_ap_flags();
+        let Some(pool) = connect_pool().await else { return };
+        let Some(state) = test_state(&pool) else { return };
+        let la = make_local_actor(&pool, "bytescape.test").await;
+        let suffix = unique();
+        let did = seed_pds_account(&pool, la.user.id, &suffix).await;
+        let jwt = crate::auth::create_token(la.user.id, &la.username, &state.config.jwt_secret)
+            .expect("token");
+
+        for id in [
+            format!("pds:{did}"),
+            format!("ap:{}", la.user.id),
+            uuid::Uuid::new_v4().to_string(),
+        ] {
+            let app = crate::api::routes().with_state(state.clone());
+            let req = axum::http::Request::builder()
+                .method("DELETE")
+                .uri(format!("/api/accounts/{id}"))
+                .header("authorization", format!("Bearer {jwt}"))
+                .body(axum::body::Body::empty())
+                .expect("delete request");
+            let resp = tower::ServiceExt::oneshot(app, req).await.expect("oneshot");
+            assert_eq!(resp.status().as_u16(), 404, "unlink must 404 for `{id}`");
+        }
+
+        let (pds_rows,): (i64,) = sqlx::query_as(
+            "SELECT count(*) FROM pds_accounts WHERE did = $1",
+        )
+        .bind(&did)
+        .fetch_one(&pool)
+        .await
+        .expect("pds row count");
+        assert_eq!(pds_rows, 1, "the bound PDS account survives a delete attempt");
+
+        let (actor,): (Option<String>,) = sqlx::query_as(
+            "SELECT ap_actor_id FROM users WHERE id = $1",
+        )
+        .bind(la.user.id)
+        .fetch_one(&pool)
+        .await
+        .expect("user row");
+        assert_eq!(actor.as_deref(), Some(la.actor_id.as_str()), "AP actor untouched");
+
+        let _ = sqlx::query("DELETE FROM pds_accounts WHERE did = $1")
+            .bind(&did)
+            .execute(&pool)
+            .await;
+        let _ = sqlx::query("DELETE FROM users WHERE id = $1")
+            .bind(la.user.id)
+            .execute(&pool)
+            .await;
+    }
 }

@@ -1,0 +1,7 @@
+# codedebrief:mcp-config:start
+[mcp_servers.codedebrief]
+command = "codedebrief"
+args = ["mcp", "/home/korendian/Bytescape"]
+cwd = "/home/korendian/Bytescape"
+default_tools_approval_mode = "approve"
+# codedebrief:mcp-config:end

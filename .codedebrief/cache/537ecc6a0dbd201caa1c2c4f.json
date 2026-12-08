@@ -1,0 +1,1361 @@
+{
+  "path": "bytescape-server/src/api/rss_sync.rs",
+  "language": "rust",
+  "sha256": "3983d6a8bf1cdd117628bcc82d8703d02729ea82efa0fefeab9dfdcb02e3f893",
+  "flows": [
+    {
+      "id": "flow-96654c12081d36d9",
+      "name": "start_rss_sync",
+      "symbol": "bytescape-server.src.api:start_rss_sync",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/api/rss_sync.rs",
+        "start_line": 8,
+        "end_line": 21
+      },
+      "nodes": [
+        {
+          "id": "flow-96654c12081d36d9:n1",
+          "kind": "entry",
+          "label": "start_rss_sync",
+          "location": {
+            "path": "bytescape-server/src/api/rss_sync.rs",
+            "start_line": 8,
+            "end_line": 21
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.api:start_rss_sync",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-96654c12081d36d9:n2",
+          "kind": "call",
+          "label": "Call crate::worker::spawn_supervised()",
+          "location": {
+            "path": "bytescape-server/src/api/rss_sync.rs",
+            "start_line": 9,
+            "end_line": 20
+          },
+          "evidence": "VERIFIED",
+          "detail": "crate::worker::spawn_supervised(\"rss-sync\", move || { let state = state.clone(); async move { let mut interval = tokio::time::interval(Duration::from_secs(300)); loop { interval.tick().await; if let Err(e) = poll_all_rss_feeds(&state.db).await { tracing::warn!(\"RSS sync error: {}\", e); } } } })",
+          "metadata": {
+            "calls": [
+              "crate::worker::spawn_supervised"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:crate::worker::spawn_supervised"
+            ]
+          }
+        },
+        {
+          "id": "flow-96654c12081d36d9:n3",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/api/rss_sync.rs",
+            "start_line": 8,
+            "end_line": 21
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-96654c12081d36d9:e1",
+          "source": "flow-96654c12081d36d9:n1",
+          "target": "flow-96654c12081d36d9:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-96654c12081d36d9:e2",
+          "source": "flow-96654c12081d36d9:n2",
+          "target": "flow-96654c12081d36d9:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-2e4189f3ea72435f",
+      "name": "poll_all_rss_feeds",
+      "symbol": "bytescape-server.src.api:poll_all_rss_feeds",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": false,
+      "location": {
+        "path": "bytescape-server/src/api/rss_sync.rs",
+        "start_line": 23,
+        "end_line": 54
+      },
+      "nodes": [
+        {
+          "id": "flow-2e4189f3ea72435f:n1",
+          "kind": "entry",
+          "label": "poll_all_rss_feeds",
+          "location": {
+            "path": "bytescape-server/src/api/rss_sync.rs",
+            "start_line": 23,
+            "end_line": 54
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.api:poll_all_rss_feeds",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-2e4189f3ea72435f:n2",
+          "kind": "call",
+          "label": "Call sqlx::query_as::<_, RssSubscription>( r#\" SELECT id, user_id, source_id AS url FROM subscriptions WHERE source = '...",
+          "location": {
+            "path": "bytescape-server/src/api/rss_sync.rs",
+            "start_line": 24,
+            "end_line": 33
+          },
+          "evidence": "VERIFIED",
+          "detail": "let rows = sqlx::query_as::<_, RssSubscription>( r#\" SELECT id, user_id, source_id AS url FROM subscriptions WHERE source = 'rss' AND enabled = true \"# ) .fetch_all(pool) .await .map_err(|e| format!(\"DB query failed: {}\", e))?;",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as::<_, RssSubscription>( r#\" SELECT id, user_id, source_id AS url FROM subscriptions WHERE source = 'rss' AND enabled = true \"# ) .fetch_all(pool) .await .map_err",
+              "sqlx::query_as::<_, RssSubscription>( r#\" SELECT id, user_id, source_id AS url FROM subscriptions WHERE source = 'rss' AND enabled = true \"# ) .fetch_all",
+              "sqlx::query_as::<_, RssSubscription>"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.api:sqlx::query_as::<_, RssSubscription>( r#\" SELECT id, user_id, source_id AS url FROM subscriptions WHERE source = 'rss' AND enabled = true \"# ) .fetch_all(pool) .await .map_err",
+              "bytescape-server.src.api:sqlx::query_as::<_, RssSubscription>( r#\" SELECT id, user_id, source_id AS url FROM subscriptions WHERE source = 'rss' AND enabled = true \"# ) .fetch_all",
+              "bytescape-server.src.api:sqlx::query_as::<_, RssSubscription>"
+            ]
+          }
+        },
+        {
+          "id": "flow-2e4189f3ea72435f:n3",
+          "kind": "action",
+          "label": "Repeat: for sub in &rows",
+          "location": {
+            "path": "bytescape-server/src/api/rss_sync.rs",
+            "start_line": 35,
+            "end_line": 51
+          },
+          "evidence": "INFERRED",
+          "detail": "for sub in &rows { if let Err(e) = sync_one_feed(pool, sub.id, sub.user_id, &sub.url).await { tracing::warn!(\"RSS sync failed for sub {} ({}): {}\", sub.id, sub.url, e); sqlx::query(\"UPDATE subscriptions SET fetch_error = $1 WHERE id = $2\") .bind(&e) .bind(sub.id) .execute(pool) .await .ok(); } else { sqlx::query(\"UPDATE subscriptions SET last_fetched_at = NOW(), fetch_error = NULL WHERE id = $1\") .bind(sub.id) .execute(pool) .await .ok(); } }",
+          "metadata": {
+            "loop": true,
+            "body_outcome": "falls_through",
+            "has_else": false,
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-2e4189f3ea72435f:n4",
+          "kind": "decision",
+          "label": "let Err(e) = sync_one_feed(pool, sub.id, sub.user_id, &sub.url).await",
+          "location": {
+            "path": "bytescape-server/src/api/rss_sync.rs",
+            "start_line": 36,
+            "end_line": 36
+          },
+          "evidence": "VERIFIED",
+          "detail": "let Err(e) = sync_one_feed(pool, sub.id, sub.user_id, &sub.url).await",
+          "metadata": {
+            "condition": "let Err(e) = sync_one_feed(pool, sub.id, sub.user_id, &sub.url).await",
+            "domain": "",
+            "values": [],
+            "subject": "let Err(e) = sync_one_feed(pool, sub.id, sub.user_id, &sub.url).await",
+            "operator": "",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "falls_through",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": false
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-2e4189f3ea72435f:n5",
+          "kind": "action",
+          "label": "tracing::warn!(\"RSS sync failed for sub {} ({}): {}\", sub.id, sub.url, e)",
+          "location": {
+            "path": "bytescape-server/src/api/rss_sync.rs",
+            "start_line": 37,
+            "end_line": 37
+          },
+          "evidence": "VERIFIED",
+          "detail": "tracing::warn!(\"RSS sync failed for sub {} ({}): {}\", sub.id, sub.url, e)",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-2e4189f3ea72435f:n6",
+          "kind": "call",
+          "label": "Call sqlx::query(\"UPDATE subscriptions SET fetch_error = $1 WHERE id = $2\") .bind(&e) .bind(sub.id) .execute(pool) .awa...",
+          "location": {
+            "path": "bytescape-server/src/api/rss_sync.rs",
+            "start_line": 38,
+            "end_line": 43
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query(\"UPDATE subscriptions SET fetch_error = $1 WHERE id = $2\") .bind(&e) .bind(sub.id) .execute(pool) .await .ok()",
+          "metadata": {
+            "calls": [
+              "sqlx::query(\"UPDATE subscriptions SET fetch_error = $1 WHERE id = $2\") .bind(&e) .bind(sub.id) .execute(pool) .await .ok",
+              "sqlx::query(\"UPDATE subscriptions SET fetch_error = $1 WHERE id = $2\") .bind(&e) .bind(sub.id) .execute",
+              "sqlx::query(\"UPDATE subscriptions SET fetch_error = $1 WHERE id = $2\") .bind(&e) .bind",
+              "sqlx::query(\"UPDATE subscriptions SET fetch_error = $1 WHERE id = $2\") .bind",
+              "sqlx::query"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:sqlx::query(\"UPDATE subscriptions SET fetch_error = $1 WHERE id = $2\") .bind(&e) .bind(sub.id) .execute(pool) .await .ok",
+              "bytescape-server.src.api:sqlx::query(\"UPDATE subscriptions SET fetch_error = $1 WHERE id = $2\") .bind(&e) .bind(sub.id) .execute",
+              "bytescape-server.src.api:sqlx::query(\"UPDATE subscriptions SET fetch_error = $1 WHERE id = $2\") .bind(&e) .bind",
+              "bytescape-server.src.api:sqlx::query(\"UPDATE subscriptions SET fetch_error = $1 WHERE id = $2\") .bind",
+              "bytescape-server.src.api:sqlx::query"
+            ]
+          }
+        },
+        {
+          "id": "flow-2e4189f3ea72435f:n7",
+          "kind": "call",
+          "label": "Call sqlx::query(\"UPDATE subscriptions SET last_fetched_at = NOW(), fetch_error = NULL WHERE id = $1\") .bind(sub.id) .e...",
+          "location": {
+            "path": "bytescape-server/src/api/rss_sync.rs",
+            "start_line": 45,
+            "end_line": 49
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query(\"UPDATE subscriptions SET last_fetched_at = NOW(), fetch_error = NULL WHERE id = $1\") .bind(sub.id) .execute(pool) .await .ok()",
+          "metadata": {
+            "calls": [
+              "sqlx::query(\"UPDATE subscriptions SET last_fetched_at = NOW(), fetch_error = NULL WHERE id = $1\") .bind(sub.id) .execute(pool) .await .ok",
+              "sqlx::query(\"UPDATE subscriptions SET last_fetched_at = NOW(), fetch_error = NULL WHERE id = $1\") .bind(sub.id) .execute",
+              "sqlx::query(\"UPDATE subscriptions SET last_fetched_at = NOW(), fetch_error = NULL WHERE id = $1\") .bind",
+              "sqlx::query"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:sqlx::query(\"UPDATE subscriptions SET last_fetched_at = NOW(), fetch_error = NULL WHERE id = $1\") .bind(sub.id) .execute(pool) .await .ok",
+              "bytescape-server.src.api:sqlx::query(\"UPDATE subscriptions SET last_fetched_at = NOW(), fetch_error = NULL WHERE id = $1\") .bind(sub.id) .execute",
+              "bytescape-server.src.api:sqlx::query(\"UPDATE subscriptions SET last_fetched_at = NOW(), fetch_error = NULL WHERE id = $1\") .bind",
+              "bytescape-server.src.api:sqlx::query"
+            ]
+          }
+        },
+        {
+          "id": "flow-2e4189f3ea72435f:n8",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/api/rss_sync.rs",
+            "start_line": 53,
+            "end_line": 53
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(())",
+          "metadata": {
+            "calls": [
+              "Ok"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:Ok"
+            ]
+          }
+        },
+        {
+          "id": "flow-2e4189f3ea72435f:n9",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/api/rss_sync.rs",
+            "start_line": 23,
+            "end_line": 54
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-2e4189f3ea72435f:e1",
+          "source": "flow-2e4189f3ea72435f:n1",
+          "target": "flow-2e4189f3ea72435f:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-2e4189f3ea72435f:e2",
+          "source": "flow-2e4189f3ea72435f:n2",
+          "target": "flow-2e4189f3ea72435f:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-2e4189f3ea72435f:e3",
+          "source": "flow-2e4189f3ea72435f:n3",
+          "target": "flow-2e4189f3ea72435f:n4",
+          "label": "Iteration",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-2e4189f3ea72435f:e4",
+          "source": "flow-2e4189f3ea72435f:n4",
+          "target": "flow-2e4189f3ea72435f:n5",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-2e4189f3ea72435f:e5",
+          "source": "flow-2e4189f3ea72435f:n5",
+          "target": "flow-2e4189f3ea72435f:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-2e4189f3ea72435f:e6",
+          "source": "flow-2e4189f3ea72435f:n4",
+          "target": "flow-2e4189f3ea72435f:n7",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-2e4189f3ea72435f:e7",
+          "source": "flow-2e4189f3ea72435f:n3",
+          "target": "flow-2e4189f3ea72435f:n8",
+          "label": "Done",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-2e4189f3ea72435f:e8",
+          "source": "flow-2e4189f3ea72435f:n6",
+          "target": "flow-2e4189f3ea72435f:n8",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-2e4189f3ea72435f:e9",
+          "source": "flow-2e4189f3ea72435f:n7",
+          "target": "flow-2e4189f3ea72435f:n8",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-2e4189f3ea72435f:e10",
+          "source": "flow-2e4189f3ea72435f:n8",
+          "target": "flow-2e4189f3ea72435f:n9",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-7e1554ff3a72aa6f",
+      "name": "sync_one_feed",
+      "symbol": "bytescape-server.src.api:sync_one_feed",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": false,
+      "location": {
+        "path": "bytescape-server/src/api/rss_sync.rs",
+        "start_line": 58,
+        "end_line": 151
+      },
+      "nodes": [
+        {
+          "id": "flow-7e1554ff3a72aa6f:n1",
+          "kind": "entry",
+          "label": "sync_one_feed",
+          "location": {
+            "path": "bytescape-server/src/api/rss_sync.rs",
+            "start_line": 58,
+            "end_line": 151
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.api:sync_one_feed",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-7e1554ff3a72aa6f:n2",
+          "kind": "action",
+          "label": "// Subscription URLs are user-supplied: same SSRF policy and redirect",
+          "location": {
+            "path": "bytescape-server/src/api/rss_sync.rs",
+            "start_line": 59,
+            "end_line": 59
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Subscription URLs are user-supplied: same SSRF policy and redirect",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-7e1554ff3a72aa6f:n3",
+          "kind": "action",
+          "label": "// re-checks as the ActivityPub fetchers, plus a bounded body.",
+          "location": {
+            "path": "bytescape-server/src/api/rss_sync.rs",
+            "start_line": 60,
+            "end_line": 60
+          },
+          "evidence": "VERIFIED",
+          "detail": "// re-checks as the ActivityPub fetchers, plus a bounded body.",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-7e1554ff3a72aa6f:n4",
+          "kind": "call",
+          "label": "Call crate::ap::remote::guard_url()",
+          "location": {
+            "path": "bytescape-server/src/api/rss_sync.rs",
+            "start_line": 61,
+            "end_line": 61
+          },
+          "evidence": "VERIFIED",
+          "detail": "crate::ap::remote::guard_url(url)?",
+          "metadata": {
+            "calls": [
+              "crate::ap::remote::guard_url"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:crate::ap::remote::guard_url"
+            ]
+          }
+        },
+        {
+          "id": "flow-7e1554ff3a72aa6f:n5",
+          "kind": "call",
+          "label": "Call crate::ap::remote::guarded_client()",
+          "location": {
+            "path": "bytescape-server/src/api/rss_sync.rs",
+            "start_line": 62,
+            "end_line": 62
+          },
+          "evidence": "VERIFIED",
+          "detail": "let client = crate::ap::remote::guarded_client()?;",
+          "metadata": {
+            "calls": [
+              "crate::ap::remote::guarded_client"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:crate::ap::remote::guarded_client"
+            ]
+          }
+        },
+        {
+          "id": "flow-7e1554ff3a72aa6f:n6",
+          "kind": "call",
+          "label": "Call client .get(url) .send() .await .map_err()",
+          "location": {
+            "path": "bytescape-server/src/api/rss_sync.rs",
+            "start_line": 63,
+            "end_line": 67
+          },
+          "evidence": "VERIFIED",
+          "detail": "let resp = client .get(url) .send() .await .map_err(|e| format!(\"HTTP error: {}\", e))?;",
+          "metadata": {
+            "calls": [
+              "client .get(url) .send() .await .map_err",
+              "client .get(url) .send",
+              "client .get"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "network"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.api:client .get(url) .send() .await .map_err",
+              "bytescape-server.src.api:client .get(url) .send",
+              "bytescape-server.src.api:client .get"
+            ]
+          }
+        },
+        {
+          "id": "flow-7e1554ff3a72aa6f:n7",
+          "kind": "decision",
+          "label": "!resp.status().is_success()",
+          "location": {
+            "path": "bytescape-server/src/api/rss_sync.rs",
+            "start_line": 68,
+            "end_line": 68
+          },
+          "evidence": "VERIFIED",
+          "detail": "!resp.status().is_success()",
+          "metadata": {
+            "condition": "!resp.status().is_success()",
+            "domain": "status",
+            "values": [],
+            "subject": "resp.status().is_success()",
+            "operator": "",
+            "negation": true,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "falls_through",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-7e1554ff3a72aa6f:n8",
+          "kind": "call",
+          "label": "Call Err()",
+          "location": {
+            "path": "bytescape-server/src/api/rss_sync.rs",
+            "start_line": 69,
+            "end_line": 69
+          },
+          "evidence": "VERIFIED",
+          "detail": "return Err(format!(\"HTTP {}\", resp.status()))",
+          "metadata": {
+            "calls": [
+              "Err"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:Err"
+            ]
+          }
+        },
+        {
+          "id": "flow-7e1554ff3a72aa6f:n9",
+          "kind": "terminal",
+          "label": "Return Err(format!(\"HTTP {}\", resp.status()))",
+          "location": {
+            "path": "bytescape-server/src/api/rss_sync.rs",
+            "start_line": 69,
+            "end_line": 69
+          },
+          "evidence": "VERIFIED",
+          "detail": "return Err(format!(\"HTTP {}\", resp.status()))",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-7e1554ff3a72aa6f:n10",
+          "kind": "decision",
+          "label": "resp.content_length().map(|n| n as usize > MAX_FEED_BYTES).unwrap_or(false)",
+          "location": {
+            "path": "bytescape-server/src/api/rss_sync.rs",
+            "start_line": 71,
+            "end_line": 71
+          },
+          "evidence": "VERIFIED",
+          "detail": "resp.content_length().map(|n| n as usize > MAX_FEED_BYTES).unwrap_or(false)",
+          "metadata": {
+            "condition": "resp.content_length().map(|n| n as usize > MAX_FEED_BYTES).unwrap_or(false)",
+            "domain": "",
+            "values": [],
+            "subject": "resp.content_length().map(|n| n as usize > MAX_FEED_BYTES).unwrap_or(false)",
+            "operator": "",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "falls_through",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-7e1554ff3a72aa6f:n11",
+          "kind": "call",
+          "label": "Call Err()",
+          "location": {
+            "path": "bytescape-server/src/api/rss_sync.rs",
+            "start_line": 72,
+            "end_line": 72
+          },
+          "evidence": "VERIFIED",
+          "detail": "return Err(\"feed exceeds 2 MB\".into())",
+          "metadata": {
+            "calls": [
+              "Err",
+              "\"feed exceeds 2 MB\".into"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:Err",
+              "bytescape-server.src.api:\"feed exceeds 2 MB\".into"
+            ]
+          }
+        },
+        {
+          "id": "flow-7e1554ff3a72aa6f:n12",
+          "kind": "terminal",
+          "label": "Return Err(\"feed exceeds 2 MB\".into())",
+          "location": {
+            "path": "bytescape-server/src/api/rss_sync.rs",
+            "start_line": 72,
+            "end_line": 72
+          },
+          "evidence": "VERIFIED",
+          "detail": "return Err(\"feed exceeds 2 MB\".into())",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-7e1554ff3a72aa6f:n13",
+          "kind": "call",
+          "label": "Call Vec::new()",
+          "location": {
+            "path": "bytescape-server/src/api/rss_sync.rs",
+            "start_line": 74,
+            "end_line": 74
+          },
+          "evidence": "VERIFIED",
+          "detail": "let mut body = Vec::new();",
+          "metadata": {
+            "calls": [
+              "Vec::new"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:Vec::new"
+            ]
+          }
+        },
+        {
+          "id": "flow-7e1554ff3a72aa6f:n14",
+          "kind": "action",
+          "label": "let mut resp = resp",
+          "location": {
+            "path": "bytescape-server/src/api/rss_sync.rs",
+            "start_line": 75,
+            "end_line": 75
+          },
+          "evidence": "VERIFIED",
+          "detail": "let mut resp = resp;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-7e1554ff3a72aa6f:n15",
+          "kind": "action",
+          "label": "Repeat: while let Some(chunk) = resp.chunk().await.map_err(|e| format!(\"Read error:",
+          "location": {
+            "path": "bytescape-server/src/api/rss_sync.rs",
+            "start_line": 76,
+            "end_line": 81
+          },
+          "evidence": "INFERRED",
+          "detail": "while let Some(chunk) = resp.chunk().await.map_err(|e| format!(\"Read error: {}\", e))? { if body.len() + chunk.len() > MAX_FEED_BYTES { return Err(\"feed exceeds 2 MB\".into()); } body.extend_from_slice(&chunk); }",
+          "metadata": {
+            "loop": true,
+            "body_outcome": "falls_through",
+            "has_else": false,
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-7e1554ff3a72aa6f:n16",
+          "kind": "decision",
+          "label": "body.len() + chunk.len() > MAX_FEED_BYTES",
+          "location": {
+            "path": "bytescape-server/src/api/rss_sync.rs",
+            "start_line": 77,
+            "end_line": 77
+          },
+          "evidence": "VERIFIED",
+          "detail": "body.len() + chunk.len() > MAX_FEED_BYTES",
+          "metadata": {
+            "condition": "body.len() + chunk.len() > MAX_FEED_BYTES",
+            "domain": "",
+            "values": [],
+            "subject": "body.len() + chunk.len() > MAX_FEED_BYTES",
+            "operator": "",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "falls_through",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-7e1554ff3a72aa6f:n17",
+          "kind": "call",
+          "label": "Call Err()",
+          "location": {
+            "path": "bytescape-server/src/api/rss_sync.rs",
+            "start_line": 78,
+            "end_line": 78
+          },
+          "evidence": "VERIFIED",
+          "detail": "return Err(\"feed exceeds 2 MB\".into())",
+          "metadata": {
+            "calls": [
+              "Err",
+              "\"feed exceeds 2 MB\".into"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:Err",
+              "bytescape-server.src.api:\"feed exceeds 2 MB\".into"
+            ]
+          }
+        },
+        {
+          "id": "flow-7e1554ff3a72aa6f:n18",
+          "kind": "terminal",
+          "label": "Return Err(\"feed exceeds 2 MB\".into())",
+          "location": {
+            "path": "bytescape-server/src/api/rss_sync.rs",
+            "start_line": 78,
+            "end_line": 78
+          },
+          "evidence": "VERIFIED",
+          "detail": "return Err(\"feed exceeds 2 MB\".into())",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-7e1554ff3a72aa6f:n19",
+          "kind": "call",
+          "label": "Call body.extend_from_slice()",
+          "location": {
+            "path": "bytescape-server/src/api/rss_sync.rs",
+            "start_line": 80,
+            "end_line": 80
+          },
+          "evidence": "VERIFIED",
+          "detail": "body.extend_from_slice(&chunk)",
+          "metadata": {
+            "calls": [
+              "body.extend_from_slice"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:body.extend_from_slice"
+            ]
+          }
+        },
+        {
+          "id": "flow-7e1554ff3a72aa6f:n20",
+          "kind": "action",
+          "label": "// Try RSS first",
+          "location": {
+            "path": "bytescape-server/src/api/rss_sync.rs",
+            "start_line": 83,
+            "end_line": 83
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Try RSS first",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-7e1554ff3a72aa6f:n21",
+          "kind": "decision",
+          "label": "let Ok(channel) = rss::Channel::read_from(body.as_ref())",
+          "location": {
+            "path": "bytescape-server/src/api/rss_sync.rs",
+            "start_line": 84,
+            "end_line": 84
+          },
+          "evidence": "VERIFIED",
+          "detail": "let Ok(channel) = rss::Channel::read_from(body.as_ref())",
+          "metadata": {
+            "condition": "let Ok(channel) = rss::Channel::read_from(body.as_ref())",
+            "domain": "",
+            "values": [],
+            "subject": "let Ok(channel) = rss::Channel::read_from(body.as_ref())",
+            "operator": "",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "falls_through",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": false
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-7e1554ff3a72aa6f:n22",
+          "kind": "action",
+          "label": "Repeat: for item in channel.items()",
+          "location": {
+            "path": "bytescape-server/src/api/rss_sync.rs",
+            "start_line": 85,
+            "end_line": 114
+          },
+          "evidence": "INFERRED",
+          "detail": "for item in channel.items() { let guid = item.guid() .map(|g| g.value()) .or_else(|| item.link()) .unwrap_or(\"\"); if guid.is_empty() { continue; } let pub_date = item.pub_date() .and_then(|d| chrono::DateTime::parse_from_rfc2822(d).ok()) .map(|d| d.with_timezone(&chrono::Utc)) .unwrap_or_else(chrono::Utc::now); crate::db::rss::RssFeedItemRow::create( pool, subscription_id, user_id, guid, item.title(), item.link(), item.description(), item.author(), pub_date, item.content(), ) .await .map_err(|e...",
+          "metadata": {
+            "loop": true,
+            "body_outcome": "falls_through",
+            "has_else": false,
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-7e1554ff3a72aa6f:n23",
+          "kind": "call",
+          "label": "Call item.guid() .map(|g| g.value()) .or_else(|| item.link()) .unwrap_or()",
+          "location": {
+            "path": "bytescape-server/src/api/rss_sync.rs",
+            "start_line": 86,
+            "end_line": 89
+          },
+          "evidence": "VERIFIED",
+          "detail": "let guid = item.guid() .map(|g| g.value()) .or_else(|| item.link()) .unwrap_or(\"\");",
+          "metadata": {
+            "calls": [
+              "item.guid() .map(|g| g.value()) .or_else(|| item.link()) .unwrap_or",
+              "item.guid() .map(|g| g.value()) .or_else",
+              "item.guid() .map",
+              "item.guid"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:item.guid() .map(|g| g.value()) .or_else(|| item.link()) .unwrap_or",
+              "bytescape-server.src.api:item.guid() .map(|g| g.value()) .or_else",
+              "bytescape-server.src.api:item.guid() .map",
+              "bytescape-server.src.api:item.guid"
+            ]
+          }
+        },
+        {
+          "id": "flow-7e1554ff3a72aa6f:n24",
+          "kind": "action",
+          "label": "Handle internal condition: guid.is_empty()",
+          "location": {
+            "path": "bytescape-server/src/api/rss_sync.rs",
+            "start_line": 91,
+            "end_line": 93
+          },
+          "evidence": "INFERRED",
+          "detail": "if guid.is_empty() { continue; }",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-7e1554ff3a72aa6f:n25",
+          "kind": "call",
+          "label": "Call item.pub_date() .and_then(|d| chrono::DateTime::parse_from_rfc2822(d).ok()) .map(|d| d.with_timezone(&chrono::Utc)...",
+          "location": {
+            "path": "bytescape-server/src/api/rss_sync.rs",
+            "start_line": 95,
+            "end_line": 98
+          },
+          "evidence": "VERIFIED",
+          "detail": "let pub_date = item.pub_date() .and_then(|d| chrono::DateTime::parse_from_rfc2822(d).ok()) .map(|d| d.with_timezone(&chrono::Utc)) .unwrap_or_else(chrono::Utc::now);",
+          "metadata": {
+            "calls": [
+              "item.pub_date() .and_then(|d| chrono::DateTime::parse_from_rfc2822(d).ok()) .map(|d| d.with_timezone(&chrono::Utc)) .unwrap_or_else",
+              "item.pub_date() .and_then(|d| chrono::DateTime::parse_from_rfc2822(d).ok()) .map",
+              "item.pub_date() .and_then",
+              "item.pub_date"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:item.pub_date() .and_then(|d| chrono::DateTime::parse_from_rfc2822(d).ok()) .map(|d| d.with_timezone(&chrono::Utc)) .unwrap_or_else",
+              "bytescape-server.src.api:item.pub_date() .and_then(|d| chrono::DateTime::parse_from_rfc2822(d).ok()) .map",
+              "bytescape-server.src.api:item.pub_date() .and_then",
+              "bytescape-server.src.api:item.pub_date"
+            ]
+          }
+        },
+        {
+          "id": "flow-7e1554ff3a72aa6f:n26",
+          "kind": "call",
+          "label": "Call crate::db::rss::RssFeedItemRow::create( pool, subscription_id, user_id, guid, item.title(), item.link(), item.desc...",
+          "location": {
+            "path": "bytescape-server/src/api/rss_sync.rs",
+            "start_line": 100,
+            "end_line": 113
+          },
+          "evidence": "VERIFIED",
+          "detail": "crate::db::rss::RssFeedItemRow::create( pool, subscription_id, user_id, guid, item.title(), item.link(), item.description(), item.author(), pub_date, item.content(), ) .await .map_err(|e| format!(\"DB insert error: {}\", e))?",
+          "metadata": {
+            "calls": [
+              "crate::db::rss::RssFeedItemRow::create( pool, subscription_id, user_id, guid, item.title(), item.link(), item.description(), item.author(), pub_date, item.content(), ) .await .map_err",
+              "crate::db::rss::RssFeedItemRow::create",
+              "item.title",
+              "item.link",
+              "item.description",
+              "item.author",
+              "item.content"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:crate::db::rss::RssFeedItemRow::create( pool, subscription_id, user_id, guid, item.title(), item.link(), item.description(), item.author(), pub_date, item.content(), ) .await .map_err",
+              "bytescape-server.src.api:crate::db::rss::RssFeedItemRow::create",
+              "bytescape-server.src.api:item.title",
+              "bytescape-server.src.api:item.link",
+              "bytescape-server.src.api:item.description",
+              "bytescape-server.src.api:item.author",
+              "bytescape-server.src.api:item.content"
+            ]
+          }
+        },
+        {
+          "id": "flow-7e1554ff3a72aa6f:n27",
+          "kind": "call",
+          "label": "Call entry.published() .map(|d| d.with_timezone(&chrono::Utc)) .unwrap_or_else()",
+          "location": {
+            "path": "bytescape-server/src/api/rss_sync.rs",
+            "start_line": 115,
+            "end_line": 148
+          },
+          "evidence": "VERIFIED",
+          "detail": "else if let Ok(feed) = atom_syndication::Feed::read_from(body.as_ref()) { // Try Atom format (YouTube, some Mastodon instances) for entry in feed.entries() { let guid = entry.id(); if guid.is_empty() { continue; } let pub_date = entry.published() .map(|d| d.with_timezone(&chrono::Utc)) .unwrap_or_else(|| entry.updated().with_timezone(&chrono::Utc)); let title = entry.title().value.clone(); let link = entry.links().first().map(|l| l.href().to_string()); let content = entry.content().and_then(|c|...",
+          "metadata": {
+            "calls": [
+              "atom_syndication::Feed::read_from",
+              "body.as_ref",
+              "feed.entries",
+              "entry.id",
+              "guid.is_empty",
+              "entry.published() .map(|d| d.with_timezone(&chrono::Utc)) .unwrap_or_else",
+              "entry.published() .map",
+              "entry.published",
+              "entry.title().value.clone",
+              "entry.title",
+              "entry.links().first().map",
+              "entry.links().first",
+              "entry.links",
+              "entry.content().and_then",
+              "entry.content",
+              "entry.summary().map",
+              "entry.summary",
+              "crate::db::rss::RssFeedItemRow::create( pool, subscription_id, user_id, guid, Some(&title), link.as_deref(), summary.as_deref(), None, pub_date, content.as_deref(), ) .await .map_err",
+              "crate::db::rss::RssFeedItemRow::create",
+              "Some",
+              "link.as_deref",
+              "summary.as_deref",
+              "content.as_deref",
+              "Err",
+              "\"Not a valid RSS or Atom feed\".to_string"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:atom_syndication::Feed::read_from",
+              "bytescape-server.src.api:body.as_ref",
+              "bytescape-server.src.api:feed.entries",
+              "bytescape-server.src.api:entry.id",
+              "bytescape-server.src.api:guid.is_empty",
+              "bytescape-server.src.api:entry.published() .map(|d| d.with_timezone(&chrono::Utc)) .unwrap_or_else",
+              "bytescape-server.src.api:entry.published() .map",
+              "bytescape-server.src.api:entry.published",
+              "bytescape-server.src.api:entry.title().value.clone",
+              "bytescape-server.src.api:entry.title",
+              "bytescape-server.src.api:entry.links().first().map",
+              "bytescape-server.src.api:entry.links().first",
+              "bytescape-server.src.api:entry.links",
+              "bytescape-server.src.api:entry.content().and_then",
+              "bytescape-server.src.api:entry.content",
+              "bytescape-server.src.api:entry.summary().map",
+              "bytescape-server.src.api:entry.summary",
+              "bytescape-server.src.api:crate::db::rss::RssFeedItemRow::create( pool, subscription_id, user_id, guid, Some(&title), link.as_deref(), summary.as_deref(), None, pub_date, content.as_deref(), ) .await .map_err",
+              "bytescape-server.src.api:crate::db::rss::RssFeedItemRow::create",
+              "bytescape-server.src.api:Some",
+              "bytescape-server.src.api:link.as_deref",
+              "bytescape-server.src.api:summary.as_deref",
+              "bytescape-server.src.api:content.as_deref",
+              "bytescape-server.src.api:Err",
+              "bytescape-server.src.api:\"Not a valid RSS or Atom feed\".to_string"
+            ]
+          }
+        },
+        {
+          "id": "flow-7e1554ff3a72aa6f:n28",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/api/rss_sync.rs",
+            "start_line": 150,
+            "end_line": 150
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(())",
+          "metadata": {
+            "calls": [
+              "Ok"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:Ok"
+            ]
+          }
+        },
+        {
+          "id": "flow-7e1554ff3a72aa6f:n29",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/api/rss_sync.rs",
+            "start_line": 58,
+            "end_line": 151
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-7e1554ff3a72aa6f:e1",
+          "source": "flow-7e1554ff3a72aa6f:n1",
+          "target": "flow-7e1554ff3a72aa6f:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-7e1554ff3a72aa6f:e2",
+          "source": "flow-7e1554ff3a72aa6f:n2",
+          "target": "flow-7e1554ff3a72aa6f:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-7e1554ff3a72aa6f:e3",
+          "source": "flow-7e1554ff3a72aa6f:n3",
+          "target": "flow-7e1554ff3a72aa6f:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-7e1554ff3a72aa6f:e4",
+          "source": "flow-7e1554ff3a72aa6f:n4",
+          "target": "flow-7e1554ff3a72aa6f:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-7e1554ff3a72aa6f:e5",
+          "source": "flow-7e1554ff3a72aa6f:n5",
+          "target": "flow-7e1554ff3a72aa6f:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-7e1554ff3a72aa6f:e6",
+          "source": "flow-7e1554ff3a72aa6f:n6",
+          "target": "flow-7e1554ff3a72aa6f:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-7e1554ff3a72aa6f:e7",
+          "source": "flow-7e1554ff3a72aa6f:n7",
+          "target": "flow-7e1554ff3a72aa6f:n8",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-7e1554ff3a72aa6f:e8",
+          "source": "flow-7e1554ff3a72aa6f:n8",
+          "target": "flow-7e1554ff3a72aa6f:n9",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-7e1554ff3a72aa6f:e9",
+          "source": "flow-7e1554ff3a72aa6f:n7",
+          "target": "flow-7e1554ff3a72aa6f:n10",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-7e1554ff3a72aa6f:e10",
+          "source": "flow-7e1554ff3a72aa6f:n10",
+          "target": "flow-7e1554ff3a72aa6f:n11",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-7e1554ff3a72aa6f:e11",
+          "source": "flow-7e1554ff3a72aa6f:n11",
+          "target": "flow-7e1554ff3a72aa6f:n12",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-7e1554ff3a72aa6f:e12",
+          "source": "flow-7e1554ff3a72aa6f:n10",
+          "target": "flow-7e1554ff3a72aa6f:n13",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-7e1554ff3a72aa6f:e13",
+          "source": "flow-7e1554ff3a72aa6f:n13",
+          "target": "flow-7e1554ff3a72aa6f:n14",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-7e1554ff3a72aa6f:e14",
+          "source": "flow-7e1554ff3a72aa6f:n14",
+          "target": "flow-7e1554ff3a72aa6f:n15",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-7e1554ff3a72aa6f:e15",
+          "source": "flow-7e1554ff3a72aa6f:n15",
+          "target": "flow-7e1554ff3a72aa6f:n16",
+          "label": "Iteration",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-7e1554ff3a72aa6f:e16",
+          "source": "flow-7e1554ff3a72aa6f:n16",
+          "target": "flow-7e1554ff3a72aa6f:n17",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-7e1554ff3a72aa6f:e17",
+          "source": "flow-7e1554ff3a72aa6f:n17",
+          "target": "flow-7e1554ff3a72aa6f:n18",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-7e1554ff3a72aa6f:e18",
+          "source": "flow-7e1554ff3a72aa6f:n16",
+          "target": "flow-7e1554ff3a72aa6f:n19",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-7e1554ff3a72aa6f:e19",
+          "source": "flow-7e1554ff3a72aa6f:n15",
+          "target": "flow-7e1554ff3a72aa6f:n20",
+          "label": "Done",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-7e1554ff3a72aa6f:e20",
+          "source": "flow-7e1554ff3a72aa6f:n19",
+          "target": "flow-7e1554ff3a72aa6f:n20",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-7e1554ff3a72aa6f:e21",
+          "source": "flow-7e1554ff3a72aa6f:n20",
+          "target": "flow-7e1554ff3a72aa6f:n21",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-7e1554ff3a72aa6f:e22",
+          "source": "flow-7e1554ff3a72aa6f:n21",
+          "target": "flow-7e1554ff3a72aa6f:n22",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-7e1554ff3a72aa6f:e23",
+          "source": "flow-7e1554ff3a72aa6f:n22",
+          "target": "flow-7e1554ff3a72aa6f:n23",
+          "label": "Iteration",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-7e1554ff3a72aa6f:e24",
+          "source": "flow-7e1554ff3a72aa6f:n23",
+          "target": "flow-7e1554ff3a72aa6f:n24",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-7e1554ff3a72aa6f:e25",
+          "source": "flow-7e1554ff3a72aa6f:n24",
+          "target": "flow-7e1554ff3a72aa6f:n25",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-7e1554ff3a72aa6f:e26",
+          "source": "flow-7e1554ff3a72aa6f:n25",
+          "target": "flow-7e1554ff3a72aa6f:n26",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-7e1554ff3a72aa6f:e27",
+          "source": "flow-7e1554ff3a72aa6f:n21",
+          "target": "flow-7e1554ff3a72aa6f:n27",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-7e1554ff3a72aa6f:e28",
+          "source": "flow-7e1554ff3a72aa6f:n22",
+          "target": "flow-7e1554ff3a72aa6f:n28",
+          "label": "Done",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-7e1554ff3a72aa6f:e29",
+          "source": "flow-7e1554ff3a72aa6f:n26",
+          "target": "flow-7e1554ff3a72aa6f:n28",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-7e1554ff3a72aa6f:e30",
+          "source": "flow-7e1554ff3a72aa6f:n27",
+          "target": "flow-7e1554ff3a72aa6f:n28",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-7e1554ff3a72aa6f:e31",
+          "source": "flow-7e1554ff3a72aa6f:n28",
+          "target": "flow-7e1554ff3a72aa6f:n29",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    }
+  ],
+  "enums": {},
+  "constants": {},
+  "dependencies": []
+}

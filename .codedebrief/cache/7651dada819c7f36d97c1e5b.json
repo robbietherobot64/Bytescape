@@ -1,0 +1,138 @@
+{
+  "path": "apps/web/src/components/profile/widgets/WidgetFollowing.tsx",
+  "language": "typescript",
+  "sha256": "9e489017b8ead8648dfe5dff40ce39d0d3b59ee502ec291d06cf14e14c60adf1",
+  "flows": [
+    {
+      "id": "flow-03145594b8e44561",
+      "name": "WidgetFollowing",
+      "symbol": "apps.web.src.components.profile.widgets.WidgetFollowing:WidgetFollowing",
+      "language": "typescript",
+      "framework": "react",
+      "entry_kind": "component",
+      "is_entrypoint": true,
+      "location": {
+        "path": "apps/web/src/components/profile/widgets/WidgetFollowing.tsx",
+        "start_line": 11,
+        "end_line": 24
+      },
+      "nodes": [
+        {
+          "id": "flow-03145594b8e44561:n1",
+          "kind": "entry",
+          "label": "Component: WidgetFollowing",
+          "location": {
+            "path": "apps/web/src/components/profile/widgets/WidgetFollowing.tsx",
+            "start_line": 11,
+            "end_line": 24
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "apps.web.src.components.profile.widgets.WidgetFollowing:WidgetFollowing",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-03145594b8e44561:n2",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "apps/web/src/components/profile/widgets/WidgetFollowing.tsx",
+            "start_line": 12,
+            "end_line": 12
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [following, setFollowing] = useState<FollowingView[]>([]);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.profile.widgets.WidgetFollowing:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-03145594b8e44561:n3",
+          "kind": "call",
+          "label": "Call useEffect()",
+          "location": {
+            "path": "apps/web/src/components/profile/widgets/WidgetFollowing.tsx",
+            "start_line": 14,
+            "end_line": 19
+          },
+          "evidence": "VERIFIED",
+          "detail": "useEffect(() => { profileApi .following(username) .then((r) => setFollowing(r.rows)) .catch(() => setFollowing([])); }, [username]);",
+          "metadata": {
+            "calls": [
+              "useEffect"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.profile.widgets.WidgetFollowing:useEffect"
+            ]
+          }
+        },
+        {
+          "id": "flow-03145594b8e44561:n4",
+          "kind": "terminal",
+          "label": "Return ( <ProfileSidebarRight following={following} onViewProfile={onViewProfile} /> )",
+          "location": {
+            "path": "apps/web/src/components/profile/widgets/WidgetFollowing.tsx",
+            "start_line": 21,
+            "end_line": 23
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <ProfileSidebarRight following={following} onViewProfile={onViewProfile} /> );",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-03145594b8e44561:e1",
+          "source": "flow-03145594b8e44561:n1",
+          "target": "flow-03145594b8e44561:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-03145594b8e44561:e2",
+          "source": "flow-03145594b8e44561:n2",
+          "target": "flow-03145594b8e44561:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-03145594b8e44561:e3",
+          "source": "flow-03145594b8e44561:n3",
+          "target": "flow-03145594b8e44561:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": true,
+        "default_export": true,
+        "test": false,
+        "performs_auth_check": false
+      }
+    }
+  ],
+  "enums": {},
+  "constants": {},
+  "dependencies": [
+    "apps/web/src/utils/api.ts",
+    "apps/web/src/components/profile/ProfileSidebarRight.tsx"
+  ]
+}

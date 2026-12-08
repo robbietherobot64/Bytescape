@@ -1,0 +1,1467 @@
+{
+  "path": "bytescape-server/src/db/subscriptions.rs",
+  "language": "rust",
+  "sha256": "0c67c24eac3421ff92920dfaba28e10c157e4cba8590c28fb63f2cb407feb023",
+  "flows": [
+    {
+      "id": "flow-17033ee613292cb4",
+      "name": "SubscriptionRow.create",
+      "symbol": "bytescape-server.src.db:SubscriptionRow.create",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/subscriptions.rs",
+        "start_line": 20,
+        "end_line": 46
+      },
+      "nodes": [
+        {
+          "id": "flow-17033ee613292cb4:n1",
+          "kind": "entry",
+          "label": "SubscriptionRow.create",
+          "location": {
+            "path": "bytescape-server/src/db/subscriptions.rs",
+            "start_line": 20,
+            "end_line": 46
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:SubscriptionRow.create",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-17033ee613292cb4:n2",
+          "kind": "call",
+          "label": "Call sqlx::query_as( r#\" INSERT INTO subscriptions (user_id, source, source_id, label, icon, category) VALUES ($1, $2,...",
+          "location": {
+            "path": "bytescape-server/src/db/subscriptions.rs",
+            "start_line": 29,
+            "end_line": 45
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query_as( r#\" INSERT INTO subscriptions (user_id, source, source_id, label, icon, category) VALUES ($1, $2, $3, $4, $5, $6) ON CONFLICT (user_id, source, source_id) DO UPDATE SET enabled = true RETURNING * \"#, ) .bind(user_id) .bind(source) .bind(source_id) .bind(label) .bind(icon) .bind(category) .fetch_one(pool) .await",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as( r#\" INSERT INTO subscriptions (user_id, source, source_id, label, icon, category) VALUES ($1, $2, $3, $4, $5, $6) ON CONFLICT (user_id, source, source_id) DO UPDATE SET enabled = true RETURNING * \"#, ) .bind(user_id) .bind(source) .bind(source_id) .bind(label) .bind(icon) .bind(category) .fetch_one",
+              "sqlx::query_as( r#\" INSERT INTO subscriptions (user_id, source, source_id, label, icon, category) VALUES ($1, $2, $3, $4, $5, $6) ON CONFLICT (user_id, source, source_id) DO UPDATE SET enabled = true RETURNING * \"#, ) .bind(user_id) .bind(source) .bind(source_id) .bind(label) .bind(icon) .bind",
+              "sqlx::query_as( r#\" INSERT INTO subscriptions (user_id, source, source_id, label, icon, category) VALUES ($1, $2, $3, $4, $5, $6) ON CONFLICT (user_id, source, source_id) DO UPDATE SET enabled = true RETURNING * \"#, ) .bind(user_id) .bind(source) .bind(source_id) .bind(label) .bind",
+              "sqlx::query_as( r#\" INSERT INTO subscriptions (user_id, source, source_id, label, icon, category) VALUES ($1, $2, $3, $4, $5, $6) ON CONFLICT (user_id, source, source_id) DO UPDATE SET enabled = true RETURNING * \"#, ) .bind(user_id) .bind(source) .bind(source_id) .bind",
+              "sqlx::query_as( r#\" INSERT INTO subscriptions (user_id, source, source_id, label, icon, category) VALUES ($1, $2, $3, $4, $5, $6) ON CONFLICT (user_id, source, source_id) DO UPDATE SET enabled = true RETURNING * \"#, ) .bind(user_id) .bind(source) .bind",
+              "sqlx::query_as( r#\" INSERT INTO subscriptions (user_id, source, source_id, label, icon, category) VALUES ($1, $2, $3, $4, $5, $6) ON CONFLICT (user_id, source, source_id) DO UPDATE SET enabled = true RETURNING * \"#, ) .bind(user_id) .bind",
+              "sqlx::query_as( r#\" INSERT INTO subscriptions (user_id, source, source_id, label, icon, category) VALUES ($1, $2, $3, $4, $5, $6) ON CONFLICT (user_id, source, source_id) DO UPDATE SET enabled = true RETURNING * \"#, ) .bind",
+              "sqlx::query_as"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query_as( r#\" INSERT INTO subscriptions (user_id, source, source_id, label, icon, category) VALUES ($1, $2, $3, $4, $5, $6) ON CONFLICT (user_id, source, source_id) DO UPDATE SET enabled = true RETURNING * \"#, ) .bind(user_id) .bind(source) .bind(source_id) .bind(label) .bind(icon) .bind(category) .fetch_one",
+              "bytescape-server.src.db:sqlx::query_as( r#\" INSERT INTO subscriptions (user_id, source, source_id, label, icon, category) VALUES ($1, $2, $3, $4, $5, $6) ON CONFLICT (user_id, source, source_id) DO UPDATE SET enabled = true RETURNING * \"#, ) .bind(user_id) .bind(source) .bind(source_id) .bind(label) .bind(icon) .bind",
+              "bytescape-server.src.db:sqlx::query_as( r#\" INSERT INTO subscriptions (user_id, source, source_id, label, icon, category) VALUES ($1, $2, $3, $4, $5, $6) ON CONFLICT (user_id, source, source_id) DO UPDATE SET enabled = true RETURNING * \"#, ) .bind(user_id) .bind(source) .bind(source_id) .bind(label) .bind",
+              "bytescape-server.src.db:sqlx::query_as( r#\" INSERT INTO subscriptions (user_id, source, source_id, label, icon, category) VALUES ($1, $2, $3, $4, $5, $6) ON CONFLICT (user_id, source, source_id) DO UPDATE SET enabled = true RETURNING * \"#, ) .bind(user_id) .bind(source) .bind(source_id) .bind",
+              "bytescape-server.src.db:sqlx::query_as( r#\" INSERT INTO subscriptions (user_id, source, source_id, label, icon, category) VALUES ($1, $2, $3, $4, $5, $6) ON CONFLICT (user_id, source, source_id) DO UPDATE SET enabled = true RETURNING * \"#, ) .bind(user_id) .bind(source) .bind",
+              "bytescape-server.src.db:sqlx::query_as( r#\" INSERT INTO subscriptions (user_id, source, source_id, label, icon, category) VALUES ($1, $2, $3, $4, $5, $6) ON CONFLICT (user_id, source, source_id) DO UPDATE SET enabled = true RETURNING * \"#, ) .bind(user_id) .bind",
+              "bytescape-server.src.db:sqlx::query_as( r#\" INSERT INTO subscriptions (user_id, source, source_id, label, icon, category) VALUES ($1, $2, $3, $4, $5, $6) ON CONFLICT (user_id, source, source_id) DO UPDATE SET enabled = true RETURNING * \"#, ) .bind",
+              "bytescape-server.src.db:sqlx::query_as"
+            ]
+          }
+        },
+        {
+          "id": "flow-17033ee613292cb4:n3",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/subscriptions.rs",
+            "start_line": 20,
+            "end_line": 46
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-17033ee613292cb4:e1",
+          "source": "flow-17033ee613292cb4:n1",
+          "target": "flow-17033ee613292cb4:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-17033ee613292cb4:e2",
+          "source": "flow-17033ee613292cb4:n2",
+          "target": "flow-17033ee613292cb4:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-3162e2cfd9dedbd2",
+      "name": "SubscriptionRow.find_by_user",
+      "symbol": "bytescape-server.src.db:SubscriptionRow.find_by_user",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/subscriptions.rs",
+        "start_line": 48,
+        "end_line": 55
+      },
+      "nodes": [
+        {
+          "id": "flow-3162e2cfd9dedbd2:n1",
+          "kind": "entry",
+          "label": "SubscriptionRow.find_by_user",
+          "location": {
+            "path": "bytescape-server/src/db/subscriptions.rs",
+            "start_line": 48,
+            "end_line": 55
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:SubscriptionRow.find_by_user",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-3162e2cfd9dedbd2:n2",
+          "kind": "call",
+          "label": "Call sqlx::query_as( \"SELECT * FROM subscriptions WHERE user_id = $1 ORDER BY category, label\", ) .bind(user_id) .fetch...",
+          "location": {
+            "path": "bytescape-server/src/db/subscriptions.rs",
+            "start_line": 49,
+            "end_line": 54
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query_as( \"SELECT * FROM subscriptions WHERE user_id = $1 ORDER BY category, label\", ) .bind(user_id) .fetch_all(pool) .await",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as( \"SELECT * FROM subscriptions WHERE user_id = $1 ORDER BY category, label\", ) .bind(user_id) .fetch_all",
+              "sqlx::query_as( \"SELECT * FROM subscriptions WHERE user_id = $1 ORDER BY category, label\", ) .bind",
+              "sqlx::query_as"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query_as( \"SELECT * FROM subscriptions WHERE user_id = $1 ORDER BY category, label\", ) .bind(user_id) .fetch_all",
+              "bytescape-server.src.db:sqlx::query_as( \"SELECT * FROM subscriptions WHERE user_id = $1 ORDER BY category, label\", ) .bind",
+              "bytescape-server.src.db:sqlx::query_as"
+            ]
+          }
+        },
+        {
+          "id": "flow-3162e2cfd9dedbd2:n3",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/subscriptions.rs",
+            "start_line": 48,
+            "end_line": 55
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-3162e2cfd9dedbd2:e1",
+          "source": "flow-3162e2cfd9dedbd2:n1",
+          "target": "flow-3162e2cfd9dedbd2:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-3162e2cfd9dedbd2:e2",
+          "source": "flow-3162e2cfd9dedbd2:n2",
+          "target": "flow-3162e2cfd9dedbd2:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-a7d554e7bd2fc3b2",
+      "name": "SubscriptionRow.find_by_user_and_category",
+      "symbol": "bytescape-server.src.db:SubscriptionRow.find_by_user_and_category",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/subscriptions.rs",
+        "start_line": 57,
+        "end_line": 69
+      },
+      "nodes": [
+        {
+          "id": "flow-a7d554e7bd2fc3b2:n1",
+          "kind": "entry",
+          "label": "SubscriptionRow.find_by_user_and_category",
+          "location": {
+            "path": "bytescape-server/src/db/subscriptions.rs",
+            "start_line": 57,
+            "end_line": 69
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:SubscriptionRow.find_by_user_and_category",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-a7d554e7bd2fc3b2:n2",
+          "kind": "call",
+          "label": "Call sqlx::query_as( \"SELECT * FROM subscriptions WHERE user_id = $1 AND category = $2 ORDER BY label\", ) .bind(user_id...",
+          "location": {
+            "path": "bytescape-server/src/db/subscriptions.rs",
+            "start_line": 62,
+            "end_line": 68
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query_as( \"SELECT * FROM subscriptions WHERE user_id = $1 AND category = $2 ORDER BY label\", ) .bind(user_id) .bind(category) .fetch_all(pool) .await",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as( \"SELECT * FROM subscriptions WHERE user_id = $1 AND category = $2 ORDER BY label\", ) .bind(user_id) .bind(category) .fetch_all",
+              "sqlx::query_as( \"SELECT * FROM subscriptions WHERE user_id = $1 AND category = $2 ORDER BY label\", ) .bind(user_id) .bind",
+              "sqlx::query_as( \"SELECT * FROM subscriptions WHERE user_id = $1 AND category = $2 ORDER BY label\", ) .bind",
+              "sqlx::query_as"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query_as( \"SELECT * FROM subscriptions WHERE user_id = $1 AND category = $2 ORDER BY label\", ) .bind(user_id) .bind(category) .fetch_all",
+              "bytescape-server.src.db:sqlx::query_as( \"SELECT * FROM subscriptions WHERE user_id = $1 AND category = $2 ORDER BY label\", ) .bind(user_id) .bind",
+              "bytescape-server.src.db:sqlx::query_as( \"SELECT * FROM subscriptions WHERE user_id = $1 AND category = $2 ORDER BY label\", ) .bind",
+              "bytescape-server.src.db:sqlx::query_as"
+            ]
+          }
+        },
+        {
+          "id": "flow-a7d554e7bd2fc3b2:n3",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/subscriptions.rs",
+            "start_line": 57,
+            "end_line": 69
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-a7d554e7bd2fc3b2:e1",
+          "source": "flow-a7d554e7bd2fc3b2:n1",
+          "target": "flow-a7d554e7bd2fc3b2:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-a7d554e7bd2fc3b2:e2",
+          "source": "flow-a7d554e7bd2fc3b2:n2",
+          "target": "flow-a7d554e7bd2fc3b2:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-39939d24bd280f4a",
+      "name": "SubscriptionRow.find_by_user_enabled",
+      "symbol": "bytescape-server.src.db:SubscriptionRow.find_by_user_enabled",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/subscriptions.rs",
+        "start_line": 71,
+        "end_line": 81
+      },
+      "nodes": [
+        {
+          "id": "flow-39939d24bd280f4a:n1",
+          "kind": "entry",
+          "label": "SubscriptionRow.find_by_user_enabled",
+          "location": {
+            "path": "bytescape-server/src/db/subscriptions.rs",
+            "start_line": 71,
+            "end_line": 81
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:SubscriptionRow.find_by_user_enabled",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-39939d24bd280f4a:n2",
+          "kind": "call",
+          "label": "Call sqlx::query_as( \"SELECT * FROM subscriptions WHERE user_id = $1 AND enabled = true ORDER BY category, label\", ) .b...",
+          "location": {
+            "path": "bytescape-server/src/db/subscriptions.rs",
+            "start_line": 75,
+            "end_line": 80
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query_as( \"SELECT * FROM subscriptions WHERE user_id = $1 AND enabled = true ORDER BY category, label\", ) .bind(user_id) .fetch_all(pool) .await",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as( \"SELECT * FROM subscriptions WHERE user_id = $1 AND enabled = true ORDER BY category, label\", ) .bind(user_id) .fetch_all",
+              "sqlx::query_as( \"SELECT * FROM subscriptions WHERE user_id = $1 AND enabled = true ORDER BY category, label\", ) .bind",
+              "sqlx::query_as"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query_as( \"SELECT * FROM subscriptions WHERE user_id = $1 AND enabled = true ORDER BY category, label\", ) .bind(user_id) .fetch_all",
+              "bytescape-server.src.db:sqlx::query_as( \"SELECT * FROM subscriptions WHERE user_id = $1 AND enabled = true ORDER BY category, label\", ) .bind",
+              "bytescape-server.src.db:sqlx::query_as"
+            ]
+          }
+        },
+        {
+          "id": "flow-39939d24bd280f4a:n3",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/subscriptions.rs",
+            "start_line": 71,
+            "end_line": 81
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-39939d24bd280f4a:e1",
+          "source": "flow-39939d24bd280f4a:n1",
+          "target": "flow-39939d24bd280f4a:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-39939d24bd280f4a:e2",
+          "source": "flow-39939d24bd280f4a:n2",
+          "target": "flow-39939d24bd280f4a:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-b008f00db8813e6d",
+      "name": "SubscriptionRow.find_by_source",
+      "symbol": "bytescape-server.src.db:SubscriptionRow.find_by_source",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/subscriptions.rs",
+        "start_line": 83,
+        "end_line": 91
+      },
+      "nodes": [
+        {
+          "id": "flow-b008f00db8813e6d:n1",
+          "kind": "entry",
+          "label": "SubscriptionRow.find_by_source",
+          "location": {
+            "path": "bytescape-server/src/db/subscriptions.rs",
+            "start_line": 83,
+            "end_line": 91
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:SubscriptionRow.find_by_source",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b008f00db8813e6d:n2",
+          "kind": "call",
+          "label": "Call sqlx::query_as( \"SELECT * FROM subscriptions WHERE user_id = $1 AND source = $2 ORDER BY label\", ) .bind(user_id)...",
+          "location": {
+            "path": "bytescape-server/src/db/subscriptions.rs",
+            "start_line": 84,
+            "end_line": 90
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query_as( \"SELECT * FROM subscriptions WHERE user_id = $1 AND source = $2 ORDER BY label\", ) .bind(user_id) .bind(source) .fetch_all(pool) .await",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as( \"SELECT * FROM subscriptions WHERE user_id = $1 AND source = $2 ORDER BY label\", ) .bind(user_id) .bind(source) .fetch_all",
+              "sqlx::query_as( \"SELECT * FROM subscriptions WHERE user_id = $1 AND source = $2 ORDER BY label\", ) .bind(user_id) .bind",
+              "sqlx::query_as( \"SELECT * FROM subscriptions WHERE user_id = $1 AND source = $2 ORDER BY label\", ) .bind",
+              "sqlx::query_as"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query_as( \"SELECT * FROM subscriptions WHERE user_id = $1 AND source = $2 ORDER BY label\", ) .bind(user_id) .bind(source) .fetch_all",
+              "bytescape-server.src.db:sqlx::query_as( \"SELECT * FROM subscriptions WHERE user_id = $1 AND source = $2 ORDER BY label\", ) .bind(user_id) .bind",
+              "bytescape-server.src.db:sqlx::query_as( \"SELECT * FROM subscriptions WHERE user_id = $1 AND source = $2 ORDER BY label\", ) .bind",
+              "bytescape-server.src.db:sqlx::query_as"
+            ]
+          }
+        },
+        {
+          "id": "flow-b008f00db8813e6d:n3",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/subscriptions.rs",
+            "start_line": 83,
+            "end_line": 91
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-b008f00db8813e6d:e1",
+          "source": "flow-b008f00db8813e6d:n1",
+          "target": "flow-b008f00db8813e6d:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b008f00db8813e6d:e2",
+          "source": "flow-b008f00db8813e6d:n2",
+          "target": "flow-b008f00db8813e6d:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-656bd4bf4cc01079",
+      "name": "SubscriptionRow.find_by_category",
+      "symbol": "bytescape-server.src.db:SubscriptionRow.find_by_category",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/subscriptions.rs",
+        "start_line": 93,
+        "end_line": 105
+      },
+      "nodes": [
+        {
+          "id": "flow-656bd4bf4cc01079:n1",
+          "kind": "entry",
+          "label": "SubscriptionRow.find_by_category",
+          "location": {
+            "path": "bytescape-server/src/db/subscriptions.rs",
+            "start_line": 93,
+            "end_line": 105
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:SubscriptionRow.find_by_category",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-656bd4bf4cc01079:n2",
+          "kind": "call",
+          "label": "Call sqlx::query_as( \"SELECT * FROM subscriptions WHERE user_id = $1 AND category = $2 ORDER BY label\", ) .bind(user_id...",
+          "location": {
+            "path": "bytescape-server/src/db/subscriptions.rs",
+            "start_line": 98,
+            "end_line": 104
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query_as( \"SELECT * FROM subscriptions WHERE user_id = $1 AND category = $2 ORDER BY label\", ) .bind(user_id) .bind(category) .fetch_all(pool) .await",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as( \"SELECT * FROM subscriptions WHERE user_id = $1 AND category = $2 ORDER BY label\", ) .bind(user_id) .bind(category) .fetch_all",
+              "sqlx::query_as( \"SELECT * FROM subscriptions WHERE user_id = $1 AND category = $2 ORDER BY label\", ) .bind(user_id) .bind",
+              "sqlx::query_as( \"SELECT * FROM subscriptions WHERE user_id = $1 AND category = $2 ORDER BY label\", ) .bind",
+              "sqlx::query_as"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query_as( \"SELECT * FROM subscriptions WHERE user_id = $1 AND category = $2 ORDER BY label\", ) .bind(user_id) .bind(category) .fetch_all",
+              "bytescape-server.src.db:sqlx::query_as( \"SELECT * FROM subscriptions WHERE user_id = $1 AND category = $2 ORDER BY label\", ) .bind(user_id) .bind",
+              "bytescape-server.src.db:sqlx::query_as( \"SELECT * FROM subscriptions WHERE user_id = $1 AND category = $2 ORDER BY label\", ) .bind",
+              "bytescape-server.src.db:sqlx::query_as"
+            ]
+          }
+        },
+        {
+          "id": "flow-656bd4bf4cc01079:n3",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/subscriptions.rs",
+            "start_line": 93,
+            "end_line": 105
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-656bd4bf4cc01079:e1",
+          "source": "flow-656bd4bf4cc01079:n1",
+          "target": "flow-656bd4bf4cc01079:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-656bd4bf4cc01079:e2",
+          "source": "flow-656bd4bf4cc01079:n2",
+          "target": "flow-656bd4bf4cc01079:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-4e1b3bf7e6877558",
+      "name": "SubscriptionRow.find_by_id",
+      "symbol": "bytescape-server.src.db:SubscriptionRow.find_by_id",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/subscriptions.rs",
+        "start_line": 107,
+        "end_line": 117
+      },
+      "nodes": [
+        {
+          "id": "flow-4e1b3bf7e6877558:n1",
+          "kind": "entry",
+          "label": "SubscriptionRow.find_by_id",
+          "location": {
+            "path": "bytescape-server/src/db/subscriptions.rs",
+            "start_line": 107,
+            "end_line": 117
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:SubscriptionRow.find_by_id",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-4e1b3bf7e6877558:n2",
+          "kind": "call",
+          "label": "Call sqlx::query_as(\"SELECT * FROM subscriptions WHERE id = $1 AND user_id = $2\") .bind(id) .bind(user_id) .fetch_optio...",
+          "location": {
+            "path": "bytescape-server/src/db/subscriptions.rs",
+            "start_line": 112,
+            "end_line": 116
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query_as(\"SELECT * FROM subscriptions WHERE id = $1 AND user_id = $2\") .bind(id) .bind(user_id) .fetch_optional(pool) .await",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as(\"SELECT * FROM subscriptions WHERE id = $1 AND user_id = $2\") .bind(id) .bind(user_id) .fetch_optional",
+              "sqlx::query_as(\"SELECT * FROM subscriptions WHERE id = $1 AND user_id = $2\") .bind(id) .bind",
+              "sqlx::query_as(\"SELECT * FROM subscriptions WHERE id = $1 AND user_id = $2\") .bind",
+              "sqlx::query_as"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query_as(\"SELECT * FROM subscriptions WHERE id = $1 AND user_id = $2\") .bind(id) .bind(user_id) .fetch_optional",
+              "bytescape-server.src.db:sqlx::query_as(\"SELECT * FROM subscriptions WHERE id = $1 AND user_id = $2\") .bind(id) .bind",
+              "bytescape-server.src.db:sqlx::query_as(\"SELECT * FROM subscriptions WHERE id = $1 AND user_id = $2\") .bind",
+              "bytescape-server.src.db:sqlx::query_as"
+            ]
+          }
+        },
+        {
+          "id": "flow-4e1b3bf7e6877558:n3",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/subscriptions.rs",
+            "start_line": 107,
+            "end_line": 117
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-4e1b3bf7e6877558:e1",
+          "source": "flow-4e1b3bf7e6877558:n1",
+          "target": "flow-4e1b3bf7e6877558:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4e1b3bf7e6877558:e2",
+          "source": "flow-4e1b3bf7e6877558:n2",
+          "target": "flow-4e1b3bf7e6877558:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-bb5ce743bb8ce2ec",
+      "name": "SubscriptionRow.set_pinned",
+      "symbol": "bytescape-server.src.db:SubscriptionRow.set_pinned",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/subscriptions.rs",
+        "start_line": 119,
+        "end_line": 133
+      },
+      "nodes": [
+        {
+          "id": "flow-bb5ce743bb8ce2ec:n1",
+          "kind": "entry",
+          "label": "SubscriptionRow.set_pinned",
+          "location": {
+            "path": "bytescape-server/src/db/subscriptions.rs",
+            "start_line": 119,
+            "end_line": 133
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:SubscriptionRow.set_pinned",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-bb5ce743bb8ce2ec:n2",
+          "kind": "call",
+          "label": "Call sqlx::query_as( \"UPDATE subscriptions SET pinned = $1 WHERE id = $2 AND user_id = $3 RETURNING *\", ) .bind(pinned)...",
+          "location": {
+            "path": "bytescape-server/src/db/subscriptions.rs",
+            "start_line": 125,
+            "end_line": 132
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query_as( \"UPDATE subscriptions SET pinned = $1 WHERE id = $2 AND user_id = $3 RETURNING *\", ) .bind(pinned) .bind(id) .bind(user_id) .fetch_optional(pool) .await",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as( \"UPDATE subscriptions SET pinned = $1 WHERE id = $2 AND user_id = $3 RETURNING *\", ) .bind(pinned) .bind(id) .bind(user_id) .fetch_optional",
+              "sqlx::query_as( \"UPDATE subscriptions SET pinned = $1 WHERE id = $2 AND user_id = $3 RETURNING *\", ) .bind(pinned) .bind(id) .bind",
+              "sqlx::query_as( \"UPDATE subscriptions SET pinned = $1 WHERE id = $2 AND user_id = $3 RETURNING *\", ) .bind(pinned) .bind",
+              "sqlx::query_as( \"UPDATE subscriptions SET pinned = $1 WHERE id = $2 AND user_id = $3 RETURNING *\", ) .bind",
+              "sqlx::query_as"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query_as( \"UPDATE subscriptions SET pinned = $1 WHERE id = $2 AND user_id = $3 RETURNING *\", ) .bind(pinned) .bind(id) .bind(user_id) .fetch_optional",
+              "bytescape-server.src.db:sqlx::query_as( \"UPDATE subscriptions SET pinned = $1 WHERE id = $2 AND user_id = $3 RETURNING *\", ) .bind(pinned) .bind(id) .bind",
+              "bytescape-server.src.db:sqlx::query_as( \"UPDATE subscriptions SET pinned = $1 WHERE id = $2 AND user_id = $3 RETURNING *\", ) .bind(pinned) .bind",
+              "bytescape-server.src.db:sqlx::query_as( \"UPDATE subscriptions SET pinned = $1 WHERE id = $2 AND user_id = $3 RETURNING *\", ) .bind",
+              "bytescape-server.src.db:sqlx::query_as"
+            ]
+          }
+        },
+        {
+          "id": "flow-bb5ce743bb8ce2ec:n3",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/subscriptions.rs",
+            "start_line": 119,
+            "end_line": 133
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-bb5ce743bb8ce2ec:e1",
+          "source": "flow-bb5ce743bb8ce2ec:n1",
+          "target": "flow-bb5ce743bb8ce2ec:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-bb5ce743bb8ce2ec:e2",
+          "source": "flow-bb5ce743bb8ce2ec:n2",
+          "target": "flow-bb5ce743bb8ce2ec:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-0e5548c8313f8d41",
+      "name": "SubscriptionRow.toggle",
+      "symbol": "bytescape-server.src.db:SubscriptionRow.toggle",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/subscriptions.rs",
+        "start_line": 135,
+        "end_line": 149
+      },
+      "nodes": [
+        {
+          "id": "flow-0e5548c8313f8d41:n1",
+          "kind": "entry",
+          "label": "SubscriptionRow.toggle",
+          "location": {
+            "path": "bytescape-server/src/db/subscriptions.rs",
+            "start_line": 135,
+            "end_line": 149
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:SubscriptionRow.toggle",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-0e5548c8313f8d41:n2",
+          "kind": "call",
+          "label": "Call sqlx::query_as( \"UPDATE subscriptions SET enabled = $1 WHERE id = $2 AND user_id = $3 RETURNING *\", ) .bind(enable...",
+          "location": {
+            "path": "bytescape-server/src/db/subscriptions.rs",
+            "start_line": 141,
+            "end_line": 148
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query_as( \"UPDATE subscriptions SET enabled = $1 WHERE id = $2 AND user_id = $3 RETURNING *\", ) .bind(enabled) .bind(id) .bind(user_id) .fetch_optional(pool) .await",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as( \"UPDATE subscriptions SET enabled = $1 WHERE id = $2 AND user_id = $3 RETURNING *\", ) .bind(enabled) .bind(id) .bind(user_id) .fetch_optional",
+              "sqlx::query_as( \"UPDATE subscriptions SET enabled = $1 WHERE id = $2 AND user_id = $3 RETURNING *\", ) .bind(enabled) .bind(id) .bind",
+              "sqlx::query_as( \"UPDATE subscriptions SET enabled = $1 WHERE id = $2 AND user_id = $3 RETURNING *\", ) .bind(enabled) .bind",
+              "sqlx::query_as( \"UPDATE subscriptions SET enabled = $1 WHERE id = $2 AND user_id = $3 RETURNING *\", ) .bind",
+              "sqlx::query_as"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query_as( \"UPDATE subscriptions SET enabled = $1 WHERE id = $2 AND user_id = $3 RETURNING *\", ) .bind(enabled) .bind(id) .bind(user_id) .fetch_optional",
+              "bytescape-server.src.db:sqlx::query_as( \"UPDATE subscriptions SET enabled = $1 WHERE id = $2 AND user_id = $3 RETURNING *\", ) .bind(enabled) .bind(id) .bind",
+              "bytescape-server.src.db:sqlx::query_as( \"UPDATE subscriptions SET enabled = $1 WHERE id = $2 AND user_id = $3 RETURNING *\", ) .bind(enabled) .bind",
+              "bytescape-server.src.db:sqlx::query_as( \"UPDATE subscriptions SET enabled = $1 WHERE id = $2 AND user_id = $3 RETURNING *\", ) .bind",
+              "bytescape-server.src.db:sqlx::query_as"
+            ]
+          }
+        },
+        {
+          "id": "flow-0e5548c8313f8d41:n3",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/subscriptions.rs",
+            "start_line": 135,
+            "end_line": 149
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-0e5548c8313f8d41:e1",
+          "source": "flow-0e5548c8313f8d41:n1",
+          "target": "flow-0e5548c8313f8d41:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-0e5548c8313f8d41:e2",
+          "source": "flow-0e5548c8313f8d41:n2",
+          "target": "flow-0e5548c8313f8d41:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-7ac60d816057630e",
+      "name": "SubscriptionRow.delete",
+      "symbol": "bytescape-server.src.db:SubscriptionRow.delete",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/subscriptions.rs",
+        "start_line": 151,
+        "end_line": 158
+      },
+      "nodes": [
+        {
+          "id": "flow-7ac60d816057630e:n1",
+          "kind": "entry",
+          "label": "SubscriptionRow.delete",
+          "location": {
+            "path": "bytescape-server/src/db/subscriptions.rs",
+            "start_line": 151,
+            "end_line": 158
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:SubscriptionRow.delete",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-7ac60d816057630e:n2",
+          "kind": "call",
+          "label": "Call sqlx::query(\"DELETE FROM subscriptions WHERE id = $1 AND user_id = $2\") .bind(id) .bind(user_id) .execute()",
+          "location": {
+            "path": "bytescape-server/src/db/subscriptions.rs",
+            "start_line": 152,
+            "end_line": 156
+          },
+          "evidence": "VERIFIED",
+          "detail": "let result = sqlx::query(\"DELETE FROM subscriptions WHERE id = $1 AND user_id = $2\") .bind(id) .bind(user_id) .execute(pool) .await?;",
+          "metadata": {
+            "calls": [
+              "sqlx::query(\"DELETE FROM subscriptions WHERE id = $1 AND user_id = $2\") .bind(id) .bind(user_id) .execute",
+              "sqlx::query(\"DELETE FROM subscriptions WHERE id = $1 AND user_id = $2\") .bind(id) .bind",
+              "sqlx::query(\"DELETE FROM subscriptions WHERE id = $1 AND user_id = $2\") .bind",
+              "sqlx::query"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query(\"DELETE FROM subscriptions WHERE id = $1 AND user_id = $2\") .bind(id) .bind(user_id) .execute",
+              "bytescape-server.src.db:sqlx::query(\"DELETE FROM subscriptions WHERE id = $1 AND user_id = $2\") .bind(id) .bind",
+              "bytescape-server.src.db:sqlx::query(\"DELETE FROM subscriptions WHERE id = $1 AND user_id = $2\") .bind",
+              "bytescape-server.src.db:sqlx::query"
+            ]
+          }
+        },
+        {
+          "id": "flow-7ac60d816057630e:n3",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/db/subscriptions.rs",
+            "start_line": 157,
+            "end_line": 157
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(result.rows_affected())",
+          "metadata": {
+            "calls": [
+              "Ok",
+              "result.rows_affected"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:Ok",
+              "bytescape-server.src.db:result.rows_affected"
+            ]
+          }
+        },
+        {
+          "id": "flow-7ac60d816057630e:n4",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/subscriptions.rs",
+            "start_line": 151,
+            "end_line": 158
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-7ac60d816057630e:e1",
+          "source": "flow-7ac60d816057630e:n1",
+          "target": "flow-7ac60d816057630e:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-7ac60d816057630e:e2",
+          "source": "flow-7ac60d816057630e:n2",
+          "target": "flow-7ac60d816057630e:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-7ac60d816057630e:e3",
+          "source": "flow-7ac60d816057630e:n3",
+          "target": "flow-7ac60d816057630e:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-d6af1d9418f2f3ce",
+      "name": "SubscriptionRow.delete_by_source",
+      "symbol": "bytescape-server.src.db:SubscriptionRow.delete_by_source",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/subscriptions.rs",
+        "start_line": 160,
+        "end_line": 169
+      },
+      "nodes": [
+        {
+          "id": "flow-d6af1d9418f2f3ce:n1",
+          "kind": "entry",
+          "label": "SubscriptionRow.delete_by_source",
+          "location": {
+            "path": "bytescape-server/src/db/subscriptions.rs",
+            "start_line": 160,
+            "end_line": 169
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:SubscriptionRow.delete_by_source",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-d6af1d9418f2f3ce:n2",
+          "kind": "call",
+          "label": "Call sqlx::query( \"DELETE FROM subscriptions WHERE user_id = $1 AND source = $2 AND category = 'follows'\" ) .bind(user_...",
+          "location": {
+            "path": "bytescape-server/src/db/subscriptions.rs",
+            "start_line": 161,
+            "end_line": 167
+          },
+          "evidence": "VERIFIED",
+          "detail": "let result = sqlx::query( \"DELETE FROM subscriptions WHERE user_id = $1 AND source = $2 AND category = 'follows'\" ) .bind(user_id) .bind(source) .execute(pool) .await?;",
+          "metadata": {
+            "calls": [
+              "sqlx::query( \"DELETE FROM subscriptions WHERE user_id = $1 AND source = $2 AND category = 'follows'\" ) .bind(user_id) .bind(source) .execute",
+              "sqlx::query( \"DELETE FROM subscriptions WHERE user_id = $1 AND source = $2 AND category = 'follows'\" ) .bind(user_id) .bind",
+              "sqlx::query( \"DELETE FROM subscriptions WHERE user_id = $1 AND source = $2 AND category = 'follows'\" ) .bind",
+              "sqlx::query"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query( \"DELETE FROM subscriptions WHERE user_id = $1 AND source = $2 AND category = 'follows'\" ) .bind(user_id) .bind(source) .execute",
+              "bytescape-server.src.db:sqlx::query( \"DELETE FROM subscriptions WHERE user_id = $1 AND source = $2 AND category = 'follows'\" ) .bind(user_id) .bind",
+              "bytescape-server.src.db:sqlx::query( \"DELETE FROM subscriptions WHERE user_id = $1 AND source = $2 AND category = 'follows'\" ) .bind",
+              "bytescape-server.src.db:sqlx::query"
+            ]
+          }
+        },
+        {
+          "id": "flow-d6af1d9418f2f3ce:n3",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/db/subscriptions.rs",
+            "start_line": 168,
+            "end_line": 168
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(result.rows_affected())",
+          "metadata": {
+            "calls": [
+              "Ok",
+              "result.rows_affected"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:Ok",
+              "bytescape-server.src.db:result.rows_affected"
+            ]
+          }
+        },
+        {
+          "id": "flow-d6af1d9418f2f3ce:n4",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/subscriptions.rs",
+            "start_line": 160,
+            "end_line": 169
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-d6af1d9418f2f3ce:e1",
+          "source": "flow-d6af1d9418f2f3ce:n1",
+          "target": "flow-d6af1d9418f2f3ce:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-d6af1d9418f2f3ce:e2",
+          "source": "flow-d6af1d9418f2f3ce:n2",
+          "target": "flow-d6af1d9418f2f3ce:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-d6af1d9418f2f3ce:e3",
+          "source": "flow-d6af1d9418f2f3ce:n3",
+          "target": "flow-d6af1d9418f2f3ce:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-557d86d89b846066",
+      "name": "SubscriptionRow.delete_by_source_any",
+      "symbol": "bytescape-server.src.db:SubscriptionRow.delete_by_source_any",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/subscriptions.rs",
+        "start_line": 171,
+        "end_line": 180
+      },
+      "nodes": [
+        {
+          "id": "flow-557d86d89b846066:n1",
+          "kind": "entry",
+          "label": "SubscriptionRow.delete_by_source_any",
+          "location": {
+            "path": "bytescape-server/src/db/subscriptions.rs",
+            "start_line": 171,
+            "end_line": 180
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:SubscriptionRow.delete_by_source_any",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-557d86d89b846066:n2",
+          "kind": "call",
+          "label": "Call sqlx::query( \"DELETE FROM subscriptions WHERE user_id = $1 AND source = $2\" ) .bind(user_id) .bind(source) .execut...",
+          "location": {
+            "path": "bytescape-server/src/db/subscriptions.rs",
+            "start_line": 172,
+            "end_line": 178
+          },
+          "evidence": "VERIFIED",
+          "detail": "let result = sqlx::query( \"DELETE FROM subscriptions WHERE user_id = $1 AND source = $2\" ) .bind(user_id) .bind(source) .execute(pool) .await?;",
+          "metadata": {
+            "calls": [
+              "sqlx::query( \"DELETE FROM subscriptions WHERE user_id = $1 AND source = $2\" ) .bind(user_id) .bind(source) .execute",
+              "sqlx::query( \"DELETE FROM subscriptions WHERE user_id = $1 AND source = $2\" ) .bind(user_id) .bind",
+              "sqlx::query( \"DELETE FROM subscriptions WHERE user_id = $1 AND source = $2\" ) .bind",
+              "sqlx::query"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query( \"DELETE FROM subscriptions WHERE user_id = $1 AND source = $2\" ) .bind(user_id) .bind(source) .execute",
+              "bytescape-server.src.db:sqlx::query( \"DELETE FROM subscriptions WHERE user_id = $1 AND source = $2\" ) .bind(user_id) .bind",
+              "bytescape-server.src.db:sqlx::query( \"DELETE FROM subscriptions WHERE user_id = $1 AND source = $2\" ) .bind",
+              "bytescape-server.src.db:sqlx::query"
+            ]
+          }
+        },
+        {
+          "id": "flow-557d86d89b846066:n3",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/db/subscriptions.rs",
+            "start_line": 179,
+            "end_line": 179
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(result.rows_affected())",
+          "metadata": {
+            "calls": [
+              "Ok",
+              "result.rows_affected"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:Ok",
+              "bytescape-server.src.db:result.rows_affected"
+            ]
+          }
+        },
+        {
+          "id": "flow-557d86d89b846066:n4",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/subscriptions.rs",
+            "start_line": 171,
+            "end_line": 180
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-557d86d89b846066:e1",
+          "source": "flow-557d86d89b846066:n1",
+          "target": "flow-557d86d89b846066:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-557d86d89b846066:e2",
+          "source": "flow-557d86d89b846066:n2",
+          "target": "flow-557d86d89b846066:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-557d86d89b846066:e3",
+          "source": "flow-557d86d89b846066:n3",
+          "target": "flow-557d86d89b846066:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-512ed49721cfb238",
+      "name": "SubscriptionRow.delete_bootstrap_subscriptions",
+      "symbol": "bytescape-server.src.db:SubscriptionRow.delete_bootstrap_subscriptions",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/subscriptions.rs",
+        "start_line": 182,
+        "end_line": 192
+      },
+      "nodes": [
+        {
+          "id": "flow-512ed49721cfb238:n1",
+          "kind": "entry",
+          "label": "SubscriptionRow.delete_bootstrap_subscriptions",
+          "location": {
+            "path": "bytescape-server/src/db/subscriptions.rs",
+            "start_line": 182,
+            "end_line": 192
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:SubscriptionRow.delete_bootstrap_subscriptions",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-512ed49721cfb238:n2",
+          "kind": "call",
+          "label": "Call sqlx::query( r#\"DELETE FROM subscriptions WHERE user_id = $1 AND source IN ('bootstrap_hashtag', 'bluesky_search',...",
+          "location": {
+            "path": "bytescape-server/src/db/subscriptions.rs",
+            "start_line": 183,
+            "end_line": 190
+          },
+          "evidence": "VERIFIED",
+          "detail": "let result = sqlx::query( r#\"DELETE FROM subscriptions WHERE user_id = $1 AND source IN ('bootstrap_hashtag', 'bluesky_search', 'bootstrap_feed')\"# ) .bind(user_id) .execute(pool) .await?;",
+          "metadata": {
+            "calls": [
+              "sqlx::query( r#\"DELETE FROM subscriptions WHERE user_id = $1 AND source IN ('bootstrap_hashtag', 'bluesky_search', 'bootstrap_feed')\"# ) .bind(user_id) .execute",
+              "sqlx::query( r#\"DELETE FROM subscriptions WHERE user_id = $1 AND source IN ('bootstrap_hashtag', 'bluesky_search', 'bootstrap_feed')\"# ) .bind",
+              "sqlx::query"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query( r#\"DELETE FROM subscriptions WHERE user_id = $1 AND source IN ('bootstrap_hashtag', 'bluesky_search', 'bootstrap_feed')\"# ) .bind(user_id) .execute",
+              "bytescape-server.src.db:sqlx::query( r#\"DELETE FROM subscriptions WHERE user_id = $1 AND source IN ('bootstrap_hashtag', 'bluesky_search', 'bootstrap_feed')\"# ) .bind",
+              "bytescape-server.src.db:sqlx::query"
+            ]
+          }
+        },
+        {
+          "id": "flow-512ed49721cfb238:n3",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/db/subscriptions.rs",
+            "start_line": 191,
+            "end_line": 191
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(result.rows_affected())",
+          "metadata": {
+            "calls": [
+              "Ok",
+              "result.rows_affected"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:Ok",
+              "bytescape-server.src.db:result.rows_affected"
+            ]
+          }
+        },
+        {
+          "id": "flow-512ed49721cfb238:n4",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/subscriptions.rs",
+            "start_line": 182,
+            "end_line": 192
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-512ed49721cfb238:e1",
+          "source": "flow-512ed49721cfb238:n1",
+          "target": "flow-512ed49721cfb238:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-512ed49721cfb238:e2",
+          "source": "flow-512ed49721cfb238:n2",
+          "target": "flow-512ed49721cfb238:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-512ed49721cfb238:e3",
+          "source": "flow-512ed49721cfb238:n3",
+          "target": "flow-512ed49721cfb238:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    }
+  ],
+  "enums": {},
+  "constants": {},
+  "dependencies": []
+}

@@ -1,0 +1,1948 @@
+{
+  "path": "bytescape-server/src/pds/tid.rs",
+  "language": "rust",
+  "sha256": "17b1fa9d94b2fc01f69b886eaea6b637aab223ed9d3c703b402f5e6a2029c4b3",
+  "flows": [
+    {
+      "id": "flow-8d16b4069274ec40",
+      "name": "generate_tid",
+      "symbol": "bytescape-server.src.pds:generate_tid",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/pds/tid.rs",
+        "start_line": 22,
+        "end_line": 29
+      },
+      "nodes": [
+        {
+          "id": "flow-8d16b4069274ec40:n1",
+          "kind": "entry",
+          "label": "generate_tid",
+          "location": {
+            "path": "bytescape-server/src/pds/tid.rs",
+            "start_line": 22,
+            "end_line": 29
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.pds:generate_tid",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-8d16b4069274ec40:n2",
+          "kind": "call",
+          "label": "Call std::time::SystemTime::now() .duration_since(std::time::UNIX_EPOCH) .expect()",
+          "location": {
+            "path": "bytescape-server/src/pds/tid.rs",
+            "start_line": 23,
+            "end_line": 25
+          },
+          "evidence": "VERIFIED",
+          "detail": "let now = std::time::SystemTime::now() .duration_since(std::time::UNIX_EPOCH) .expect(\"system time before UNIX epoch\");",
+          "metadata": {
+            "calls": [
+              "std::time::SystemTime::now() .duration_since(std::time::UNIX_EPOCH) .expect",
+              "std::time::SystemTime::now() .duration_since",
+              "std::time::SystemTime::now"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.pds:std::time::SystemTime::now() .duration_since(std::time::UNIX_EPOCH) .expect",
+              "bytescape-server.src.pds:std::time::SystemTime::now() .duration_since",
+              "bytescape-server.src.pds:std::time::SystemTime::now"
+            ]
+          }
+        },
+        {
+          "id": "flow-8d16b4069274ec40:n3",
+          "kind": "call",
+          "label": "Call now.as_millis()",
+          "location": {
+            "path": "bytescape-server/src/pds/tid.rs",
+            "start_line": 26,
+            "end_line": 26
+          },
+          "evidence": "VERIFIED",
+          "detail": "let millis = now.as_millis() as u64;",
+          "metadata": {
+            "calls": [
+              "now.as_millis"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.pds:now.as_millis"
+            ]
+          }
+        },
+        {
+          "id": "flow-8d16b4069274ec40:n4",
+          "kind": "call",
+          "label": "Call CLOCK.fetch_add()",
+          "location": {
+            "path": "bytescape-server/src/pds/tid.rs",
+            "start_line": 27,
+            "end_line": 27
+          },
+          "evidence": "VERIFIED",
+          "detail": "let clock = CLOCK.fetch_add(1, Ordering::Relaxed) % 1024;",
+          "metadata": {
+            "calls": [
+              "CLOCK.fetch_add"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.pds:CLOCK.fetch_add"
+            ]
+          }
+        },
+        {
+          "id": "flow-8d16b4069274ec40:n5",
+          "kind": "call",
+          "label": "Call encode_tid()",
+          "location": {
+            "path": "bytescape-server/src/pds/tid.rs",
+            "start_line": 28,
+            "end_line": 28
+          },
+          "evidence": "VERIFIED",
+          "detail": "encode_tid(millis, clock)",
+          "metadata": {
+            "calls": [
+              "encode_tid"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.pds:encode_tid"
+            ]
+          }
+        },
+        {
+          "id": "flow-8d16b4069274ec40:n6",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/pds/tid.rs",
+            "start_line": 22,
+            "end_line": 29
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-8d16b4069274ec40:e1",
+          "source": "flow-8d16b4069274ec40:n1",
+          "target": "flow-8d16b4069274ec40:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-8d16b4069274ec40:e2",
+          "source": "flow-8d16b4069274ec40:n2",
+          "target": "flow-8d16b4069274ec40:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-8d16b4069274ec40:e3",
+          "source": "flow-8d16b4069274ec40:n3",
+          "target": "flow-8d16b4069274ec40:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-8d16b4069274ec40:e4",
+          "source": "flow-8d16b4069274ec40:n4",
+          "target": "flow-8d16b4069274ec40:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-8d16b4069274ec40:e5",
+          "source": "flow-8d16b4069274ec40:n5",
+          "target": "flow-8d16b4069274ec40:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-08f24bd06dc525a9",
+      "name": "encode_tid",
+      "symbol": "bytescape-server.src.pds:encode_tid",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": false,
+      "location": {
+        "path": "bytescape-server/src/pds/tid.rs",
+        "start_line": 34,
+        "end_line": 51
+      },
+      "nodes": [
+        {
+          "id": "flow-08f24bd06dc525a9:n1",
+          "kind": "entry",
+          "label": "encode_tid",
+          "location": {
+            "path": "bytescape-server/src/pds/tid.rs",
+            "start_line": 34,
+            "end_line": 51
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.pds:encode_tid",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-08f24bd06dc525a9:n2",
+          "kind": "call",
+          "label": "Call Vec::with_capacity()",
+          "location": {
+            "path": "bytescape-server/src/pds/tid.rs",
+            "start_line": 35,
+            "end_line": 35
+          },
+          "evidence": "VERIFIED",
+          "detail": "let mut result = Vec::with_capacity(13);",
+          "metadata": {
+            "calls": [
+              "Vec::with_capacity"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.pds:Vec::with_capacity"
+            ]
+          }
+        },
+        {
+          "id": "flow-08f24bd06dc525a9:n3",
+          "kind": "action",
+          "label": "// Timestamp: 11 characters (55 bits), big-endian (MSB first)",
+          "location": {
+            "path": "bytescape-server/src/pds/tid.rs",
+            "start_line": 37,
+            "end_line": 37
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Timestamp: 11 characters (55 bits), big-endian (MSB first)",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-08f24bd06dc525a9:n4",
+          "kind": "action",
+          "label": "Repeat: for i in (0..11).rev()",
+          "location": {
+            "path": "bytescape-server/src/pds/tid.rs",
+            "start_line": 38,
+            "end_line": 41
+          },
+          "evidence": "INFERRED",
+          "detail": "for i in (0..11).rev() { let idx = ((millis >> (i * 5)) & 0x1f) as usize; result.push(TID_ALPHABET[idx]); }",
+          "metadata": {
+            "loop": true,
+            "body_outcome": "falls_through",
+            "has_else": false,
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-08f24bd06dc525a9:n5",
+          "kind": "action",
+          "label": "let idx = ((millis >> (i * 5)) & 0x1f) as usize",
+          "location": {
+            "path": "bytescape-server/src/pds/tid.rs",
+            "start_line": 39,
+            "end_line": 39
+          },
+          "evidence": "VERIFIED",
+          "detail": "let idx = ((millis >> (i * 5)) & 0x1f) as usize;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-08f24bd06dc525a9:n6",
+          "kind": "call",
+          "label": "Call result.push()",
+          "location": {
+            "path": "bytescape-server/src/pds/tid.rs",
+            "start_line": 40,
+            "end_line": 40
+          },
+          "evidence": "VERIFIED",
+          "detail": "result.push(TID_ALPHABET[idx])",
+          "metadata": {
+            "calls": [
+              "result.push"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.pds:result.push"
+            ]
+          }
+        },
+        {
+          "id": "flow-08f24bd06dc525a9:n7",
+          "kind": "action",
+          "label": "// Clock: 2 characters (10 bits), big-endian",
+          "location": {
+            "path": "bytescape-server/src/pds/tid.rs",
+            "start_line": 43,
+            "end_line": 43
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Clock: 2 characters (10 bits), big-endian",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-08f24bd06dc525a9:n8",
+          "kind": "action",
+          "label": "Repeat: for i in (0..2).rev()",
+          "location": {
+            "path": "bytescape-server/src/pds/tid.rs",
+            "start_line": 44,
+            "end_line": 47
+          },
+          "evidence": "INFERRED",
+          "detail": "for i in (0..2).rev() { let idx = ((clock as u32 >> (i * 5)) & 0x1f) as usize; result.push(TID_ALPHABET[idx]); }",
+          "metadata": {
+            "loop": true,
+            "body_outcome": "falls_through",
+            "has_else": false,
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-08f24bd06dc525a9:n9",
+          "kind": "action",
+          "label": "let idx = ((clock as u32 >> (i * 5)) & 0x1f) as usize",
+          "location": {
+            "path": "bytescape-server/src/pds/tid.rs",
+            "start_line": 45,
+            "end_line": 45
+          },
+          "evidence": "VERIFIED",
+          "detail": "let idx = ((clock as u32 >> (i * 5)) & 0x1f) as usize;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-08f24bd06dc525a9:n10",
+          "kind": "call",
+          "label": "Call result.push()",
+          "location": {
+            "path": "bytescape-server/src/pds/tid.rs",
+            "start_line": 46,
+            "end_line": 46
+          },
+          "evidence": "VERIFIED",
+          "detail": "result.push(TID_ALPHABET[idx])",
+          "metadata": {
+            "calls": [
+              "result.push"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.pds:result.push"
+            ]
+          }
+        },
+        {
+          "id": "flow-08f24bd06dc525a9:n11",
+          "kind": "action",
+          "label": "// Safety: all characters are from our alphabet",
+          "location": {
+            "path": "bytescape-server/src/pds/tid.rs",
+            "start_line": 49,
+            "end_line": 49
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Safety: all characters are from our alphabet",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-08f24bd06dc525a9:n12",
+          "kind": "call",
+          "label": "Call String::from_utf8_unchecked()",
+          "location": {
+            "path": "bytescape-server/src/pds/tid.rs",
+            "start_line": 50,
+            "end_line": 50
+          },
+          "evidence": "VERIFIED",
+          "detail": "unsafe { String::from_utf8_unchecked(result) }",
+          "metadata": {
+            "calls": [
+              "String::from_utf8_unchecked"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.pds:String::from_utf8_unchecked"
+            ]
+          }
+        },
+        {
+          "id": "flow-08f24bd06dc525a9:n13",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/pds/tid.rs",
+            "start_line": 34,
+            "end_line": 51
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-08f24bd06dc525a9:e1",
+          "source": "flow-08f24bd06dc525a9:n1",
+          "target": "flow-08f24bd06dc525a9:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-08f24bd06dc525a9:e2",
+          "source": "flow-08f24bd06dc525a9:n2",
+          "target": "flow-08f24bd06dc525a9:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-08f24bd06dc525a9:e3",
+          "source": "flow-08f24bd06dc525a9:n3",
+          "target": "flow-08f24bd06dc525a9:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-08f24bd06dc525a9:e4",
+          "source": "flow-08f24bd06dc525a9:n4",
+          "target": "flow-08f24bd06dc525a9:n5",
+          "label": "Iteration",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-08f24bd06dc525a9:e5",
+          "source": "flow-08f24bd06dc525a9:n5",
+          "target": "flow-08f24bd06dc525a9:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-08f24bd06dc525a9:e6",
+          "source": "flow-08f24bd06dc525a9:n4",
+          "target": "flow-08f24bd06dc525a9:n7",
+          "label": "Done",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-08f24bd06dc525a9:e7",
+          "source": "flow-08f24bd06dc525a9:n6",
+          "target": "flow-08f24bd06dc525a9:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-08f24bd06dc525a9:e8",
+          "source": "flow-08f24bd06dc525a9:n7",
+          "target": "flow-08f24bd06dc525a9:n8",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-08f24bd06dc525a9:e9",
+          "source": "flow-08f24bd06dc525a9:n8",
+          "target": "flow-08f24bd06dc525a9:n9",
+          "label": "Iteration",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-08f24bd06dc525a9:e10",
+          "source": "flow-08f24bd06dc525a9:n9",
+          "target": "flow-08f24bd06dc525a9:n10",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-08f24bd06dc525a9:e11",
+          "source": "flow-08f24bd06dc525a9:n8",
+          "target": "flow-08f24bd06dc525a9:n11",
+          "label": "Done",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-08f24bd06dc525a9:e12",
+          "source": "flow-08f24bd06dc525a9:n10",
+          "target": "flow-08f24bd06dc525a9:n11",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-08f24bd06dc525a9:e13",
+          "source": "flow-08f24bd06dc525a9:n11",
+          "target": "flow-08f24bd06dc525a9:n12",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-08f24bd06dc525a9:e14",
+          "source": "flow-08f24bd06dc525a9:n12",
+          "target": "flow-08f24bd06dc525a9:n13",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-e6fd125ffc581e24",
+      "name": "parse_tid",
+      "symbol": "bytescape-server.src.pds:parse_tid",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/pds/tid.rs",
+        "start_line": 54,
+        "end_line": 69
+      },
+      "nodes": [
+        {
+          "id": "flow-e6fd125ffc581e24:n1",
+          "kind": "entry",
+          "label": "parse_tid",
+          "location": {
+            "path": "bytescape-server/src/pds/tid.rs",
+            "start_line": 54,
+            "end_line": 69
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.pds:parse_tid",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-e6fd125ffc581e24:n2",
+          "kind": "decision",
+          "label": "tid.len() != 13",
+          "location": {
+            "path": "bytescape-server/src/pds/tid.rs",
+            "start_line": 55,
+            "end_line": 55
+          },
+          "evidence": "VERIFIED",
+          "detail": "tid.len() != 13",
+          "metadata": {
+            "condition": "tid.len() != 13",
+            "domain": "",
+            "values": [],
+            "subject": "tid.len()",
+            "operator": "!=",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "falls_through",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-e6fd125ffc581e24:n3",
+          "kind": "terminal",
+          "label": "Return None",
+          "location": {
+            "path": "bytescape-server/src/pds/tid.rs",
+            "start_line": 56,
+            "end_line": 56
+          },
+          "evidence": "VERIFIED",
+          "detail": "return None",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-e6fd125ffc581e24:n4",
+          "kind": "action",
+          "label": "let mut millis: u64 = 0",
+          "location": {
+            "path": "bytescape-server/src/pds/tid.rs",
+            "start_line": 58,
+            "end_line": 58
+          },
+          "evidence": "VERIFIED",
+          "detail": "let mut millis: u64 = 0;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-e6fd125ffc581e24:n5",
+          "kind": "action",
+          "label": "Repeat: for ch in tid[0..11].chars()",
+          "location": {
+            "path": "bytescape-server/src/pds/tid.rs",
+            "start_line": 59,
+            "end_line": 62
+          },
+          "evidence": "INFERRED",
+          "detail": "for ch in tid[0..11].chars() { let val = tid_char_value(ch)? as u64; millis = (millis << 5) | val; }",
+          "metadata": {
+            "loop": true,
+            "body_outcome": "falls_through",
+            "has_else": false,
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-e6fd125ffc581e24:n6",
+          "kind": "call",
+          "label": "Call tid_char_value()",
+          "location": {
+            "path": "bytescape-server/src/pds/tid.rs",
+            "start_line": 60,
+            "end_line": 60
+          },
+          "evidence": "VERIFIED",
+          "detail": "let val = tid_char_value(ch)? as u64;",
+          "metadata": {
+            "calls": [
+              "tid_char_value"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.pds:tid_char_value"
+            ]
+          }
+        },
+        {
+          "id": "flow-e6fd125ffc581e24:n7",
+          "kind": "action",
+          "label": "millis = (millis << 5) | val",
+          "location": {
+            "path": "bytescape-server/src/pds/tid.rs",
+            "start_line": 61,
+            "end_line": 61
+          },
+          "evidence": "VERIFIED",
+          "detail": "millis = (millis << 5) | val",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-e6fd125ffc581e24:n8",
+          "kind": "action",
+          "label": "let mut clock: u16 = 0",
+          "location": {
+            "path": "bytescape-server/src/pds/tid.rs",
+            "start_line": 63,
+            "end_line": 63
+          },
+          "evidence": "VERIFIED",
+          "detail": "let mut clock: u16 = 0;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-e6fd125ffc581e24:n9",
+          "kind": "action",
+          "label": "Repeat: for ch in tid[11..13].chars()",
+          "location": {
+            "path": "bytescape-server/src/pds/tid.rs",
+            "start_line": 64,
+            "end_line": 67
+          },
+          "evidence": "INFERRED",
+          "detail": "for ch in tid[11..13].chars() { let val = tid_char_value(ch)? as u16; clock = (clock << 5) | val; }",
+          "metadata": {
+            "loop": true,
+            "body_outcome": "falls_through",
+            "has_else": false,
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-e6fd125ffc581e24:n10",
+          "kind": "call",
+          "label": "Call tid_char_value()",
+          "location": {
+            "path": "bytescape-server/src/pds/tid.rs",
+            "start_line": 65,
+            "end_line": 65
+          },
+          "evidence": "VERIFIED",
+          "detail": "let val = tid_char_value(ch)? as u16;",
+          "metadata": {
+            "calls": [
+              "tid_char_value"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.pds:tid_char_value"
+            ]
+          }
+        },
+        {
+          "id": "flow-e6fd125ffc581e24:n11",
+          "kind": "action",
+          "label": "clock = (clock << 5) | val",
+          "location": {
+            "path": "bytescape-server/src/pds/tid.rs",
+            "start_line": 66,
+            "end_line": 66
+          },
+          "evidence": "VERIFIED",
+          "detail": "clock = (clock << 5) | val",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-e6fd125ffc581e24:n12",
+          "kind": "call",
+          "label": "Call Some()",
+          "location": {
+            "path": "bytescape-server/src/pds/tid.rs",
+            "start_line": 68,
+            "end_line": 68
+          },
+          "evidence": "VERIFIED",
+          "detail": "Some((millis, clock))",
+          "metadata": {
+            "calls": [
+              "Some"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.pds:Some"
+            ]
+          }
+        },
+        {
+          "id": "flow-e6fd125ffc581e24:n13",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/pds/tid.rs",
+            "start_line": 54,
+            "end_line": 69
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-e6fd125ffc581e24:e1",
+          "source": "flow-e6fd125ffc581e24:n1",
+          "target": "flow-e6fd125ffc581e24:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-e6fd125ffc581e24:e2",
+          "source": "flow-e6fd125ffc581e24:n2",
+          "target": "flow-e6fd125ffc581e24:n3",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-e6fd125ffc581e24:e3",
+          "source": "flow-e6fd125ffc581e24:n2",
+          "target": "flow-e6fd125ffc581e24:n4",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-e6fd125ffc581e24:e4",
+          "source": "flow-e6fd125ffc581e24:n4",
+          "target": "flow-e6fd125ffc581e24:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-e6fd125ffc581e24:e5",
+          "source": "flow-e6fd125ffc581e24:n5",
+          "target": "flow-e6fd125ffc581e24:n6",
+          "label": "Iteration",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-e6fd125ffc581e24:e6",
+          "source": "flow-e6fd125ffc581e24:n6",
+          "target": "flow-e6fd125ffc581e24:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-e6fd125ffc581e24:e7",
+          "source": "flow-e6fd125ffc581e24:n5",
+          "target": "flow-e6fd125ffc581e24:n8",
+          "label": "Done",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-e6fd125ffc581e24:e8",
+          "source": "flow-e6fd125ffc581e24:n7",
+          "target": "flow-e6fd125ffc581e24:n8",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-e6fd125ffc581e24:e9",
+          "source": "flow-e6fd125ffc581e24:n8",
+          "target": "flow-e6fd125ffc581e24:n9",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-e6fd125ffc581e24:e10",
+          "source": "flow-e6fd125ffc581e24:n9",
+          "target": "flow-e6fd125ffc581e24:n10",
+          "label": "Iteration",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-e6fd125ffc581e24:e11",
+          "source": "flow-e6fd125ffc581e24:n10",
+          "target": "flow-e6fd125ffc581e24:n11",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-e6fd125ffc581e24:e12",
+          "source": "flow-e6fd125ffc581e24:n9",
+          "target": "flow-e6fd125ffc581e24:n12",
+          "label": "Done",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-e6fd125ffc581e24:e13",
+          "source": "flow-e6fd125ffc581e24:n11",
+          "target": "flow-e6fd125ffc581e24:n12",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-e6fd125ffc581e24:e14",
+          "source": "flow-e6fd125ffc581e24:n12",
+          "target": "flow-e6fd125ffc581e24:n13",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-f508e020de7ba9b3",
+      "name": "tid_char_value",
+      "symbol": "bytescape-server.src.pds:tid_char_value",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": false,
+      "location": {
+        "path": "bytescape-server/src/pds/tid.rs",
+        "start_line": 71,
+        "end_line": 76
+      },
+      "nodes": [
+        {
+          "id": "flow-f508e020de7ba9b3:n1",
+          "kind": "entry",
+          "label": "tid_char_value",
+          "location": {
+            "path": "bytescape-server/src/pds/tid.rs",
+            "start_line": 71,
+            "end_line": 76
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.pds:tid_char_value",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-f508e020de7ba9b3:n2",
+          "kind": "call",
+          "label": "Call TID_ALPHABET .iter() .position(|&b| b == ch as u8) .map()",
+          "location": {
+            "path": "bytescape-server/src/pds/tid.rs",
+            "start_line": 72,
+            "end_line": 75
+          },
+          "evidence": "VERIFIED",
+          "detail": "TID_ALPHABET .iter() .position(|&b| b == ch as u8) .map(|p| p as u8)",
+          "metadata": {
+            "calls": [
+              "TID_ALPHABET .iter() .position(|&b| b == ch as u8) .map",
+              "TID_ALPHABET .iter() .position",
+              "TID_ALPHABET .iter"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.pds:TID_ALPHABET .iter() .position(|&b| b == ch as u8) .map",
+              "bytescape-server.src.pds:TID_ALPHABET .iter() .position",
+              "bytescape-server.src.pds:TID_ALPHABET .iter"
+            ]
+          }
+        },
+        {
+          "id": "flow-f508e020de7ba9b3:n3",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/pds/tid.rs",
+            "start_line": 71,
+            "end_line": 76
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-f508e020de7ba9b3:e1",
+          "source": "flow-f508e020de7ba9b3:n1",
+          "target": "flow-f508e020de7ba9b3:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-f508e020de7ba9b3:e2",
+          "source": "flow-f508e020de7ba9b3:n2",
+          "target": "flow-f508e020de7ba9b3:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-06a1a288d8abbc24",
+      "name": "test_tid_length",
+      "symbol": "bytescape-server.src.pds:test_tid_length",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": false,
+      "location": {
+        "path": "bytescape-server/src/pds/tid.rs",
+        "start_line": 83,
+        "end_line": 86
+      },
+      "nodes": [
+        {
+          "id": "flow-06a1a288d8abbc24:n1",
+          "kind": "entry",
+          "label": "test_tid_length",
+          "location": {
+            "path": "bytescape-server/src/pds/tid.rs",
+            "start_line": 83,
+            "end_line": 86
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.pds:test_tid_length",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-06a1a288d8abbc24:n2",
+          "kind": "call",
+          "label": "Call generate_tid()",
+          "location": {
+            "path": "bytescape-server/src/pds/tid.rs",
+            "start_line": 84,
+            "end_line": 84
+          },
+          "evidence": "VERIFIED",
+          "detail": "let tid = generate_tid();",
+          "metadata": {
+            "calls": [
+              "generate_tid"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.pds:generate_tid"
+            ]
+          }
+        },
+        {
+          "id": "flow-06a1a288d8abbc24:n3",
+          "kind": "action",
+          "label": "assert_eq!(tid.len(), 13, \"TID should be 13 characters, got: {tid}\")",
+          "location": {
+            "path": "bytescape-server/src/pds/tid.rs",
+            "start_line": 85,
+            "end_line": 85
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert_eq!(tid.len(), 13, \"TID should be 13 characters, got: {tid}\")",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-06a1a288d8abbc24:n4",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/pds/tid.rs",
+            "start_line": 83,
+            "end_line": 86
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-06a1a288d8abbc24:e1",
+          "source": "flow-06a1a288d8abbc24:n1",
+          "target": "flow-06a1a288d8abbc24:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-06a1a288d8abbc24:e2",
+          "source": "flow-06a1a288d8abbc24:n2",
+          "target": "flow-06a1a288d8abbc24:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-06a1a288d8abbc24:e3",
+          "source": "flow-06a1a288d8abbc24:n3",
+          "target": "flow-06a1a288d8abbc24:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-97a3222a5b5d5e4c",
+      "name": "test_tid_chars_valid",
+      "symbol": "bytescape-server.src.pds:test_tid_chars_valid",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": false,
+      "location": {
+        "path": "bytescape-server/src/pds/tid.rs",
+        "start_line": 89,
+        "end_line": 97
+      },
+      "nodes": [
+        {
+          "id": "flow-97a3222a5b5d5e4c:n1",
+          "kind": "entry",
+          "label": "test_tid_chars_valid",
+          "location": {
+            "path": "bytescape-server/src/pds/tid.rs",
+            "start_line": 89,
+            "end_line": 97
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.pds:test_tid_chars_valid",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-97a3222a5b5d5e4c:n2",
+          "kind": "call",
+          "label": "Call generate_tid()",
+          "location": {
+            "path": "bytescape-server/src/pds/tid.rs",
+            "start_line": 90,
+            "end_line": 90
+          },
+          "evidence": "VERIFIED",
+          "detail": "let tid = generate_tid();",
+          "metadata": {
+            "calls": [
+              "generate_tid"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.pds:generate_tid"
+            ]
+          }
+        },
+        {
+          "id": "flow-97a3222a5b5d5e4c:n3",
+          "kind": "action",
+          "label": "Repeat: for ch in tid.chars()",
+          "location": {
+            "path": "bytescape-server/src/pds/tid.rs",
+            "start_line": 91,
+            "end_line": 96
+          },
+          "evidence": "INFERRED",
+          "detail": "for ch in tid.chars() { assert!( TID_ALPHABET.contains(&(ch as u8)), \"invalid TID char: {ch}\" ); }",
+          "metadata": {
+            "loop": true,
+            "body_outcome": "falls_through",
+            "has_else": false,
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-97a3222a5b5d5e4c:n4",
+          "kind": "action",
+          "label": "assert!( TID_ALPHABET.contains(&(ch as u8)), \"invalid TID char: {ch}\" )",
+          "location": {
+            "path": "bytescape-server/src/pds/tid.rs",
+            "start_line": 92,
+            "end_line": 95
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert!( TID_ALPHABET.contains(&(ch as u8)), \"invalid TID char: {ch}\" )",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-97a3222a5b5d5e4c:n5",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/pds/tid.rs",
+            "start_line": 89,
+            "end_line": 97
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-97a3222a5b5d5e4c:e1",
+          "source": "flow-97a3222a5b5d5e4c:n1",
+          "target": "flow-97a3222a5b5d5e4c:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-97a3222a5b5d5e4c:e2",
+          "source": "flow-97a3222a5b5d5e4c:n2",
+          "target": "flow-97a3222a5b5d5e4c:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-97a3222a5b5d5e4c:e3",
+          "source": "flow-97a3222a5b5d5e4c:n3",
+          "target": "flow-97a3222a5b5d5e4c:n4",
+          "label": "Iteration",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-97a3222a5b5d5e4c:e4",
+          "source": "flow-97a3222a5b5d5e4c:n3",
+          "target": "flow-97a3222a5b5d5e4c:n5",
+          "label": "Done",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-97a3222a5b5d5e4c:e5",
+          "source": "flow-97a3222a5b5d5e4c:n4",
+          "target": "flow-97a3222a5b5d5e4c:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-52c5510f2ea12cbd",
+      "name": "test_tid_unique",
+      "symbol": "bytescape-server.src.pds:test_tid_unique",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": false,
+      "location": {
+        "path": "bytescape-server/src/pds/tid.rs",
+        "start_line": 100,
+        "end_line": 104
+      },
+      "nodes": [
+        {
+          "id": "flow-52c5510f2ea12cbd:n1",
+          "kind": "entry",
+          "label": "test_tid_unique",
+          "location": {
+            "path": "bytescape-server/src/pds/tid.rs",
+            "start_line": 100,
+            "end_line": 104
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.pds:test_tid_unique",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-52c5510f2ea12cbd:n2",
+          "kind": "call",
+          "label": "Call generate_tid()",
+          "location": {
+            "path": "bytescape-server/src/pds/tid.rs",
+            "start_line": 101,
+            "end_line": 101
+          },
+          "evidence": "VERIFIED",
+          "detail": "let t1 = generate_tid();",
+          "metadata": {
+            "calls": [
+              "generate_tid"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.pds:generate_tid"
+            ]
+          }
+        },
+        {
+          "id": "flow-52c5510f2ea12cbd:n3",
+          "kind": "call",
+          "label": "Call generate_tid()",
+          "location": {
+            "path": "bytescape-server/src/pds/tid.rs",
+            "start_line": 102,
+            "end_line": 102
+          },
+          "evidence": "VERIFIED",
+          "detail": "let t2 = generate_tid();",
+          "metadata": {
+            "calls": [
+              "generate_tid"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.pds:generate_tid"
+            ]
+          }
+        },
+        {
+          "id": "flow-52c5510f2ea12cbd:n4",
+          "kind": "action",
+          "label": "assert_ne!(t1, t2)",
+          "location": {
+            "path": "bytescape-server/src/pds/tid.rs",
+            "start_line": 103,
+            "end_line": 103
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert_ne!(t1, t2)",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-52c5510f2ea12cbd:n5",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/pds/tid.rs",
+            "start_line": 100,
+            "end_line": 104
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-52c5510f2ea12cbd:e1",
+          "source": "flow-52c5510f2ea12cbd:n1",
+          "target": "flow-52c5510f2ea12cbd:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-52c5510f2ea12cbd:e2",
+          "source": "flow-52c5510f2ea12cbd:n2",
+          "target": "flow-52c5510f2ea12cbd:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-52c5510f2ea12cbd:e3",
+          "source": "flow-52c5510f2ea12cbd:n3",
+          "target": "flow-52c5510f2ea12cbd:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-52c5510f2ea12cbd:e4",
+          "source": "flow-52c5510f2ea12cbd:n4",
+          "target": "flow-52c5510f2ea12cbd:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-d8aab76bd304c463",
+      "name": "test_tid_roundtrip",
+      "symbol": "bytescape-server.src.pds:test_tid_roundtrip",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": false,
+      "location": {
+        "path": "bytescape-server/src/pds/tid.rs",
+        "start_line": 107,
+        "end_line": 115
+      },
+      "nodes": [
+        {
+          "id": "flow-d8aab76bd304c463:n1",
+          "kind": "entry",
+          "label": "test_tid_roundtrip",
+          "location": {
+            "path": "bytescape-server/src/pds/tid.rs",
+            "start_line": 107,
+            "end_line": 115
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.pds:test_tid_roundtrip",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-d8aab76bd304c463:n2",
+          "kind": "action",
+          "label": "let millis: u64 = 1_700_000_000_000",
+          "location": {
+            "path": "bytescape-server/src/pds/tid.rs",
+            "start_line": 108,
+            "end_line": 108
+          },
+          "evidence": "VERIFIED",
+          "detail": "let millis: u64 = 1_700_000_000_000;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-d8aab76bd304c463:n3",
+          "kind": "action",
+          "label": "// some timestamp in ms",
+          "location": {
+            "path": "bytescape-server/src/pds/tid.rs",
+            "start_line": 108,
+            "end_line": 108
+          },
+          "evidence": "VERIFIED",
+          "detail": "// some timestamp in ms",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-d8aab76bd304c463:n4",
+          "kind": "action",
+          "label": "let clock: u16 = 42",
+          "location": {
+            "path": "bytescape-server/src/pds/tid.rs",
+            "start_line": 109,
+            "end_line": 109
+          },
+          "evidence": "VERIFIED",
+          "detail": "let clock: u16 = 42;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-d8aab76bd304c463:n5",
+          "kind": "call",
+          "label": "Call encode_tid()",
+          "location": {
+            "path": "bytescape-server/src/pds/tid.rs",
+            "start_line": 110,
+            "end_line": 110
+          },
+          "evidence": "VERIFIED",
+          "detail": "let tid = encode_tid(millis, clock);",
+          "metadata": {
+            "calls": [
+              "encode_tid"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.pds:encode_tid"
+            ]
+          }
+        },
+        {
+          "id": "flow-d8aab76bd304c463:n6",
+          "kind": "action",
+          "label": "assert_eq!(tid.len(), 13)",
+          "location": {
+            "path": "bytescape-server/src/pds/tid.rs",
+            "start_line": 111,
+            "end_line": 111
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert_eq!(tid.len(), 13)",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-d8aab76bd304c463:n7",
+          "kind": "call",
+          "label": "Call parse_tid(&tid).unwrap()",
+          "location": {
+            "path": "bytescape-server/src/pds/tid.rs",
+            "start_line": 112,
+            "end_line": 112
+          },
+          "evidence": "VERIFIED",
+          "detail": "let (parsed_millis, parsed_clock) = parse_tid(&tid).unwrap();",
+          "metadata": {
+            "calls": [
+              "parse_tid(&tid).unwrap",
+              "parse_tid"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.pds:parse_tid(&tid).unwrap",
+              "bytescape-server.src.pds:parse_tid"
+            ]
+          }
+        },
+        {
+          "id": "flow-d8aab76bd304c463:n8",
+          "kind": "action",
+          "label": "assert_eq!(parsed_millis, millis)",
+          "location": {
+            "path": "bytescape-server/src/pds/tid.rs",
+            "start_line": 113,
+            "end_line": 113
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert_eq!(parsed_millis, millis)",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-d8aab76bd304c463:n9",
+          "kind": "action",
+          "label": "assert_eq!(parsed_clock, clock)",
+          "location": {
+            "path": "bytescape-server/src/pds/tid.rs",
+            "start_line": 114,
+            "end_line": 114
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert_eq!(parsed_clock, clock)",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-d8aab76bd304c463:n10",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/pds/tid.rs",
+            "start_line": 107,
+            "end_line": 115
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-d8aab76bd304c463:e1",
+          "source": "flow-d8aab76bd304c463:n1",
+          "target": "flow-d8aab76bd304c463:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-d8aab76bd304c463:e2",
+          "source": "flow-d8aab76bd304c463:n2",
+          "target": "flow-d8aab76bd304c463:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-d8aab76bd304c463:e3",
+          "source": "flow-d8aab76bd304c463:n3",
+          "target": "flow-d8aab76bd304c463:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-d8aab76bd304c463:e4",
+          "source": "flow-d8aab76bd304c463:n4",
+          "target": "flow-d8aab76bd304c463:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-d8aab76bd304c463:e5",
+          "source": "flow-d8aab76bd304c463:n5",
+          "target": "flow-d8aab76bd304c463:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-d8aab76bd304c463:e6",
+          "source": "flow-d8aab76bd304c463:n6",
+          "target": "flow-d8aab76bd304c463:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-d8aab76bd304c463:e7",
+          "source": "flow-d8aab76bd304c463:n7",
+          "target": "flow-d8aab76bd304c463:n8",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-d8aab76bd304c463:e8",
+          "source": "flow-d8aab76bd304c463:n8",
+          "target": "flow-d8aab76bd304c463:n9",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-d8aab76bd304c463:e9",
+          "source": "flow-d8aab76bd304c463:n9",
+          "target": "flow-d8aab76bd304c463:n10",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-be7271185caf3f9a",
+      "name": "test_tid_monotonic",
+      "symbol": "bytescape-server.src.pds:test_tid_monotonic",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": false,
+      "location": {
+        "path": "bytescape-server/src/pds/tid.rs",
+        "start_line": 118,
+        "end_line": 125
+      },
+      "nodes": [
+        {
+          "id": "flow-be7271185caf3f9a:n1",
+          "kind": "entry",
+          "label": "test_tid_monotonic",
+          "location": {
+            "path": "bytescape-server/src/pds/tid.rs",
+            "start_line": 118,
+            "end_line": 125
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.pds:test_tid_monotonic",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-be7271185caf3f9a:n2",
+          "kind": "call",
+          "label": "Call generate_tid()",
+          "location": {
+            "path": "bytescape-server/src/pds/tid.rs",
+            "start_line": 119,
+            "end_line": 119
+          },
+          "evidence": "VERIFIED",
+          "detail": "let t1 = generate_tid();",
+          "metadata": {
+            "calls": [
+              "generate_tid"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.pds:generate_tid"
+            ]
+          }
+        },
+        {
+          "id": "flow-be7271185caf3f9a:n3",
+          "kind": "call",
+          "label": "Call std::thread::sleep()",
+          "location": {
+            "path": "bytescape-server/src/pds/tid.rs",
+            "start_line": 120,
+            "end_line": 120
+          },
+          "evidence": "VERIFIED",
+          "detail": "std::thread::sleep(std::time::Duration::from_millis(2))",
+          "metadata": {
+            "calls": [
+              "std::thread::sleep",
+              "std::time::Duration::from_millis"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.pds:std::thread::sleep",
+              "bytescape-server.src.pds:std::time::Duration::from_millis"
+            ]
+          }
+        },
+        {
+          "id": "flow-be7271185caf3f9a:n4",
+          "kind": "call",
+          "label": "Call generate_tid()",
+          "location": {
+            "path": "bytescape-server/src/pds/tid.rs",
+            "start_line": 121,
+            "end_line": 121
+          },
+          "evidence": "VERIFIED",
+          "detail": "let t2 = generate_tid();",
+          "metadata": {
+            "calls": [
+              "generate_tid"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.pds:generate_tid"
+            ]
+          }
+        },
+        {
+          "id": "flow-be7271185caf3f9a:n5",
+          "kind": "call",
+          "label": "Call parse_tid(&t1).unwrap()",
+          "location": {
+            "path": "bytescape-server/src/pds/tid.rs",
+            "start_line": 122,
+            "end_line": 122
+          },
+          "evidence": "VERIFIED",
+          "detail": "let (m1, _) = parse_tid(&t1).unwrap();",
+          "metadata": {
+            "calls": [
+              "parse_tid(&t1).unwrap",
+              "parse_tid"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.pds:parse_tid(&t1).unwrap",
+              "bytescape-server.src.pds:parse_tid"
+            ]
+          }
+        },
+        {
+          "id": "flow-be7271185caf3f9a:n6",
+          "kind": "call",
+          "label": "Call parse_tid(&t2).unwrap()",
+          "location": {
+            "path": "bytescape-server/src/pds/tid.rs",
+            "start_line": 123,
+            "end_line": 123
+          },
+          "evidence": "VERIFIED",
+          "detail": "let (m2, _) = parse_tid(&t2).unwrap();",
+          "metadata": {
+            "calls": [
+              "parse_tid(&t2).unwrap",
+              "parse_tid"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.pds:parse_tid(&t2).unwrap",
+              "bytescape-server.src.pds:parse_tid"
+            ]
+          }
+        },
+        {
+          "id": "flow-be7271185caf3f9a:n7",
+          "kind": "action",
+          "label": "assert!(m2 >= m1, \"TIDs should be monotonically non-decreasing\")",
+          "location": {
+            "path": "bytescape-server/src/pds/tid.rs",
+            "start_line": 124,
+            "end_line": 124
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert!(m2 >= m1, \"TIDs should be monotonically non-decreasing\")",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-be7271185caf3f9a:n8",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/pds/tid.rs",
+            "start_line": 118,
+            "end_line": 125
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-be7271185caf3f9a:e1",
+          "source": "flow-be7271185caf3f9a:n1",
+          "target": "flow-be7271185caf3f9a:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-be7271185caf3f9a:e2",
+          "source": "flow-be7271185caf3f9a:n2",
+          "target": "flow-be7271185caf3f9a:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-be7271185caf3f9a:e3",
+          "source": "flow-be7271185caf3f9a:n3",
+          "target": "flow-be7271185caf3f9a:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-be7271185caf3f9a:e4",
+          "source": "flow-be7271185caf3f9a:n4",
+          "target": "flow-be7271185caf3f9a:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-be7271185caf3f9a:e5",
+          "source": "flow-be7271185caf3f9a:n5",
+          "target": "flow-be7271185caf3f9a:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-be7271185caf3f9a:e6",
+          "source": "flow-be7271185caf3f9a:n6",
+          "target": "flow-be7271185caf3f9a:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-be7271185caf3f9a:e7",
+          "source": "flow-be7271185caf3f9a:n7",
+          "target": "flow-be7271185caf3f9a:n8",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    }
+  ],
+  "enums": {},
+  "constants": {},
+  "dependencies": []
+}

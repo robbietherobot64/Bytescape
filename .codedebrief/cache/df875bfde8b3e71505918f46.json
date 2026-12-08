@@ -1,0 +1,844 @@
+{
+  "path": "bytescape-server/src/config.rs",
+  "language": "rust",
+  "sha256": "9caf2295188fb9ff060f66eb9ad111ca9ee361c9d01fffc0c8ba822f613332f1",
+  "flows": [
+    {
+      "id": "flow-2bf64354a98340cb",
+      "name": "ClassifiedFeeMode.from_value",
+      "symbol": "bytescape-server.src:ClassifiedFeeMode.from_value",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/config.rs",
+        "start_line": 78,
+        "end_line": 84
+      },
+      "nodes": [
+        {
+          "id": "flow-2bf64354a98340cb:n1",
+          "kind": "entry",
+          "label": "ClassifiedFeeMode.from_value",
+          "location": {
+            "path": "bytescape-server/src/config.rs",
+            "start_line": 78,
+            "end_line": 84
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src:ClassifiedFeeMode.from_value",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-2bf64354a98340cb:n2",
+          "kind": "decision",
+          "label": "Switch on value.trim().to_ascii_lowercase().as_str()",
+          "location": {
+            "path": "bytescape-server/src/config.rs",
+            "start_line": 79,
+            "end_line": 83
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "condition": "value.trim().to_ascii_lowercase().as_str()",
+            "domain": "",
+            "values": [
+              "\"live\" | \"on\" | \"true\"",
+              "\"off\" | \"disabled\" | \"false\""
+            ],
+            "subject": "value.trim().to_ascii_lowercase().as_str()",
+            "operator": "switch",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "\"off\" | \"disabled\" | \"false\"",
+                "outcome": "falls_through",
+                "implicit": false
+              },
+              {
+                "label": "\"live\" | \"on\" | \"true\"",
+                "outcome": "falls_through",
+                "implicit": false
+              },
+              {
+                "label": "default",
+                "outcome": "falls_through",
+                "implicit": false
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-2bf64354a98340cb:n3",
+          "kind": "action",
+          "label": "Self::Off",
+          "location": {
+            "path": "bytescape-server/src/config.rs",
+            "start_line": 80,
+            "end_line": 80
+          },
+          "evidence": "VERIFIED",
+          "detail": "Self::Off",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-2bf64354a98340cb:n4",
+          "kind": "action",
+          "label": "Self::Live",
+          "location": {
+            "path": "bytescape-server/src/config.rs",
+            "start_line": 81,
+            "end_line": 81
+          },
+          "evidence": "VERIFIED",
+          "detail": "Self::Live",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-2bf64354a98340cb:n5",
+          "kind": "action",
+          "label": "Self::Test",
+          "location": {
+            "path": "bytescape-server/src/config.rs",
+            "start_line": 82,
+            "end_line": 82
+          },
+          "evidence": "VERIFIED",
+          "detail": "Self::Test",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-2bf64354a98340cb:n6",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/config.rs",
+            "start_line": 78,
+            "end_line": 84
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-2bf64354a98340cb:e1",
+          "source": "flow-2bf64354a98340cb:n1",
+          "target": "flow-2bf64354a98340cb:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-2bf64354a98340cb:e2",
+          "source": "flow-2bf64354a98340cb:n2",
+          "target": "flow-2bf64354a98340cb:n3",
+          "label": "\"off\" | \"disabled\" | \"false\"",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-2bf64354a98340cb:e3",
+          "source": "flow-2bf64354a98340cb:n2",
+          "target": "flow-2bf64354a98340cb:n4",
+          "label": "\"live\" | \"on\" | \"true\"",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-2bf64354a98340cb:e4",
+          "source": "flow-2bf64354a98340cb:n2",
+          "target": "flow-2bf64354a98340cb:n5",
+          "label": "default",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-2bf64354a98340cb:e5",
+          "source": "flow-2bf64354a98340cb:n3",
+          "target": "flow-2bf64354a98340cb:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-2bf64354a98340cb:e6",
+          "source": "flow-2bf64354a98340cb:n4",
+          "target": "flow-2bf64354a98340cb:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-2bf64354a98340cb:e7",
+          "source": "flow-2bf64354a98340cb:n5",
+          "target": "flow-2bf64354a98340cb:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-052882778172d844",
+      "name": "ClassifiedFeeMode.as_str",
+      "symbol": "bytescape-server.src:ClassifiedFeeMode.as_str",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/config.rs",
+        "start_line": 86,
+        "end_line": 92
+      },
+      "nodes": [
+        {
+          "id": "flow-052882778172d844:n1",
+          "kind": "entry",
+          "label": "ClassifiedFeeMode.as_str",
+          "location": {
+            "path": "bytescape-server/src/config.rs",
+            "start_line": 86,
+            "end_line": 92
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src:ClassifiedFeeMode.as_str",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-052882778172d844:n2",
+          "kind": "decision",
+          "label": "Switch on self",
+          "location": {
+            "path": "bytescape-server/src/config.rs",
+            "start_line": 87,
+            "end_line": 91
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "condition": "self",
+            "domain": "",
+            "values": [
+              "Self::Live",
+              "Self::Off",
+              "Self::Test"
+            ],
+            "subject": "self",
+            "operator": "switch",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Self::Off",
+                "outcome": "falls_through",
+                "implicit": false
+              },
+              {
+                "label": "Self::Test",
+                "outcome": "falls_through",
+                "implicit": false
+              },
+              {
+                "label": "Self::Live",
+                "outcome": "falls_through",
+                "implicit": false
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-052882778172d844:n3",
+          "kind": "action",
+          "label": "\"off\"",
+          "location": {
+            "path": "bytescape-server/src/config.rs",
+            "start_line": 88,
+            "end_line": 88
+          },
+          "evidence": "VERIFIED",
+          "detail": "\"off\"",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-052882778172d844:n4",
+          "kind": "action",
+          "label": "\"test\"",
+          "location": {
+            "path": "bytescape-server/src/config.rs",
+            "start_line": 89,
+            "end_line": 89
+          },
+          "evidence": "VERIFIED",
+          "detail": "\"test\"",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-052882778172d844:n5",
+          "kind": "action",
+          "label": "\"live\"",
+          "location": {
+            "path": "bytescape-server/src/config.rs",
+            "start_line": 90,
+            "end_line": 90
+          },
+          "evidence": "VERIFIED",
+          "detail": "\"live\"",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-052882778172d844:n6",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/config.rs",
+            "start_line": 86,
+            "end_line": 92
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-052882778172d844:e1",
+          "source": "flow-052882778172d844:n1",
+          "target": "flow-052882778172d844:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-052882778172d844:e2",
+          "source": "flow-052882778172d844:n2",
+          "target": "flow-052882778172d844:n3",
+          "label": "Self::Off",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-052882778172d844:e3",
+          "source": "flow-052882778172d844:n2",
+          "target": "flow-052882778172d844:n4",
+          "label": "Self::Test",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-052882778172d844:e4",
+          "source": "flow-052882778172d844:n2",
+          "target": "flow-052882778172d844:n5",
+          "label": "Self::Live",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-052882778172d844:e5",
+          "source": "flow-052882778172d844:n3",
+          "target": "flow-052882778172d844:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-052882778172d844:e6",
+          "source": "flow-052882778172d844:n4",
+          "target": "flow-052882778172d844:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-052882778172d844:e7",
+          "source": "flow-052882778172d844:n5",
+          "target": "flow-052882778172d844:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-5d8a97443cc54b74",
+      "name": "AppConfig.from_env",
+      "symbol": "bytescape-server.src:AppConfig.from_env",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/config.rs",
+        "start_line": 96,
+        "end_line": 178
+      },
+      "nodes": [
+        {
+          "id": "flow-5d8a97443cc54b74:n1",
+          "kind": "entry",
+          "label": "AppConfig.from_env",
+          "location": {
+            "path": "bytescape-server/src/config.rs",
+            "start_line": 96,
+            "end_line": 178
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src:AppConfig.from_env",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-5d8a97443cc54b74:n2",
+          "kind": "call",
+          "label": "Call env::var(\"DOMAIN\").unwrap_or_else()",
+          "location": {
+            "path": "bytescape-server/src/config.rs",
+            "start_line": 97,
+            "end_line": 97
+          },
+          "evidence": "VERIFIED",
+          "detail": "let domain = env::var(\"DOMAIN\").unwrap_or_else(|_| \"bytescape.social\".to_string());",
+          "metadata": {
+            "calls": [
+              "env::var(\"DOMAIN\").unwrap_or_else",
+              "env::var"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src:env::var(\"DOMAIN\").unwrap_or_else",
+              "bytescape-server.src:env::var"
+            ]
+          }
+        },
+        {
+          "id": "flow-5d8a97443cc54b74:n3",
+          "kind": "call",
+          "label": "Call env::var(\"FRONTEND_URL\") .unwrap_or_else()",
+          "location": {
+            "path": "bytescape-server/src/config.rs",
+            "start_line": 98,
+            "end_line": 99
+          },
+          "evidence": "VERIFIED",
+          "detail": "let frontend_url = env::var(\"FRONTEND_URL\") .unwrap_or_else(|_| \"http://localhost:1420\".to_string());",
+          "metadata": {
+            "calls": [
+              "env::var(\"FRONTEND_URL\") .unwrap_or_else",
+              "env::var"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src:env::var(\"FRONTEND_URL\") .unwrap_or_else",
+              "bytescape-server.src:env::var"
+            ]
+          }
+        },
+        {
+          "id": "flow-5d8a97443cc54b74:n4",
+          "kind": "call",
+          "label": "Call Vec::new()",
+          "location": {
+            "path": "bytescape-server/src/config.rs",
+            "start_line": 100,
+            "end_line": 100
+          },
+          "evidence": "VERIFIED",
+          "detail": "let mut cors_allowed_origins: Vec<String> = Vec::new();",
+          "metadata": {
+            "calls": [
+              "Vec::new"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src:Vec::new"
+            ]
+          }
+        },
+        {
+          "id": "flow-5d8a97443cc54b74:n5",
+          "kind": "action",
+          "label": "Handle internal condition: let Ok(raw) = env::var(\"CORS_ALLOWED_ORIGINS\")",
+          "location": {
+            "path": "bytescape-server/src/config.rs",
+            "start_line": 101,
+            "end_line": 107
+          },
+          "evidence": "INFERRED",
+          "detail": "if let Ok(raw) = env::var(\"CORS_ALLOWED_ORIGINS\") { cors_allowed_origins.extend( raw.split(',') .map(|s| s.trim().trim_end_matches('/').to_string()) .filter(|s| !s.is_empty()), ); }",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-5d8a97443cc54b74:n6",
+          "kind": "action",
+          "label": "Repeat: for origin in [ frontend_url.trim_end_matches('/').to_string(), format!(\"https://",
+          "location": {
+            "path": "bytescape-server/src/config.rs",
+            "start_line": 108,
+            "end_line": 123
+          },
+          "evidence": "INFERRED",
+          "detail": "for origin in [ frontend_url.trim_end_matches('/').to_string(), format!(\"https://{domain}\"), format!(\"https://www.{domain}\"), format!(\"https://test.{domain}\"), format!(\"https://events.{domain}\"), format!(\"https://events.test.{domain}\"), \"http://localhost:1420\".to_string(), \"http://localhost:1421\".to_string(), \"http://127.0.0.1:1420\".to_string(), \"http://127.0.0.1:1421\".to_string(), ] { if !cors_allowed_origins.contains(&origin) { cors_allowed_origins.push(origin); } }",
+          "metadata": {
+            "loop": true,
+            "body_outcome": "falls_through",
+            "has_else": false,
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-5d8a97443cc54b74:n7",
+          "kind": "action",
+          "label": "Handle internal condition: !cors_allowed_origins.contains(&origin)",
+          "location": {
+            "path": "bytescape-server/src/config.rs",
+            "start_line": 120,
+            "end_line": 122
+          },
+          "evidence": "INFERRED",
+          "detail": "if !cors_allowed_origins.contains(&origin) { cors_allowed_origins.push(origin); }",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-5d8a97443cc54b74:n8",
+          "kind": "call",
+          "label": "Call env::var(\"IMPORT_MAX_BYTES\") .ok() .and_then(|v| v.trim().parse::<usize>().ok()) .filter(|v| *v > 0) .unwrap_or()",
+          "location": {
+            "path": "bytescape-server/src/config.rs",
+            "start_line": 125,
+            "end_line": 129
+          },
+          "evidence": "VERIFIED",
+          "detail": "let import_max_bytes = env::var(\"IMPORT_MAX_BYTES\") .ok() .and_then(|v| v.trim().parse::<usize>().ok()) .filter(|v| *v > 0) .unwrap_or(4 * 1024 * 1024 * 1024);",
+          "metadata": {
+            "calls": [
+              "env::var(\"IMPORT_MAX_BYTES\") .ok() .and_then(|v| v.trim().parse::<usize>().ok()) .filter(|v| *v > 0) .unwrap_or",
+              "env::var(\"IMPORT_MAX_BYTES\") .ok() .and_then(|v| v.trim().parse::<usize>().ok()) .filter",
+              "env::var(\"IMPORT_MAX_BYTES\") .ok() .and_then",
+              "env::var(\"IMPORT_MAX_BYTES\") .ok",
+              "env::var"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src:env::var(\"IMPORT_MAX_BYTES\") .ok() .and_then(|v| v.trim().parse::<usize>().ok()) .filter(|v| *v > 0) .unwrap_or",
+              "bytescape-server.src:env::var(\"IMPORT_MAX_BYTES\") .ok() .and_then(|v| v.trim().parse::<usize>().ok()) .filter",
+              "bytescape-server.src:env::var(\"IMPORT_MAX_BYTES\") .ok() .and_then",
+              "bytescape-server.src:env::var(\"IMPORT_MAX_BYTES\") .ok",
+              "bytescape-server.src:env::var"
+            ]
+          }
+        },
+        {
+          "id": "flow-5d8a97443cc54b74:n9",
+          "kind": "call",
+          "label": "Call env::var(\"BLUESKY_REDIRECT_URI\") .unwrap_or_else()",
+          "location": {
+            "path": "bytescape-server/src/config.rs",
+            "start_line": 131,
+            "end_line": 177
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(Self { database_url: env::var(\"DATABASE_URL\").map_err(|_| \"DATABASE_URL must be set\".to_string())?, port: env::var(\"PORT\").unwrap_or_else(|_| \"8080\".to_string()).parse().unwrap_or(8080), s3_endpoint: env::var(\"S3_ENDPOINT\").unwrap_or_else(|_| \"http://localhost:9000\".to_string()), s3_access_key: env::var(\"S3_ACCESS_KEY\").unwrap_or_else(|_| \"minioadmin\".to_string()), s3_secret_key: env::var(\"S3_SECRET_KEY\").unwrap_or_else(|_| \"minioadmin\".to_string()), s3_bucket: env::var(\"S3_BUCKET\").unwrap_o...",
+          "metadata": {
+            "calls": [
+              "Ok",
+              "env::var(\"DATABASE_URL\").map_err",
+              "env::var",
+              "env::var(\"PORT\").unwrap_or_else(|_| \"8080\".to_string()).parse().unwrap_or",
+              "env::var(\"PORT\").unwrap_or_else(|_| \"8080\".to_string()).parse",
+              "env::var(\"PORT\").unwrap_or_else",
+              "env::var",
+              "env::var(\"S3_ENDPOINT\").unwrap_or_else",
+              "env::var",
+              "env::var(\"S3_ACCESS_KEY\").unwrap_or_else",
+              "env::var",
+              "env::var(\"S3_SECRET_KEY\").unwrap_or_else",
+              "env::var",
+              "env::var(\"S3_BUCKET\").unwrap_or_else",
+              "env::var",
+              "env::var(\"S3_BUCKET\").is_ok",
+              "env::var",
+              "env::var(\"S3_ENDPOINT\").is_ok",
+              "env::var",
+              "env::var(\"S3_PUBLIC_BASE_URL\").unwrap_or_default",
+              "env::var",
+              "env::var(\"DOMAIN\").unwrap_or_else",
+              "env::var",
+              "env::var(\"JWT_SECRET\").map_err",
+              "env::var",
+              "env::var(\"RUST_LOG\").unwrap_or_else",
+              "env::var",
+              "env::var(\"GOOGLE_CLIENT_ID\").unwrap_or_default",
+              "env::var",
+              "env::var(\"GOOGLE_CLIENT_SECRET\").unwrap_or_default",
+              "env::var",
+              "env::var(\"BLUESKY_CLIENT_ID\") .unwrap_or_else",
+              "env::var",
+              "env::var(\"BLUESKY_REDIRECT_URI\") .unwrap_or_else",
+              "env::var",
+              "env::var(\"FRONTEND_URL\") .unwrap_or_else",
+              "env::var",
+              "env::var(\"SMTP_HOST\").unwrap_or_else",
+              "env::var",
+              "env::var(\"SMTP_PORT\").unwrap_or_else(|_| \"587\".to_string()).parse().unwrap_or",
+              "env::var(\"SMTP_PORT\").unwrap_or_else(|_| \"587\".to_string()).parse",
+              "env::var(\"SMTP_PORT\").unwrap_or_else",
+              "env::var",
+              "env::var(\"SMTP_USERNAME\").unwrap_or_default",
+              "env::var",
+              "env::var(\"SMTP_PASSWORD\").unwrap_or_default",
+              "env::var",
+              "env::var(\"SMTP_FROM_ADDRESS\").unwrap_or_else",
+              "env::var",
+              "env::var(\"HCAPTCHA_SECRET\").unwrap_or_default",
+              "env::var",
+              "env::var(\"HCAPTCHA_SITE_KEY\").unwrap_or_default",
+              "env::var",
+              "env::var(\"REQUIRE_INVITE_CODE\").unwrap_or_else",
+              "env::var",
+              "env::var(\"ADMIN_TOKEN\").ok().filter",
+              "env::var(\"ADMIN_TOKEN\").ok",
+              "env::var",
+              "env::var(\"TLS_ASK_EXTRA_DOMAINS\") .unwrap_or_default() .split(',') .map(|s| s.trim().to_string()) .filter(|s| !s.is_empty()) .collect",
+              "env::var(\"TLS_ASK_EXTRA_DOMAINS\") .unwrap_or_default() .split(',') .map(|s| s.trim().to_string()) .filter",
+              "env::var(\"TLS_ASK_EXTRA_DOMAINS\") .unwrap_or_default() .split(',') .map",
+              "env::var(\"TLS_ASK_EXTRA_DOMAINS\") .unwrap_or_default() .split",
+              "env::var(\"TLS_ASK_EXTRA_DOMAINS\") .unwrap_or_default",
+              "env::var",
+              "env::var(\"PLC_DIRECTORY\") .unwrap_or_else",
+              "env::var",
+              "ClassifiedFeeMode::from_value",
+              "env::var(\"CLASSIFIED_FEE_MODE\").unwrap_or_else",
+              "env::var"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src:Ok",
+              "bytescape-server.src:env::var(\"DATABASE_URL\").map_err",
+              "bytescape-server.src:env::var",
+              "bytescape-server.src:env::var(\"PORT\").unwrap_or_else(|_| \"8080\".to_string()).parse().unwrap_or",
+              "bytescape-server.src:env::var(\"PORT\").unwrap_or_else(|_| \"8080\".to_string()).parse",
+              "bytescape-server.src:env::var(\"PORT\").unwrap_or_else",
+              "bytescape-server.src:env::var",
+              "bytescape-server.src:env::var(\"S3_ENDPOINT\").unwrap_or_else",
+              "bytescape-server.src:env::var",
+              "bytescape-server.src:env::var(\"S3_ACCESS_KEY\").unwrap_or_else",
+              "bytescape-server.src:env::var",
+              "bytescape-server.src:env::var(\"S3_SECRET_KEY\").unwrap_or_else",
+              "bytescape-server.src:env::var",
+              "bytescape-server.src:env::var(\"S3_BUCKET\").unwrap_or_else",
+              "bytescape-server.src:env::var",
+              "bytescape-server.src:env::var(\"S3_BUCKET\").is_ok",
+              "bytescape-server.src:env::var",
+              "bytescape-server.src:env::var(\"S3_ENDPOINT\").is_ok",
+              "bytescape-server.src:env::var",
+              "bytescape-server.src:env::var(\"S3_PUBLIC_BASE_URL\").unwrap_or_default",
+              "bytescape-server.src:env::var",
+              "bytescape-server.src:env::var(\"DOMAIN\").unwrap_or_else",
+              "bytescape-server.src:env::var",
+              "bytescape-server.src:env::var(\"JWT_SECRET\").map_err",
+              "bytescape-server.src:env::var",
+              "bytescape-server.src:env::var(\"RUST_LOG\").unwrap_or_else",
+              "bytescape-server.src:env::var",
+              "bytescape-server.src:env::var(\"GOOGLE_CLIENT_ID\").unwrap_or_default",
+              "bytescape-server.src:env::var",
+              "bytescape-server.src:env::var(\"GOOGLE_CLIENT_SECRET\").unwrap_or_default",
+              "bytescape-server.src:env::var",
+              "bytescape-server.src:env::var(\"BLUESKY_CLIENT_ID\") .unwrap_or_else",
+              "bytescape-server.src:env::var",
+              "bytescape-server.src:env::var(\"BLUESKY_REDIRECT_URI\") .unwrap_or_else",
+              "bytescape-server.src:env::var",
+              "bytescape-server.src:env::var(\"FRONTEND_URL\") .unwrap_or_else",
+              "bytescape-server.src:env::var",
+              "bytescape-server.src:env::var(\"SMTP_HOST\").unwrap_or_else",
+              "bytescape-server.src:env::var",
+              "bytescape-server.src:env::var(\"SMTP_PORT\").unwrap_or_else(|_| \"587\".to_string()).parse().unwrap_or",
+              "bytescape-server.src:env::var(\"SMTP_PORT\").unwrap_or_else(|_| \"587\".to_string()).parse",
+              "bytescape-server.src:env::var(\"SMTP_PORT\").unwrap_or_else",
+              "bytescape-server.src:env::var",
+              "bytescape-server.src:env::var(\"SMTP_USERNAME\").unwrap_or_default",
+              "bytescape-server.src:env::var",
+              "bytescape-server.src:env::var(\"SMTP_PASSWORD\").unwrap_or_default",
+              "bytescape-server.src:env::var",
+              "bytescape-server.src:env::var(\"SMTP_FROM_ADDRESS\").unwrap_or_else",
+              "bytescape-server.src:env::var",
+              "bytescape-server.src:env::var(\"HCAPTCHA_SECRET\").unwrap_or_default",
+              "bytescape-server.src:env::var",
+              "bytescape-server.src:env::var(\"HCAPTCHA_SITE_KEY\").unwrap_or_default",
+              "bytescape-server.src:env::var",
+              "bytescape-server.src:env::var(\"REQUIRE_INVITE_CODE\").unwrap_or_else",
+              "bytescape-server.src:env::var",
+              "bytescape-server.src:env::var(\"ADMIN_TOKEN\").ok().filter",
+              "bytescape-server.src:env::var(\"ADMIN_TOKEN\").ok",
+              "bytescape-server.src:env::var",
+              "bytescape-server.src:env::var(\"TLS_ASK_EXTRA_DOMAINS\") .unwrap_or_default() .split(',') .map(|s| s.trim().to_string()) .filter(|s| !s.is_empty()) .collect",
+              "bytescape-server.src:env::var(\"TLS_ASK_EXTRA_DOMAINS\") .unwrap_or_default() .split(',') .map(|s| s.trim().to_string()) .filter",
+              "bytescape-server.src:env::var(\"TLS_ASK_EXTRA_DOMAINS\") .unwrap_or_default() .split(',') .map",
+              "bytescape-server.src:env::var(\"TLS_ASK_EXTRA_DOMAINS\") .unwrap_or_default() .split",
+              "bytescape-server.src:env::var(\"TLS_ASK_EXTRA_DOMAINS\") .unwrap_or_default",
+              "bytescape-server.src:env::var",
+              "bytescape-server.src:env::var(\"PLC_DIRECTORY\") .unwrap_or_else",
+              "bytescape-server.src:env::var",
+              "bytescape-server.src:ClassifiedFeeMode::from_value",
+              "bytescape-server.src:env::var(\"CLASSIFIED_FEE_MODE\").unwrap_or_else",
+              "bytescape-server.src:env::var"
+            ]
+          }
+        },
+        {
+          "id": "flow-5d8a97443cc54b74:n10",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/config.rs",
+            "start_line": 96,
+            "end_line": 178
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-5d8a97443cc54b74:e1",
+          "source": "flow-5d8a97443cc54b74:n1",
+          "target": "flow-5d8a97443cc54b74:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5d8a97443cc54b74:e2",
+          "source": "flow-5d8a97443cc54b74:n2",
+          "target": "flow-5d8a97443cc54b74:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5d8a97443cc54b74:e3",
+          "source": "flow-5d8a97443cc54b74:n3",
+          "target": "flow-5d8a97443cc54b74:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5d8a97443cc54b74:e4",
+          "source": "flow-5d8a97443cc54b74:n4",
+          "target": "flow-5d8a97443cc54b74:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5d8a97443cc54b74:e5",
+          "source": "flow-5d8a97443cc54b74:n5",
+          "target": "flow-5d8a97443cc54b74:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5d8a97443cc54b74:e6",
+          "source": "flow-5d8a97443cc54b74:n6",
+          "target": "flow-5d8a97443cc54b74:n7",
+          "label": "Iteration",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5d8a97443cc54b74:e7",
+          "source": "flow-5d8a97443cc54b74:n6",
+          "target": "flow-5d8a97443cc54b74:n8",
+          "label": "Done",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5d8a97443cc54b74:e8",
+          "source": "flow-5d8a97443cc54b74:n7",
+          "target": "flow-5d8a97443cc54b74:n8",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5d8a97443cc54b74:e9",
+          "source": "flow-5d8a97443cc54b74:n8",
+          "target": "flow-5d8a97443cc54b74:n9",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5d8a97443cc54b74:e10",
+          "source": "flow-5d8a97443cc54b74:n9",
+          "target": "flow-5d8a97443cc54b74:n10",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    }
+  ],
+  "enums": {},
+  "constants": {},
+  "dependencies": []
+}

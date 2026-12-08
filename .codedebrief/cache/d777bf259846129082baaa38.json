@@ -1,0 +1,189 @@
+{
+  "path": "bytescape-frontend/src/components/feed/TabBar.tsx",
+  "language": "typescript",
+  "sha256": "c1f1c1e59130192e6b3d7174e7381363597a75c4b928fe3b4df04627c720a6f2",
+  "flows": [
+    {
+      "id": "flow-432db021070a1f8a",
+      "name": "TabBar",
+      "symbol": "bytescape-frontend.src.components.feed.TabBar:TabBar",
+      "language": "typescript",
+      "framework": "react",
+      "entry_kind": "component",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-frontend/src/components/feed/TabBar.tsx",
+        "start_line": 32,
+        "end_line": 68
+      },
+      "nodes": [
+        {
+          "id": "flow-432db021070a1f8a:n1",
+          "kind": "entry",
+          "label": "Component: TabBar",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/TabBar.tsx",
+            "start_line": 32,
+            "end_line": 68
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-frontend.src.components.feed.TabBar:TabBar",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-432db021070a1f8a:n2",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/TabBar.tsx",
+            "start_line": 33,
+            "end_line": 33
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [tabs] = useState<Tab[]>(DEFAULT_TABS);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.feed.TabBar:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-432db021070a1f8a:n3",
+          "kind": "call",
+          "label": "Call useNavigate()",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/TabBar.tsx",
+            "start_line": 34,
+            "end_line": 34
+          },
+          "evidence": "VERIFIED",
+          "detail": "const navigate = useNavigate();",
+          "metadata": {
+            "calls": [
+              "useNavigate"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.feed.TabBar:useNavigate"
+            ]
+          }
+        },
+        {
+          "id": "flow-432db021070a1f8a:n4",
+          "kind": "action",
+          "label": "Set handleTabClick",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/TabBar.tsx",
+            "start_line": 36,
+            "end_line": 42
+          },
+          "evidence": "VERIFIED",
+          "detail": "const handleTabClick = (tab: Tab) => { if (tab.path) { navigate(tab.path); } else { onTabChange(tab.id); } };",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-432db021070a1f8a:n5",
+          "kind": "call",
+          "label": "Call tabs.map()",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/TabBar.tsx",
+            "start_line": 44,
+            "end_line": 67
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <div className=\"tab-bar\"> <div className=\"tab-bar-left\"> <span className=\"tab-bar-logo\">BYTESCAPE</span> </div> <div className=\"tab-bar-tabs\"> {tabs.map((tab) => ( <button key={tab.id} className={`tab-item${activeTab === tab.id ? \" active\" : \"\"}${tab.pinned ? \" pinned\" : \"\"}`} onClick={() => handleTabClick(tab)} > {tab.icon} {tab.label} </button> ))} </div> <div className=\"tab-bar-right\"> <button className=\"tab-bar-add\" onClick={() => document.dispatchEvent(new CustomEvent(\"bytescape:o...",
+          "metadata": {
+            "calls": [
+              "tabs.map"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.feed.TabBar:tabs.map"
+            ]
+          }
+        },
+        {
+          "id": "flow-432db021070a1f8a:n6",
+          "kind": "terminal",
+          "label": "Return ( <div className=\"tab-bar\"> <div className=\"tab-bar-left\"> <span className=\"tab-bar-logo\">BYTESCAPE</span> </div...",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/TabBar.tsx",
+            "start_line": 44,
+            "end_line": 67
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <div className=\"tab-bar\"> <div className=\"tab-bar-left\"> <span className=\"tab-bar-logo\">BYTESCAPE</span> </div> <div className=\"tab-bar-tabs\"> {tabs.map((tab) => ( <button key={tab.id} className={`tab-item${activeTab === tab.id ? \" active\" : \"\"}${tab.pinned ? \" pinned\" : \"\"}`} onClick={() => handleTabClick(tab)} > {tab.icon} {tab.label} </button> ))} </div> <div className=\"tab-bar-right\"> <button className=\"tab-bar-add\" onClick={() => document.dispatchEvent(new CustomEvent(\"bytescape:o...",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-432db021070a1f8a:e1",
+          "source": "flow-432db021070a1f8a:n1",
+          "target": "flow-432db021070a1f8a:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-432db021070a1f8a:e2",
+          "source": "flow-432db021070a1f8a:n2",
+          "target": "flow-432db021070a1f8a:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-432db021070a1f8a:e3",
+          "source": "flow-432db021070a1f8a:n3",
+          "target": "flow-432db021070a1f8a:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-432db021070a1f8a:e4",
+          "source": "flow-432db021070a1f8a:n4",
+          "target": "flow-432db021070a1f8a:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-432db021070a1f8a:e5",
+          "source": "flow-432db021070a1f8a:n5",
+          "target": "flow-432db021070a1f8a:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": true,
+        "default_export": false,
+        "test": false,
+        "performs_auth_check": false
+      }
+    }
+  ],
+  "enums": {},
+  "constants": {},
+  "dependencies": [
+    "bytescape-frontend/src/components/NotificationBell.tsx"
+  ]
+}

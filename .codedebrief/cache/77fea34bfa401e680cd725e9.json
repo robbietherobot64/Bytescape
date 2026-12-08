@@ -1,0 +1,213 @@
+{
+  "path": "apps/web/src/screens/BlueskyLanding.tsx",
+  "language": "typescript",
+  "sha256": "d9a5e1f9bed972f1808d6694f0d5d92729de5bffe0492ecb5cb65faadb7f344e",
+  "flows": [
+    {
+      "id": "flow-b40fa07fc0d5700d",
+      "name": "BlueskyLanding",
+      "symbol": "apps.web.src.screens.BlueskyLanding:BlueskyLanding",
+      "language": "typescript",
+      "framework": "react",
+      "entry_kind": "component",
+      "is_entrypoint": true,
+      "location": {
+        "path": "apps/web/src/screens/BlueskyLanding.tsx",
+        "start_line": 9,
+        "end_line": 100
+      },
+      "nodes": [
+        {
+          "id": "flow-b40fa07fc0d5700d:n1",
+          "kind": "entry",
+          "label": "Component: BlueskyLanding",
+          "location": {
+            "path": "apps/web/src/screens/BlueskyLanding.tsx",
+            "start_line": 9,
+            "end_line": 100
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "apps.web.src.screens.BlueskyLanding:BlueskyLanding",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b40fa07fc0d5700d:n2",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "apps/web/src/screens/BlueskyLanding.tsx",
+            "start_line": 10,
+            "end_line": 10
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [loading, setLoading] = useState(false);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.screens.BlueskyLanding:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-b40fa07fc0d5700d:n3",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "apps/web/src/screens/BlueskyLanding.tsx",
+            "start_line": 11,
+            "end_line": 11
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [error, setError] = useState('');",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.screens.BlueskyLanding:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-b40fa07fc0d5700d:n4",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "apps/web/src/screens/BlueskyLanding.tsx",
+            "start_line": 12,
+            "end_line": 12
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [invite, setInvite] = useState('');",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.screens.BlueskyLanding:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-b40fa07fc0d5700d:n5",
+          "kind": "action",
+          "label": "Set handleSignIn",
+          "location": {
+            "path": "apps/web/src/screens/BlueskyLanding.tsx",
+            "start_line": 14,
+            "end_line": 31
+          },
+          "evidence": "VERIFIED",
+          "detail": "const handleSignIn = async () => { setLoading(true); setError(''); try { const code = invite.trim(); if (!code) { throw new Error('Invite code required'); } sessionStorage.setItem('oauth_signup_pending', 'true'); sessionStorage.setItem('oauth_method', 'bluesky'); // Use the signup flow (not the linking flow) — this is the sole auth method const result = await oauthApi.blueskySignup(code); window.location.href = result.url; } catch (e: any) { setError(apiErrorDisplay(e)); setLoading(false); } };",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b40fa07fc0d5700d:n6",
+          "kind": "action",
+          "label": "Set busy",
+          "location": {
+            "path": "apps/web/src/screens/BlueskyLanding.tsx",
+            "start_line": 33,
+            "end_line": 33
+          },
+          "evidence": "VERIFIED",
+          "detail": "const busy = loading || externalLoading;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b40fa07fc0d5700d:n7",
+          "kind": "terminal",
+          "label": "Return ( <div className=\"fullscreen\" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', flexDire...",
+          "location": {
+            "path": "apps/web/src/screens/BlueskyLanding.tsx",
+            "start_line": 35,
+            "end_line": 99
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <div className=\"fullscreen\" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column' }}> <div className=\"terminal-title\" style={{ marginBottom: 4 }}><BrandLockup markSize={18} wordmarkHeight={13} /></div> <p style={{ color: 'var(--text-muted)', fontSize: 14, marginBottom: 32, fontFamily: 'var(--font-mono)', }}> your home on the open web </p> <input value={invite} onChange={(e) => setInvite(e.target.value)} placeholder=\"invite code\" aria-label=\"I...",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-b40fa07fc0d5700d:e1",
+          "source": "flow-b40fa07fc0d5700d:n1",
+          "target": "flow-b40fa07fc0d5700d:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b40fa07fc0d5700d:e2",
+          "source": "flow-b40fa07fc0d5700d:n2",
+          "target": "flow-b40fa07fc0d5700d:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b40fa07fc0d5700d:e3",
+          "source": "flow-b40fa07fc0d5700d:n3",
+          "target": "flow-b40fa07fc0d5700d:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b40fa07fc0d5700d:e4",
+          "source": "flow-b40fa07fc0d5700d:n4",
+          "target": "flow-b40fa07fc0d5700d:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b40fa07fc0d5700d:e5",
+          "source": "flow-b40fa07fc0d5700d:n5",
+          "target": "flow-b40fa07fc0d5700d:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b40fa07fc0d5700d:e6",
+          "source": "flow-b40fa07fc0d5700d:n6",
+          "target": "flow-b40fa07fc0d5700d:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": true,
+        "default_export": true,
+        "test": false,
+        "performs_auth_check": false
+      }
+    }
+  ],
+  "enums": {},
+  "constants": {},
+  "dependencies": [
+    "apps/web/src/utils/api.ts",
+    "apps/web/src/components/brand/BrandArt.tsx"
+  ]
+}

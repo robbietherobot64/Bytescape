@@ -89,6 +89,11 @@ async fn create_subscription(
     // Convert common URLs to RSS feed URLs
     let url = normalize_to_rss_url(&req.url).await;
 
+    // SSRF guard on the (possibly normalized) URL before it gets stored or
+    // fetched by the validation fetch below and the periodic sync loop.
+    crate::ap::remote::guard_url_with_policy(&url, true)
+        .map_err(|e| AppError::BadRequest(format!("Invalid feed URL: {e}")))?;
+
     // Check if this is a profile URL (Instagram, Threads, Facebook) — skip RSS validation
     let is_profile_url = url.contains("instagram.com")
         || url.contains("threads.net")
@@ -283,7 +288,7 @@ async fn rss_feed(
         .await
         .map_err(AppError::Database)?;
 
-    let posts: Vec<FeedPost> = items
+    let mut posts: Vec<FeedPost> = items
         .into_iter()
         .map(|item| {
             let author_name = item.author.clone().unwrap_or_else(|| item.subscription_label.clone());
@@ -335,15 +340,23 @@ async fn rss_feed(
                 original_post: None,
                 display_name: None,
                 action_text: None,
-                group_name: None,
+                group_name: None, group: None, upvotes: None, downvotes: None, my_vote: None,
                 is_own: None,
                 is_following: None,
                 follow_pending: None,
                 cross_posts: vec![],
+    matched_sources: vec![],
+    labels: vec![],
+    nsfw: false,
         author_external_id: None,
             }
         })
         .collect();
+
+    // NSFW policy: honor the viewer's three-state pref (text-tag NSFW caught
+    // by the policy's marking pass; labels are absent for RSS rows).
+    let nsfw_pref = crate::api::feed::fetch_nsfw_pref(&state.db, &headers, &state.config.jwt_secret).await;
+    crate::api::feed::filter::apply_nsfw_policy(&mut posts, nsfw_pref);
 
     let returned = posts.len() as i64;
     let has_more = returned >= limit;
@@ -353,6 +366,7 @@ async fn rss_feed(
         cursor: None,
         has_more,
         phase: None,
+        platform_counts: None,
     }))
 }
 
@@ -365,6 +379,12 @@ async fn normalize_to_rss_url(url: &str) -> String {
     if url.contains("youtube.com") || url.contains("youtu.be") {
         // Already an RSS feed
         if url.contains("feeds/videos.xml") {
+            return url.to_string();
+        }
+        // The page fetch below follows user input — guard it before fetching
+        // (create_subscription's own guard runs after normalize, too late here).
+        if let Err(e) = crate::ap::remote::guard_url_with_policy(url, true) {
+            eprintln!("[rss-normalize] refusing to fetch {url}: {e}");
             return url.to_string();
         }
         // Try to extract channel ID from page HTML

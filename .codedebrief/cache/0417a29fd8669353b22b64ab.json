@@ -1,0 +1,386 @@
+{
+  "path": "bytescape-frontend/src/components/shared/Toast.tsx",
+  "language": "typescript",
+  "sha256": "be334f794aa40c64d384cf3ef44db85089d664c061e39bfde2cbbc0322adf861",
+  "flows": [
+    {
+      "id": "flow-bfb9a37588fd319d",
+      "name": "ToastContainer",
+      "symbol": "bytescape-frontend.src.components.shared.Toast:ToastContainer",
+      "language": "typescript",
+      "framework": "react",
+      "entry_kind": "component",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-frontend/src/components/shared/Toast.tsx",
+        "start_line": 11,
+        "end_line": 43
+      },
+      "nodes": [
+        {
+          "id": "flow-bfb9a37588fd319d:n1",
+          "kind": "entry",
+          "label": "Component: ToastContainer",
+          "location": {
+            "path": "bytescape-frontend/src/components/shared/Toast.tsx",
+            "start_line": 11,
+            "end_line": 43
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-frontend.src.components.shared.Toast:ToastContainer",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-bfb9a37588fd319d:n2",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/components/shared/Toast.tsx",
+            "start_line": 12,
+            "end_line": 12
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [toasts, setToasts] = useState<ToastMsg[]>([]);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.shared.Toast:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-bfb9a37588fd319d:n3",
+          "kind": "call",
+          "label": "Call useRef()",
+          "location": {
+            "path": "bytescape-frontend/src/components/shared/Toast.tsx",
+            "start_line": 13,
+            "end_line": 13
+          },
+          "evidence": "VERIFIED",
+          "detail": "const timerRef = useRef<Map<number, ReturnType<typeof setTimeout>>>(new Map());",
+          "metadata": {
+            "calls": [
+              "useRef"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.shared.Toast:useRef"
+            ]
+          }
+        },
+        {
+          "id": "flow-bfb9a37588fd319d:n4",
+          "kind": "call",
+          "label": "Call useCallback()",
+          "location": {
+            "path": "bytescape-frontend/src/components/shared/Toast.tsx",
+            "start_line": 15,
+            "end_line": 19
+          },
+          "evidence": "VERIFIED",
+          "detail": "const remove = useCallback((id: number) => { const t = timerRef.current.get(id); if (t) { clearTimeout(t); timerRef.current.delete(id); } setToasts((prev) => prev.filter((t) => t.id !== id)); }, []);",
+          "metadata": {
+            "calls": [
+              "useCallback"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.shared.Toast:useCallback"
+            ]
+          }
+        },
+        {
+          "id": "flow-bfb9a37588fd319d:n5",
+          "kind": "call",
+          "label": "Call useEffect()",
+          "location": {
+            "path": "bytescape-frontend/src/components/shared/Toast.tsx",
+            "start_line": 21,
+            "end_line": 32
+          },
+          "evidence": "VERIFIED",
+          "detail": "useEffect(() => { const handler = (e: Event) => { const detail = (e as CustomEvent).detail as { text: string; type?: string }; const id = ++toastId; const msg: ToastMsg = { id, text: detail.text, type: (detail.type as \"success\" | \"error\") ?? \"success\" }; setToasts((prev) => [...prev, msg]); const t = setTimeout(() => remove(id), 3500); timerRef.current.set(id, t); }; document.addEventListener(\"bytescape:toast\", handler as EventListener); return () => document.removeEventListener(\"bytescape:toas...",
+          "metadata": {
+            "calls": [
+              "useEffect"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.shared.Toast:useEffect"
+            ]
+          }
+        },
+        {
+          "id": "flow-bfb9a37588fd319d:n6",
+          "kind": "decision",
+          "label": "toasts.length === 0",
+          "location": {
+            "path": "bytescape-frontend/src/components/shared/Toast.tsx",
+            "start_line": 34,
+            "end_line": 34
+          },
+          "evidence": "VERIFIED",
+          "detail": "toasts.length === 0",
+          "metadata": {
+            "condition": "toasts.length === 0",
+            "domain": "",
+            "values": [],
+            "subject": "toasts.length",
+            "operator": "==",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "returns",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-bfb9a37588fd319d:n7",
+          "kind": "terminal",
+          "label": "Return null",
+          "location": {
+            "path": "bytescape-frontend/src/components/shared/Toast.tsx",
+            "start_line": 34,
+            "end_line": 34
+          },
+          "evidence": "VERIFIED",
+          "detail": "return null;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-bfb9a37588fd319d:n8",
+          "kind": "call",
+          "label": "Call toasts.map()",
+          "location": {
+            "path": "bytescape-frontend/src/components/shared/Toast.tsx",
+            "start_line": 36,
+            "end_line": 42
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <div className=\"toast-container\"> {toasts.map((t) => ( <div key={t.id} className={`toast toast-${t.type}`}>{t.text}</div> ))} </div> );",
+          "metadata": {
+            "calls": [
+              "toasts.map"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.shared.Toast:toasts.map"
+            ]
+          }
+        },
+        {
+          "id": "flow-bfb9a37588fd319d:n9",
+          "kind": "terminal",
+          "label": "Return ( <div className=\"toast-container\"> {toasts.map((t) => ( <div key={t.id} className={`toast toast-${t.type}`}>{t....",
+          "location": {
+            "path": "bytescape-frontend/src/components/shared/Toast.tsx",
+            "start_line": 36,
+            "end_line": 42
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <div className=\"toast-container\"> {toasts.map((t) => ( <div key={t.id} className={`toast toast-${t.type}`}>{t.text}</div> ))} </div> );",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-bfb9a37588fd319d:e1",
+          "source": "flow-bfb9a37588fd319d:n1",
+          "target": "flow-bfb9a37588fd319d:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-bfb9a37588fd319d:e2",
+          "source": "flow-bfb9a37588fd319d:n2",
+          "target": "flow-bfb9a37588fd319d:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-bfb9a37588fd319d:e3",
+          "source": "flow-bfb9a37588fd319d:n3",
+          "target": "flow-bfb9a37588fd319d:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-bfb9a37588fd319d:e4",
+          "source": "flow-bfb9a37588fd319d:n4",
+          "target": "flow-bfb9a37588fd319d:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-bfb9a37588fd319d:e5",
+          "source": "flow-bfb9a37588fd319d:n5",
+          "target": "flow-bfb9a37588fd319d:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-bfb9a37588fd319d:e6",
+          "source": "flow-bfb9a37588fd319d:n6",
+          "target": "flow-bfb9a37588fd319d:n7",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-bfb9a37588fd319d:e7",
+          "source": "flow-bfb9a37588fd319d:n6",
+          "target": "flow-bfb9a37588fd319d:n8",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-bfb9a37588fd319d:e8",
+          "source": "flow-bfb9a37588fd319d:n8",
+          "target": "flow-bfb9a37588fd319d:n9",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": true,
+        "default_export": false,
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-5c1ae563ff6caced",
+      "name": "showToast",
+      "symbol": "bytescape-frontend.src.components.shared.Toast:showToast",
+      "language": "typescript",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-frontend/src/components/shared/Toast.tsx",
+        "start_line": 46,
+        "end_line": 48
+      },
+      "nodes": [
+        {
+          "id": "flow-5c1ae563ff6caced:n1",
+          "kind": "entry",
+          "label": "showToast",
+          "location": {
+            "path": "bytescape-frontend/src/components/shared/Toast.tsx",
+            "start_line": 46,
+            "end_line": 48
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-frontend.src.components.shared.Toast:showToast",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-5c1ae563ff6caced:n2",
+          "kind": "call",
+          "label": "Call document.dispatchEvent()",
+          "location": {
+            "path": "bytescape-frontend/src/components/shared/Toast.tsx",
+            "start_line": 47,
+            "end_line": 47
+          },
+          "evidence": "VERIFIED",
+          "detail": "document.dispatchEvent(new CustomEvent(\"bytescape:toast\", { detail: { text, type } }));",
+          "metadata": {
+            "calls": [
+              "document.dispatchEvent"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "network"
+            ],
+            "qualified_calls": [
+              "bytescape-frontend.src.components.shared.Toast:document.dispatchEvent"
+            ]
+          }
+        },
+        {
+          "id": "flow-5c1ae563ff6caced:n3",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-frontend/src/components/shared/Toast.tsx",
+            "start_line": 46,
+            "end_line": 48
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-5c1ae563ff6caced:e1",
+          "source": "flow-5c1ae563ff6caced:n1",
+          "target": "flow-5c1ae563ff6caced:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5c1ae563ff6caced:e2",
+          "source": "flow-5c1ae563ff6caced:n2",
+          "target": "flow-5c1ae563ff6caced:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": true,
+        "default_export": false,
+        "test": false,
+        "performs_auth_check": false
+      }
+    }
+  ],
+  "enums": {},
+  "constants": {},
+  "dependencies": []
+}

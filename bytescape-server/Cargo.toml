@@ -3,6 +3,7 @@ name = "bytescape-server"
 version = "0.1.0"
 edition = "2024"
 description = "bytescape.social — federated social server"
+license = "AGPL-3.0-only"
 
 [dependencies]
 # Web framework
@@ -11,6 +12,7 @@ regex = "1"
 tower = "0.5"
 tower-http = { version = "0.6", features = ["cors", "trace", "fs"] }
 tokio = { version = "1", features = ["full"] }
+parking_lot = "0.12"
 tokio-stream = "0.1"
 
 # Database
@@ -25,6 +27,7 @@ serde_json = "1"
 jsonwebtoken = "9"
 argon2 = "0.5"
 ed25519-dalek = "2"
+rsa = { version = "0.9", features = ["pem", "sha2"] }
 hex = "0.4"
 base64 = "0.22"
 uuid = { version = "1", features = ["v4", "serde"] }
@@ -36,7 +39,7 @@ url = "2"
 bs58 = "0.5"
 
 # HTTP client
-reqwest = { version = "0.12", features = ["json", "multipart"] }
+reqwest = { version = "0.12", features = ["json", "multipart", "stream"] }
 
 # Async utilities
 futures = "0.3"

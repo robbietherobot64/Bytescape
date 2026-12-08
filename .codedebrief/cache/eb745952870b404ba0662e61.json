@@ -1,0 +1,254 @@
+{
+  "path": "bytescape-frontend/src/components/feed/SocialPanel.tsx",
+  "language": "typescript",
+  "sha256": "b172b106cf1d44f77faa622f67cadb8700124b9bcbbe4c131a23e369f15720fb",
+  "flows": [
+    {
+      "id": "flow-21303f6987d88160",
+      "name": "SocialPanel",
+      "symbol": "bytescape-frontend.src.components.feed.SocialPanel:SocialPanel",
+      "language": "typescript",
+      "framework": "react",
+      "entry_kind": "component",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-frontend/src/components/feed/SocialPanel.tsx",
+        "start_line": 15,
+        "end_line": 123
+      },
+      "nodes": [
+        {
+          "id": "flow-21303f6987d88160:n1",
+          "kind": "entry",
+          "label": "Component: SocialPanel",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/SocialPanel.tsx",
+            "start_line": 15,
+            "end_line": 123
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-frontend.src.components.feed.SocialPanel:SocialPanel",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-21303f6987d88160:n2",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/SocialPanel.tsx",
+            "start_line": 16,
+            "end_line": 16
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [tab, setTab] = useState<Tab>(\"friends\");",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.feed.SocialPanel:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-21303f6987d88160:n3",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/SocialPanel.tsx",
+            "start_line": 17,
+            "end_line": 17
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [expanded, setExpanded] = useState(false);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.feed.SocialPanel:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-21303f6987d88160:n4",
+          "kind": "call",
+          "label": "Call friends.filter()",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/SocialPanel.tsx",
+            "start_line": 19,
+            "end_line": 19
+          },
+          "evidence": "VERIFIED",
+          "detail": "const mutuals = friends.filter((f) => f.is_mutual);",
+          "metadata": {
+            "calls": [
+              "friends.filter"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.feed.SocialPanel:friends.filter"
+            ]
+          }
+        },
+        {
+          "id": "flow-21303f6987d88160:n5",
+          "kind": "call",
+          "label": "Call friends.filter()",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/SocialPanel.tsx",
+            "start_line": 20,
+            "end_line": 20
+          },
+          "evidence": "VERIFIED",
+          "detail": "const nonMutuals = friends.filter((f) => !f.is_mutual);",
+          "metadata": {
+            "calls": [
+              "friends.filter"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.feed.SocialPanel:friends.filter"
+            ]
+          }
+        },
+        {
+          "id": "flow-21303f6987d88160:n6",
+          "kind": "action",
+          "label": "Set avatarInitial",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/SocialPanel.tsx",
+            "start_line": 22,
+            "end_line": 25
+          },
+          "evidence": "VERIFIED",
+          "detail": "const avatarInitial = (handle: string) => { const clean = handle.replace(/^@/, \"\"); return clean.charAt(0).toUpperCase() || \"?\"; };",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-21303f6987d88160:n7",
+          "kind": "call",
+          "label": "Call mutuals.map()",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/SocialPanel.tsx",
+            "start_line": 27,
+            "end_line": 122
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <div className={`social-panel${expanded ? \" expanded\" : \"\"}`}> <div className=\"social-tabs\"> <button className={`social-tab${tab === \"friends\" ? \" active\" : \"\"}`} onClick={() => setTab(\"friends\")} > Friends </button> <button className={`social-tab${tab === \"chat\" ? \" active\" : \"\"}`} onClick={() => setTab(\"chat\")} > Chat </button> </div> <div className=\"social-content\"> {tab === \"friends\" ? ( <> {mutuals.length === 0 && nonMutuals.length === 0 && ( <div className=\"social-empty\"> No frie...",
+          "metadata": {
+            "calls": [
+              "mutuals.map",
+              "nonMutuals.map"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.feed.SocialPanel:mutuals.map",
+              "bytescape-frontend.src.components.feed.SocialPanel:nonMutuals.map"
+            ]
+          }
+        },
+        {
+          "id": "flow-21303f6987d88160:n8",
+          "kind": "terminal",
+          "label": "Return ( <div className={`social-panel${expanded ? \" expanded\" : \"\"}`}> <div className=\"social-tabs\"> <button className...",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/SocialPanel.tsx",
+            "start_line": 27,
+            "end_line": 122
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <div className={`social-panel${expanded ? \" expanded\" : \"\"}`}> <div className=\"social-tabs\"> <button className={`social-tab${tab === \"friends\" ? \" active\" : \"\"}`} onClick={() => setTab(\"friends\")} > Friends </button> <button className={`social-tab${tab === \"chat\" ? \" active\" : \"\"}`} onClick={() => setTab(\"chat\")} > Chat </button> </div> <div className=\"social-content\"> {tab === \"friends\" ? ( <> {mutuals.length === 0 && nonMutuals.length === 0 && ( <div className=\"social-empty\"> No frie...",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-21303f6987d88160:e1",
+          "source": "flow-21303f6987d88160:n1",
+          "target": "flow-21303f6987d88160:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-21303f6987d88160:e2",
+          "source": "flow-21303f6987d88160:n2",
+          "target": "flow-21303f6987d88160:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-21303f6987d88160:e3",
+          "source": "flow-21303f6987d88160:n3",
+          "target": "flow-21303f6987d88160:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-21303f6987d88160:e4",
+          "source": "flow-21303f6987d88160:n4",
+          "target": "flow-21303f6987d88160:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-21303f6987d88160:e5",
+          "source": "flow-21303f6987d88160:n5",
+          "target": "flow-21303f6987d88160:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-21303f6987d88160:e6",
+          "source": "flow-21303f6987d88160:n6",
+          "target": "flow-21303f6987d88160:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-21303f6987d88160:e7",
+          "source": "flow-21303f6987d88160:n7",
+          "target": "flow-21303f6987d88160:n8",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": true,
+        "default_export": false,
+        "test": false,
+        "performs_auth_check": false
+      }
+    }
+  ],
+  "enums": {
+    "Tab": [
+      "friends",
+      "chat"
+    ]
+  },
+  "constants": {},
+  "dependencies": [
+    "bytescape-frontend/src/lib/types.ts"
+  ]
+}

@@ -1,0 +1,212 @@
+{
+  "path": "bytescape-frontend/src/screens/BlueskyLanding.tsx",
+  "language": "typescript",
+  "sha256": "8ea9f6464295509efb5519bf31c07630b4fd96cabe762c0fa66d5b9f42e0cb0b",
+  "flows": [
+    {
+      "id": "flow-afc6ca7bb38ec4f9",
+      "name": "BlueskyLanding",
+      "symbol": "bytescape-frontend.src.screens.BlueskyLanding:BlueskyLanding",
+      "language": "typescript",
+      "framework": "react",
+      "entry_kind": "component",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-frontend/src/screens/BlueskyLanding.tsx",
+        "start_line": 8,
+        "end_line": 99
+      },
+      "nodes": [
+        {
+          "id": "flow-afc6ca7bb38ec4f9:n1",
+          "kind": "entry",
+          "label": "Component: BlueskyLanding",
+          "location": {
+            "path": "bytescape-frontend/src/screens/BlueskyLanding.tsx",
+            "start_line": 8,
+            "end_line": 99
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-frontend.src.screens.BlueskyLanding:BlueskyLanding",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-afc6ca7bb38ec4f9:n2",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/screens/BlueskyLanding.tsx",
+            "start_line": 9,
+            "end_line": 9
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [loading, setLoading] = useState(false);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.screens.BlueskyLanding:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-afc6ca7bb38ec4f9:n3",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/screens/BlueskyLanding.tsx",
+            "start_line": 10,
+            "end_line": 10
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [error, setError] = useState('');",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.screens.BlueskyLanding:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-afc6ca7bb38ec4f9:n4",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/screens/BlueskyLanding.tsx",
+            "start_line": 11,
+            "end_line": 11
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [invite, setInvite] = useState('');",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.screens.BlueskyLanding:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-afc6ca7bb38ec4f9:n5",
+          "kind": "action",
+          "label": "Set handleSignIn",
+          "location": {
+            "path": "bytescape-frontend/src/screens/BlueskyLanding.tsx",
+            "start_line": 13,
+            "end_line": 30
+          },
+          "evidence": "VERIFIED",
+          "detail": "const handleSignIn = async () => { setLoading(true); setError(''); try { const code = invite.trim(); if (!code) { throw new Error('Invite code required'); } sessionStorage.setItem('oauth_signup_pending', 'true'); sessionStorage.setItem('oauth_method', 'bluesky'); // Use the signup flow (not the linking flow) — this is the sole auth method const result = await oauthApi.blueskySignup(code); window.location.href = result.url; } catch (e: any) { setError(apiErrorDisplay(e)); setLoading(false); } };",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-afc6ca7bb38ec4f9:n6",
+          "kind": "action",
+          "label": "Set busy",
+          "location": {
+            "path": "bytescape-frontend/src/screens/BlueskyLanding.tsx",
+            "start_line": 32,
+            "end_line": 32
+          },
+          "evidence": "VERIFIED",
+          "detail": "const busy = loading || externalLoading;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-afc6ca7bb38ec4f9:n7",
+          "kind": "terminal",
+          "label": "Return ( <div className=\"fullscreen\" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', flexDire...",
+          "location": {
+            "path": "bytescape-frontend/src/screens/BlueskyLanding.tsx",
+            "start_line": 34,
+            "end_line": 98
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <div className=\"fullscreen\" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column' }}> <div className=\"terminal-title\" style={{ marginBottom: 4 }}>BYTESCAPE</div> <p style={{ color: 'var(--text-muted)', fontSize: 14, marginBottom: 32, fontFamily: 'var(--font-mono)', }}> your home on the open web </p> <input value={invite} onChange={(e) => setInvite(e.target.value)} placeholder=\"invite code\" aria-label=\"Invite code\" style={{ background: 'rgba(0...",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-afc6ca7bb38ec4f9:e1",
+          "source": "flow-afc6ca7bb38ec4f9:n1",
+          "target": "flow-afc6ca7bb38ec4f9:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-afc6ca7bb38ec4f9:e2",
+          "source": "flow-afc6ca7bb38ec4f9:n2",
+          "target": "flow-afc6ca7bb38ec4f9:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-afc6ca7bb38ec4f9:e3",
+          "source": "flow-afc6ca7bb38ec4f9:n3",
+          "target": "flow-afc6ca7bb38ec4f9:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-afc6ca7bb38ec4f9:e4",
+          "source": "flow-afc6ca7bb38ec4f9:n4",
+          "target": "flow-afc6ca7bb38ec4f9:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-afc6ca7bb38ec4f9:e5",
+          "source": "flow-afc6ca7bb38ec4f9:n5",
+          "target": "flow-afc6ca7bb38ec4f9:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-afc6ca7bb38ec4f9:e6",
+          "source": "flow-afc6ca7bb38ec4f9:n6",
+          "target": "flow-afc6ca7bb38ec4f9:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": true,
+        "default_export": true,
+        "test": false,
+        "performs_auth_check": false
+      }
+    }
+  ],
+  "enums": {},
+  "constants": {},
+  "dependencies": [
+    "bytescape-frontend/src/utils/api.ts"
+  ]
+}

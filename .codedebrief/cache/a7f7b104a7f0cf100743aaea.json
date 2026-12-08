@@ -1,0 +1,20 @@
+{
+  "path": "bytescape-frontend/src/lib/types.ts",
+  "language": "typescript",
+  "sha256": "44623b2434a23db454636ba45a44cd8305bb32ece7a0f40dbae1a3bcd9ce4b34",
+  "flows": [],
+  "enums": {
+    "SortMode": [
+      "new",
+      "popular"
+    ],
+    "SourceCategory": [
+      "following",
+      "feeds",
+      "hashtags",
+      "subscriptions"
+    ]
+  },
+  "constants": {},
+  "dependencies": []
+}

@@ -1,0 +1,102 @@
+name: Agent dispatch
+
+on:
+  issues:
+    types: [labeled]
+  workflow_call:
+    inputs:
+      issue_number:
+        description: Issue number to dispatch
+        type: number
+        required: true
+      reason:
+        description: Why this dispatch is firing
+        type: string
+        required: false
+        default: "manual re-dispatch"
+      dispatch:
+        description: Caller sets this to 'true' to explicitly re-dispatch
+        type: string
+        required: false
+        default: ''
+
+permissions:
+  issues: write
+
+jobs:
+  dispatch:
+    # Owner flips a gate label, or a caller (fix-loop) re-dispatches explicitly.
+    if: >-
+      inputs.dispatch == 'true' ||
+      github.event.label.name == 'status/approved' ||
+      github.event.label.name == 'status/agent-working'
+    runs-on: ubuntu-latest
+    steps:
+      # Echo guard (re-entrancy fix, 2026-12-05): the spawned agent sets
+      # status/agent-working as its contract step 1 — that label event re-fires
+      # THIS workflow and would post a fresh dispatch marker ~9s after
+      # "dispatch started", which the local loop counts as a new dispatch
+      # request (infinite re-dispatch). A dispatched agent's own label flip is
+      # an echo, not a request. Manual path (c) (owner flips agent-working with
+      # no dispatch in flight) still posts normally.
+      - name: Guard — skip if an agent just started (echo of own label set)
+        id: guard
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE_NUMBER: ${{ github.event_name == 'workflow_call' && inputs.issue_number || github.event.issue.number }}
+          EVENT_LABEL: ${{ github.event.label.name || '' }}
+        run: |
+          set -euo pipefail
+          skip=false
+          if [ "$GITHUB_EVENT_NAME" = "issues" ] && [ "$EVENT_LABEL" = "status/agent-working" ]; then
+            newest=$(gh api "repos/$GITHUB_REPOSITORY/issues/$ISSUE_NUMBER/comments?per_page=100" --paginate \
+              | jq -rs '[add[] | select(.body | startswith("dispatch started ")) | .created_at] | max // ""')
+            # 300s window: echo markers land ~9s after "dispatch started"
+            # (contract step 1 sets the label right after posting it); a
+            # manual path-(c) owner flip happens long after any dispatch
+            # start. Window tolerates GHA queue latency.
+            if [ -n "$newest" ] && [ $(( $(date +%s) - $(date -d "$newest" +%s) )) -lt 300 ]; then
+              echo "Echo suppression: dispatch started $newest is within the 300s window — the agent set its own label; not a dispatch request."
+              skip=true
+            fi
+          fi
+          echo "skip=$skip" >>"$GITHUB_OUTPUT"
+
+      - name: Normalize status labels to exactly status/agent-working
+        if: steps.guard.outputs.skip != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE_NUMBER: ${{ github.event_name == 'workflow_call' && inputs.issue_number || github.event.issue.number }}
+        run: |
+          set -euo pipefail
+          labels=$(gh api "repos/$GITHUB_REPOSITORY/issues/$ISSUE_NUMBER" \
+            | jq '(.labels | map(.name | select(startswith("status/") | not))) + ["status/agent-working"] | unique')
+          args=()
+          while IFS= read -r l; do args+=(-f "labels[]=$l"); done < <(jq -r '.[]' <<<"$labels")
+          gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/$ISSUE_NUMBER" "${args[@]}"
+
+      - name: Post dispatch instructions
+        if: steps.guard.outputs.skip != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          ISSUE_NUMBER: ${{ github.event_name == 'workflow_call' && inputs.issue_number || github.event.issue.number }}
+          REASON: ${{ github.event_name == 'workflow_call' && inputs.reason || github.event.label.name }}
+        run: |
+          set -euo pipefail
+          gh issue comment "$ISSUE_NUMBER" --body "$(cat <<EOF
+          <!-- bytescape-pipeline-dispatch -->
+          **Agent dispatch** — reason: $REASON
+
+          Dispatch (unattended local loop — this comment is an announcement, not instructions to a human):
+
+          1. Within one 2-min cycle, the local issue-dispatch loop (cron on the workstation, \`scripts/issue-dispatch-loop.sh\`) spawns a fix agent via \`omp\` with this issue's prompt.
+          2. The agent works in a local git worktree off \`rewrite/v2\` (branch \`fix/gh-$ISSUE_NUMBER-<slug>\`), commits **locally only** — no remote push; pushing is owner-gated.
+          3. The agent comments on this issue with evidence (files touched, commands exercised) or an explicit no-fix-found, then sets \`status/fix-proposed\`.
+          4. Never touches owner-only gate labels (\`status/approved\`, \`status/fixed\`, \`status/declined\`).
+
+          Full contract: AGENTS.md "Issue-state truth (enforced)" + \`docs/tickets/pipeline-design.md\` §2.
+
+          **Gate 2:** the owner reviews the fix; deny = notes comment + \`status/fix-rejected\` (loops back here, capped at 3 rounds, then parked).
+          EOF
+          )"

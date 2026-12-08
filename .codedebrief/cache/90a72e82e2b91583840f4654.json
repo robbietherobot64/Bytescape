@@ -1,0 +1,351 @@
+{
+  "path": "bytescape-server/src/db/feed_sources.rs",
+  "language": "rust",
+  "sha256": "3007a8dc712e990b083c50bba60209a45f869e66edd7f60953fa0e8693697e73",
+  "flows": [
+    {
+      "id": "flow-f2445593458fc9c6",
+      "name": "FeedSourceRow.list_by_user",
+      "symbol": "bytescape-server.src.db:FeedSourceRow.list_by_user",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/feed_sources.rs",
+        "start_line": 24,
+        "end_line": 34
+      },
+      "nodes": [
+        {
+          "id": "flow-f2445593458fc9c6:n1",
+          "kind": "entry",
+          "label": "FeedSourceRow.list_by_user",
+          "location": {
+            "path": "bytescape-server/src/db/feed_sources.rs",
+            "start_line": 24,
+            "end_line": 34
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:FeedSourceRow.list_by_user",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-f2445593458fc9c6:n2",
+          "kind": "call",
+          "label": "Call sqlx::query_as( \"SELECT id, user_id, source_type, target, label, created_at FROM feed_sources WHERE user_id = $1 O...",
+          "location": {
+            "path": "bytescape-server/src/db/feed_sources.rs",
+            "start_line": 25,
+            "end_line": 33
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query_as( \"SELECT id, user_id, source_type, target, label, created_at FROM feed_sources WHERE user_id = $1 ORDER BY created_at ASC\", ) .bind(user_id) .fetch_all(pool) .await",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as( \"SELECT id, user_id, source_type, target, label, created_at FROM feed_sources WHERE user_id = $1 ORDER BY created_at ASC\", ) .bind(user_id) .fetch_all",
+              "sqlx::query_as( \"SELECT id, user_id, source_type, target, label, created_at FROM feed_sources WHERE user_id = $1 ORDER BY created_at ASC\", ) .bind",
+              "sqlx::query_as"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query_as( \"SELECT id, user_id, source_type, target, label, created_at FROM feed_sources WHERE user_id = $1 ORDER BY created_at ASC\", ) .bind(user_id) .fetch_all",
+              "bytescape-server.src.db:sqlx::query_as( \"SELECT id, user_id, source_type, target, label, created_at FROM feed_sources WHERE user_id = $1 ORDER BY created_at ASC\", ) .bind",
+              "bytescape-server.src.db:sqlx::query_as"
+            ]
+          }
+        },
+        {
+          "id": "flow-f2445593458fc9c6:n3",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/feed_sources.rs",
+            "start_line": 24,
+            "end_line": 34
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-f2445593458fc9c6:e1",
+          "source": "flow-f2445593458fc9c6:n1",
+          "target": "flow-f2445593458fc9c6:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-f2445593458fc9c6:e2",
+          "source": "flow-f2445593458fc9c6:n2",
+          "target": "flow-f2445593458fc9c6:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-9626ab199b346a1b",
+      "name": "FeedSourceRow.upsert",
+      "symbol": "bytescape-server.src.db:FeedSourceRow.upsert",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/feed_sources.rs",
+        "start_line": 38,
+        "end_line": 57
+      },
+      "nodes": [
+        {
+          "id": "flow-9626ab199b346a1b:n1",
+          "kind": "entry",
+          "label": "FeedSourceRow.upsert",
+          "location": {
+            "path": "bytescape-server/src/db/feed_sources.rs",
+            "start_line": 38,
+            "end_line": 57
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:FeedSourceRow.upsert",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-9626ab199b346a1b:n2",
+          "kind": "call",
+          "label": "Call sqlx::query_as( \"INSERT INTO feed_sources (user_id, source_type, target, label) VALUES ($1, $2, $3, $4) ON CONFLIC...",
+          "location": {
+            "path": "bytescape-server/src/db/feed_sources.rs",
+            "start_line": 45,
+            "end_line": 56
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query_as( \"INSERT INTO feed_sources (user_id, source_type, target, label) VALUES ($1, $2, $3, $4) ON CONFLICT (user_id, source_type, target) DO UPDATE SET label = $4 RETURNING id, user_id, source_type, target, label, created_at\", ) .bind(user_id) .bind(source_type) .bind(target) .bind(label) .fetch_one(pool) .await",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as( \"INSERT INTO feed_sources (user_id, source_type, target, label) VALUES ($1, $2, $3, $4) ON CONFLICT (user_id, source_type, target) DO UPDATE SET label = $4 RETURNING id, user_id, source_type, target, label, created_at\", ) .bind(user_id) .bind(source_type) .bind(target) .bind(label) .fetch_one",
+              "sqlx::query_as( \"INSERT INTO feed_sources (user_id, source_type, target, label) VALUES ($1, $2, $3, $4) ON CONFLICT (user_id, source_type, target) DO UPDATE SET label = $4 RETURNING id, user_id, source_type, target, label, created_at\", ) .bind(user_id) .bind(source_type) .bind(target) .bind",
+              "sqlx::query_as( \"INSERT INTO feed_sources (user_id, source_type, target, label) VALUES ($1, $2, $3, $4) ON CONFLICT (user_id, source_type, target) DO UPDATE SET label = $4 RETURNING id, user_id, source_type, target, label, created_at\", ) .bind(user_id) .bind(source_type) .bind",
+              "sqlx::query_as( \"INSERT INTO feed_sources (user_id, source_type, target, label) VALUES ($1, $2, $3, $4) ON CONFLICT (user_id, source_type, target) DO UPDATE SET label = $4 RETURNING id, user_id, source_type, target, label, created_at\", ) .bind(user_id) .bind",
+              "sqlx::query_as( \"INSERT INTO feed_sources (user_id, source_type, target, label) VALUES ($1, $2, $3, $4) ON CONFLICT (user_id, source_type, target) DO UPDATE SET label = $4 RETURNING id, user_id, source_type, target, label, created_at\", ) .bind",
+              "sqlx::query_as"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query_as( \"INSERT INTO feed_sources (user_id, source_type, target, label) VALUES ($1, $2, $3, $4) ON CONFLICT (user_id, source_type, target) DO UPDATE SET label = $4 RETURNING id, user_id, source_type, target, label, created_at\", ) .bind(user_id) .bind(source_type) .bind(target) .bind(label) .fetch_one",
+              "bytescape-server.src.db:sqlx::query_as( \"INSERT INTO feed_sources (user_id, source_type, target, label) VALUES ($1, $2, $3, $4) ON CONFLICT (user_id, source_type, target) DO UPDATE SET label = $4 RETURNING id, user_id, source_type, target, label, created_at\", ) .bind(user_id) .bind(source_type) .bind(target) .bind",
+              "bytescape-server.src.db:sqlx::query_as( \"INSERT INTO feed_sources (user_id, source_type, target, label) VALUES ($1, $2, $3, $4) ON CONFLICT (user_id, source_type, target) DO UPDATE SET label = $4 RETURNING id, user_id, source_type, target, label, created_at\", ) .bind(user_id) .bind(source_type) .bind",
+              "bytescape-server.src.db:sqlx::query_as( \"INSERT INTO feed_sources (user_id, source_type, target, label) VALUES ($1, $2, $3, $4) ON CONFLICT (user_id, source_type, target) DO UPDATE SET label = $4 RETURNING id, user_id, source_type, target, label, created_at\", ) .bind(user_id) .bind",
+              "bytescape-server.src.db:sqlx::query_as( \"INSERT INTO feed_sources (user_id, source_type, target, label) VALUES ($1, $2, $3, $4) ON CONFLICT (user_id, source_type, target) DO UPDATE SET label = $4 RETURNING id, user_id, source_type, target, label, created_at\", ) .bind",
+              "bytescape-server.src.db:sqlx::query_as"
+            ]
+          }
+        },
+        {
+          "id": "flow-9626ab199b346a1b:n3",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/feed_sources.rs",
+            "start_line": 38,
+            "end_line": 57
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-9626ab199b346a1b:e1",
+          "source": "flow-9626ab199b346a1b:n1",
+          "target": "flow-9626ab199b346a1b:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9626ab199b346a1b:e2",
+          "source": "flow-9626ab199b346a1b:n2",
+          "target": "flow-9626ab199b346a1b:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-cae764e70a9b2dd0",
+      "name": "FeedSourceRow.delete",
+      "symbol": "bytescape-server.src.db:FeedSourceRow.delete",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/feed_sources.rs",
+        "start_line": 60,
+        "end_line": 75
+      },
+      "nodes": [
+        {
+          "id": "flow-cae764e70a9b2dd0:n1",
+          "kind": "entry",
+          "label": "FeedSourceRow.delete",
+          "location": {
+            "path": "bytescape-server/src/db/feed_sources.rs",
+            "start_line": 60,
+            "end_line": 75
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:FeedSourceRow.delete",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-cae764e70a9b2dd0:n2",
+          "kind": "call",
+          "label": "Call sqlx::query( \"DELETE FROM feed_sources WHERE user_id = $1 AND source_type = $2 AND target = $3\", ) .bind(user_id)...",
+          "location": {
+            "path": "bytescape-server/src/db/feed_sources.rs",
+            "start_line": 66,
+            "end_line": 73
+          },
+          "evidence": "VERIFIED",
+          "detail": "let res = sqlx::query( \"DELETE FROM feed_sources WHERE user_id = $1 AND source_type = $2 AND target = $3\", ) .bind(user_id) .bind(source_type) .bind(target) .execute(pool) .await?;",
+          "metadata": {
+            "calls": [
+              "sqlx::query( \"DELETE FROM feed_sources WHERE user_id = $1 AND source_type = $2 AND target = $3\", ) .bind(user_id) .bind(source_type) .bind(target) .execute",
+              "sqlx::query( \"DELETE FROM feed_sources WHERE user_id = $1 AND source_type = $2 AND target = $3\", ) .bind(user_id) .bind(source_type) .bind",
+              "sqlx::query( \"DELETE FROM feed_sources WHERE user_id = $1 AND source_type = $2 AND target = $3\", ) .bind(user_id) .bind",
+              "sqlx::query( \"DELETE FROM feed_sources WHERE user_id = $1 AND source_type = $2 AND target = $3\", ) .bind",
+              "sqlx::query"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query( \"DELETE FROM feed_sources WHERE user_id = $1 AND source_type = $2 AND target = $3\", ) .bind(user_id) .bind(source_type) .bind(target) .execute",
+              "bytescape-server.src.db:sqlx::query( \"DELETE FROM feed_sources WHERE user_id = $1 AND source_type = $2 AND target = $3\", ) .bind(user_id) .bind(source_type) .bind",
+              "bytescape-server.src.db:sqlx::query( \"DELETE FROM feed_sources WHERE user_id = $1 AND source_type = $2 AND target = $3\", ) .bind(user_id) .bind",
+              "bytescape-server.src.db:sqlx::query( \"DELETE FROM feed_sources WHERE user_id = $1 AND source_type = $2 AND target = $3\", ) .bind",
+              "bytescape-server.src.db:sqlx::query"
+            ]
+          }
+        },
+        {
+          "id": "flow-cae764e70a9b2dd0:n3",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/db/feed_sources.rs",
+            "start_line": 74,
+            "end_line": 74
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(res.rows_affected() > 0)",
+          "metadata": {
+            "calls": [
+              "Ok",
+              "res.rows_affected"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:Ok",
+              "bytescape-server.src.db:res.rows_affected"
+            ]
+          }
+        },
+        {
+          "id": "flow-cae764e70a9b2dd0:n4",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/feed_sources.rs",
+            "start_line": 60,
+            "end_line": 75
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-cae764e70a9b2dd0:e1",
+          "source": "flow-cae764e70a9b2dd0:n1",
+          "target": "flow-cae764e70a9b2dd0:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-cae764e70a9b2dd0:e2",
+          "source": "flow-cae764e70a9b2dd0:n2",
+          "target": "flow-cae764e70a9b2dd0:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-cae764e70a9b2dd0:e3",
+          "source": "flow-cae764e70a9b2dd0:n3",
+          "target": "flow-cae764e70a9b2dd0:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    }
+  ],
+  "enums": {},
+  "constants": {},
+  "dependencies": []
+}

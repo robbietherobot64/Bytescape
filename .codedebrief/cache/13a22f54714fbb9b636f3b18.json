@@ -1,0 +1,379 @@
+{
+  "path": "bytescape-frontend/src/screens/FollowingScreen.tsx",
+  "language": "typescript",
+  "sha256": "4744e8c583a7d505ff56a7c6504ebd7e1090e055c03f0e9d9b3b53bbc25f0de1",
+  "flows": [
+    {
+      "id": "flow-331bbced177fc92b",
+      "name": "FollowingScreen",
+      "symbol": "bytescape-frontend.src.screens.FollowingScreen:FollowingScreen",
+      "language": "typescript",
+      "framework": "react",
+      "entry_kind": "component",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-frontend/src/screens/FollowingScreen.tsx",
+        "start_line": 28,
+        "end_line": 142
+      },
+      "nodes": [
+        {
+          "id": "flow-331bbced177fc92b:n1",
+          "kind": "entry",
+          "label": "Component: FollowingScreen",
+          "location": {
+            "path": "bytescape-frontend/src/screens/FollowingScreen.tsx",
+            "start_line": 28,
+            "end_line": 142
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-frontend.src.screens.FollowingScreen:FollowingScreen",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-331bbced177fc92b:n2",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/screens/FollowingScreen.tsx",
+            "start_line": 29,
+            "end_line": 29
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [following, setFollowing] = useState<FollowingItem[]>([]);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.screens.FollowingScreen:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-331bbced177fc92b:n3",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/screens/FollowingScreen.tsx",
+            "start_line": 30,
+            "end_line": 30
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [loading, setLoading] = useState(true);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.screens.FollowingScreen:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-331bbced177fc92b:n4",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/screens/FollowingScreen.tsx",
+            "start_line": 31,
+            "end_line": 31
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [activeTab, setActiveTab] = useState<SourceTab>('all');",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.screens.FollowingScreen:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-331bbced177fc92b:n5",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/screens/FollowingScreen.tsx",
+            "start_line": 32,
+            "end_line": 32
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [unfollowing, setUnfollowing] = useState<Set<string>>(new Set());",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.screens.FollowingScreen:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-331bbced177fc92b:n6",
+          "kind": "call",
+          "label": "Call useEffect()",
+          "location": {
+            "path": "bytescape-frontend/src/screens/FollowingScreen.tsx",
+            "start_line": 34,
+            "end_line": 36
+          },
+          "evidence": "VERIFIED",
+          "detail": "useEffect(() => { loadData(); }, []);",
+          "metadata": {
+            "calls": [
+              "useEffect"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.screens.FollowingScreen:useEffect"
+            ]
+          }
+        },
+        {
+          "id": "flow-331bbced177fc92b:n7",
+          "kind": "call",
+          "label": "Call following.filter()",
+          "location": {
+            "path": "bytescape-frontend/src/screens/FollowingScreen.tsx",
+            "start_line": 66,
+            "end_line": 68
+          },
+          "evidence": "VERIFIED",
+          "detail": "const filteredFollowing = activeTab === 'all' ? following : following.filter(f => f.source.startsWith(activeTab));",
+          "metadata": {
+            "calls": [
+              "following.filter"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.screens.FollowingScreen:following.filter"
+            ]
+          }
+        },
+        {
+          "id": "flow-331bbced177fc92b:n8",
+          "kind": "action",
+          "label": "Set totalCount",
+          "location": {
+            "path": "bytescape-frontend/src/screens/FollowingScreen.tsx",
+            "start_line": 70,
+            "end_line": 70
+          },
+          "evidence": "VERIFIED",
+          "detail": "const totalCount = filteredFollowing.length;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-331bbced177fc92b:n9",
+          "kind": "decision",
+          "label": "loading",
+          "location": {
+            "path": "bytescape-frontend/src/screens/FollowingScreen.tsx",
+            "start_line": 72,
+            "end_line": 72
+          },
+          "evidence": "VERIFIED",
+          "detail": "loading",
+          "metadata": {
+            "condition": "loading",
+            "domain": "",
+            "values": [],
+            "subject": "loading",
+            "operator": "",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "returns",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-331bbced177fc92b:n10",
+          "kind": "terminal",
+          "label": "Return ( <div className=\"screen following-screen\"> <div className=\"following-header\"> <h1 className=\"following-title\">F...",
+          "location": {
+            "path": "bytescape-frontend/src/screens/FollowingScreen.tsx",
+            "start_line": 73,
+            "end_line": 80
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <div className=\"screen following-screen\"> <div className=\"following-header\"> <h1 className=\"following-title\">Following</h1> </div> <div className=\"following-loading\">Loading your follows...</div> </div> );",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-331bbced177fc92b:n11",
+          "kind": "call",
+          "label": "Call SOURCE_TABS.map()",
+          "location": {
+            "path": "bytescape-frontend/src/screens/FollowingScreen.tsx",
+            "start_line": 83,
+            "end_line": 141
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <div className=\"screen following-screen\"> <div className=\"following-header\"> <h1 className=\"following-title\">Following</h1> <span className=\"following-count\">{totalCount} account{totalCount !== 1 ? 's' : ''}</span> </div> <div className=\"following-tabs\"> {SOURCE_TABS.map(tab => ( <button key={tab.key} className={`following-tab ${activeTab === tab.key ? 'active' : ''}`} onClick={() => setActiveTab(tab.key)} > {tab.label} </button> ))} </div> <div className=\"following-list\"> {filteredFol...",
+          "metadata": {
+            "calls": [
+              "SOURCE_TABS.map",
+              "filteredFollowing.map"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.screens.FollowingScreen:SOURCE_TABS.map",
+              "bytescape-frontend.src.screens.FollowingScreen:filteredFollowing.map"
+            ]
+          }
+        },
+        {
+          "id": "flow-331bbced177fc92b:n12",
+          "kind": "terminal",
+          "label": "Return ( <div className=\"screen following-screen\"> <div className=\"following-header\"> <h1 className=\"following-title\">F...",
+          "location": {
+            "path": "bytescape-frontend/src/screens/FollowingScreen.tsx",
+            "start_line": 83,
+            "end_line": 141
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <div className=\"screen following-screen\"> <div className=\"following-header\"> <h1 className=\"following-title\">Following</h1> <span className=\"following-count\">{totalCount} account{totalCount !== 1 ? 's' : ''}</span> </div> <div className=\"following-tabs\"> {SOURCE_TABS.map(tab => ( <button key={tab.key} className={`following-tab ${activeTab === tab.key ? 'active' : ''}`} onClick={() => setActiveTab(tab.key)} > {tab.label} </button> ))} </div> <div className=\"following-list\"> {filteredFol...",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-331bbced177fc92b:e1",
+          "source": "flow-331bbced177fc92b:n1",
+          "target": "flow-331bbced177fc92b:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-331bbced177fc92b:e2",
+          "source": "flow-331bbced177fc92b:n2",
+          "target": "flow-331bbced177fc92b:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-331bbced177fc92b:e3",
+          "source": "flow-331bbced177fc92b:n3",
+          "target": "flow-331bbced177fc92b:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-331bbced177fc92b:e4",
+          "source": "flow-331bbced177fc92b:n4",
+          "target": "flow-331bbced177fc92b:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-331bbced177fc92b:e5",
+          "source": "flow-331bbced177fc92b:n5",
+          "target": "flow-331bbced177fc92b:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-331bbced177fc92b:e6",
+          "source": "flow-331bbced177fc92b:n6",
+          "target": "flow-331bbced177fc92b:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-331bbced177fc92b:e7",
+          "source": "flow-331bbced177fc92b:n7",
+          "target": "flow-331bbced177fc92b:n8",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-331bbced177fc92b:e8",
+          "source": "flow-331bbced177fc92b:n8",
+          "target": "flow-331bbced177fc92b:n9",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-331bbced177fc92b:e9",
+          "source": "flow-331bbced177fc92b:n9",
+          "target": "flow-331bbced177fc92b:n10",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-331bbced177fc92b:e10",
+          "source": "flow-331bbced177fc92b:n9",
+          "target": "flow-331bbced177fc92b:n11",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-331bbced177fc92b:e11",
+          "source": "flow-331bbced177fc92b:n11",
+          "target": "flow-331bbced177fc92b:n12",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": true,
+        "default_export": true,
+        "test": false,
+        "performs_auth_check": false
+      }
+    }
+  ],
+  "enums": {
+    "SourceTab": [
+      "all",
+      "bluesky",
+      "mastodon",
+      "lemmy"
+    ]
+  },
+  "constants": {},
+  "dependencies": [
+    "bytescape-frontend/src/utils/api.ts"
+  ]
+}

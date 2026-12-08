@@ -1,0 +1,655 @@
+{
+  "path": "bytescape-server/src/pds/firehose_emit.rs",
+  "language": "rust",
+  "sha256": "e455816caf0844e1b2b4d90d6a51545c8196cbddf439fdccd2b7bb21e19bc086",
+  "flows": [
+    {
+      "id": "flow-4018d016a38d4464",
+      "name": "emit_commit",
+      "symbol": "bytescape-server.src.pds:emit_commit",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/pds/firehose_emit.rs",
+        "start_line": 31,
+        "end_line": 107
+      },
+      "nodes": [
+        {
+          "id": "flow-4018d016a38d4464:n1",
+          "kind": "entry",
+          "label": "emit_commit",
+          "location": {
+            "path": "bytescape-server/src/pds/firehose_emit.rs",
+            "start_line": 31,
+            "end_line": 107
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.pds:emit_commit",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-4018d016a38d4464:n2",
+          "kind": "action",
+          "label": "// Canonical CAR v1 with the commit as root (non-empty roots). commit.new_blocks",
+          "location": {
+            "path": "bytescape-server/src/pds/firehose_emit.rs",
+            "start_line": 38,
+            "end_line": 38
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Canonical CAR v1 with the commit as root (non-empty roots). commit.new_blocks",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-4018d016a38d4464:n3",
+          "kind": "action",
+          "label": "// includes the commit block itself (format_commit sets it).",
+          "location": {
+            "path": "bytescape-server/src/pds/firehose_emit.rs",
+            "start_line": 39,
+            "end_line": 39
+          },
+          "evidence": "VERIFIED",
+          "detail": "// includes the commit block itself (format_commit sets it).",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-4018d016a38d4464:n4",
+          "kind": "call",
+          "label": "Call commit.new_blocks.clone()",
+          "location": {
+            "path": "bytescape-server/src/pds/firehose_emit.rs",
+            "start_line": 40,
+            "end_line": 41
+          },
+          "evidence": "VERIFIED",
+          "detail": "let blocks_bytes = rsky_repo::car::blocks_to_car_file(Some(&commit.cid), commit.new_blocks.clone()).await?;",
+          "metadata": {
+            "calls": [
+              "rsky_repo::car::blocks_to_car_file",
+              "Some",
+              "commit.new_blocks.clone"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.pds:rsky_repo::car::blocks_to_car_file",
+              "bytescape-server.src.pds:Some",
+              "bytescape-server.src.pds:commit.new_blocks.clone"
+            ]
+          }
+        },
+        {
+          "id": "flow-4018d016a38d4464:n5",
+          "kind": "action",
+          "label": "// `prevData` (the previous commit's MST-root `data` CID) is REQUIRED on every",
+          "location": {
+            "path": "bytescape-server/src/pds/firehose_emit.rs",
+            "start_line": 43,
+            "end_line": 43
+          },
+          "evidence": "VERIFIED",
+          "detail": "// `prevData` (the previous commit's MST-root `data` CID) is REQUIRED on every",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-4018d016a38d4464:n6",
+          "kind": "action",
+          "label": "// commit whose `prev` is set — indigo verify.go enforces `prevRepo != nil →",
+          "location": {
+            "path": "bytescape-server/src/pds/firehose_emit.rs",
+            "start_line": 44,
+            "end_line": 44
+          },
+          "evidence": "VERIFIED",
+          "detail": "// commit whose `prev` is set — indigo verify.go enforces `prevRepo != nil →",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-4018d016a38d4464:n7",
+          "kind": "action",
+          "label": "// prevData MUST be present`. It is threaded in by the caller (captured from",
+          "location": {
+            "path": "bytescape-server/src/pds/firehose_emit.rs",
+            "start_line": 45,
+            "end_line": 45
+          },
+          "evidence": "VERIFIED",
+          "detail": "// prevData MUST be present`. It is threaded in by the caller (captured from",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-4018d016a38d4464:n8",
+          "kind": "action",
+          "label": "// `repo.commit.data` BEFORE apply_commit) because apply_commit deletes the",
+          "location": {
+            "path": "bytescape-server/src/pds/firehose_emit.rs",
+            "start_line": 46,
+            "end_line": 46
+          },
+          "evidence": "VERIFIED",
+          "detail": "// `repo.commit.data` BEFORE apply_commit) because apply_commit deletes the",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-4018d016a38d4464:n9",
+          "kind": "action",
+          "label": "// previous commit block (format_commit adds it to removed_cids), so it cannot",
+          "location": {
+            "path": "bytescape-server/src/pds/firehose_emit.rs",
+            "start_line": 47,
+            "end_line": 47
+          },
+          "evidence": "VERIFIED",
+          "detail": "// previous commit block (format_commit adds it to removed_cids), so it cannot",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-4018d016a38d4464:n10",
+          "kind": "action",
+          "label": "// be looked up from the DB at emit time. `since` is the previous rev, already",
+          "location": {
+            "path": "bytescape-server/src/pds/firehose_emit.rs",
+            "start_line": 48,
+            "end_line": 48
+          },
+          "evidence": "VERIFIED",
+          "detail": "// be looked up from the DB at emit time. `since` is the previous rev, already",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-4018d016a38d4464:n11",
+          "kind": "action",
+          "label": "// carried on CommitData.",
+          "location": {
+            "path": "bytescape-server/src/pds/firehose_emit.rs",
+            "start_line": 49,
+            "end_line": 49
+          },
+          "evidence": "VERIFIED",
+          "detail": "// carried on CommitData.",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-4018d016a38d4464:n12",
+          "kind": "action",
+          "label": "// Build ops JSON",
+          "location": {
+            "path": "bytescape-server/src/pds/firehose_emit.rs",
+            "start_line": 51,
+            "end_line": 51
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Build ops JSON",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-4018d016a38d4464:n13",
+          "kind": "call",
+          "label": "Call ops .iter() .map(|(action, path, cid)| { json!({ \"path\": path, \"action\": match action { CommitAction::Create => \"c...",
+          "location": {
+            "path": "bytescape-server/src/pds/firehose_emit.rs",
+            "start_line": 52,
+            "end_line": 65
+          },
+          "evidence": "VERIFIED",
+          "detail": "let ops_json: Vec<Value> = ops .iter() .map(|(action, path, cid)| { json!({ \"path\": path, \"action\": match action { CommitAction::Create => \"create\", CommitAction::Update => \"update\", CommitAction::Delete => \"delete\", }, \"cid\": cid.as_ref().map(|c| c.to_string()), }) }) .collect();",
+          "metadata": {
+            "calls": [
+              "ops .iter() .map(|(action, path, cid)| { json!({ \"path\": path, \"action\": match action { CommitAction::Create => \"create\", CommitAction::Update => \"update\", CommitAction::Delete => \"delete\", }, \"cid\": cid.as_ref().map(|c| c.to_string()), }) }) .collect",
+              "ops .iter() .map",
+              "ops .iter"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.pds:ops .iter() .map(|(action, path, cid)| { json!({ \"path\": path, \"action\": match action { CommitAction::Create => \"create\", CommitAction::Update => \"update\", CommitAction::Delete => \"delete\", }, \"cid\": cid.as_ref().map(|c| c.to_string()), }) }) .collect",
+              "bytescape-server.src.pds:ops .iter() .map",
+              "bytescape-server.src.pds:ops .iter"
+            ]
+          }
+        },
+        {
+          "id": "flow-4018d016a38d4464:n14",
+          "kind": "call",
+          "label": "Call chrono::Utc::now()",
+          "location": {
+            "path": "bytescape-server/src/pds/firehose_emit.rs",
+            "start_line": 67,
+            "end_line": 67
+          },
+          "evidence": "VERIFIED",
+          "detail": "let time = chrono::Utc::now();",
+          "metadata": {
+            "calls": [
+              "chrono::Utc::now"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.pds:chrono::Utc::now"
+            ]
+          }
+        },
+        {
+          "id": "flow-4018d016a38d4464:n15",
+          "kind": "action",
+          "label": "// Insert into pds_firehose_seq — seq is auto-incremented. `prev_data` (the",
+          "location": {
+            "path": "bytescape-server/src/pds/firehose_emit.rs",
+            "start_line": 69,
+            "end_line": 69
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Insert into pds_firehose_seq — seq is auto-incremented. `prev_data` (the",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-4018d016a38d4464:n16",
+          "kind": "action",
+          "label": "// previous commit's `data` CID) and `since` (the previous rev) are persisted",
+          "location": {
+            "path": "bytescape-server/src/pds/firehose_emit.rs",
+            "start_line": 70,
+            "end_line": 70
+          },
+          "evidence": "VERIFIED",
+          "detail": "// previous commit's `data` CID) and `since` (the previous rev) are persisted",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-4018d016a38d4464:n17",
+          "kind": "action",
+          "label": "// so replayed events can carry them without re-deriving from block history.",
+          "location": {
+            "path": "bytescape-server/src/pds/firehose_emit.rs",
+            "start_line": 71,
+            "end_line": 71
+          },
+          "evidence": "VERIFIED",
+          "detail": "// so replayed events can carry them without re-deriving from block history.",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-4018d016a38d4464:n18",
+          "kind": "call",
+          "label": "Call sqlx::query_as( \"INSERT INTO pds_firehose_seq (did, commit_cid, prev_cid, rev, ops, blocks, time, prev_data, since...",
+          "location": {
+            "path": "bytescape-server/src/pds/firehose_emit.rs",
+            "start_line": 72,
+            "end_line": 87
+          },
+          "evidence": "VERIFIED",
+          "detail": "let row: (i64,) = sqlx::query_as( \"INSERT INTO pds_firehose_seq (did, commit_cid, prev_cid, rev, ops, blocks, time, prev_data, since) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING seq\", ) .bind(did) .bind(commit.cid.to_string()) .bind(commit.prev.as_ref().map(|c| c.to_string())) .bind(&commit.rev) .bind(sqlx::types::Json(&ops_json)) .bind(&blocks_bytes) .bind(time) .bind(prev_data.map(|c| c.to_string())) .bind(&commit.since) .fetch_one(pool) .await?;",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as( \"INSERT INTO pds_firehose_seq (did, commit_cid, prev_cid, rev, ops, blocks, time, prev_data, since) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING seq\", ) .bind(did) .bind(commit.cid.to_string()) .bind(commit.prev.as_ref().map(|c| c.to_string())) .bind(&commit.rev) .bind(sqlx::types::Json(&ops_json)) .bind(&blocks_bytes) .bind(time) .bind(prev_data.map(|c| c.to_string())) .bind(&commit.since) .fetch_one",
+              "sqlx::query_as( \"INSERT INTO pds_firehose_seq (did, commit_cid, prev_cid, rev, ops, blocks, time, prev_data, since) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING seq\", ) .bind(did) .bind(commit.cid.to_string()) .bind(commit.prev.as_ref().map(|c| c.to_string())) .bind(&commit.rev) .bind(sqlx::types::Json(&ops_json)) .bind(&blocks_bytes) .bind(time) .bind(prev_data.map(|c| c.to_string())) .bind",
+              "sqlx::query_as( \"INSERT INTO pds_firehose_seq (did, commit_cid, prev_cid, rev, ops, blocks, time, prev_data, since) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING seq\", ) .bind(did) .bind(commit.cid.to_string()) .bind(commit.prev.as_ref().map(|c| c.to_string())) .bind(&commit.rev) .bind(sqlx::types::Json(&ops_json)) .bind(&blocks_bytes) .bind(time) .bind",
+              "sqlx::query_as( \"INSERT INTO pds_firehose_seq (did, commit_cid, prev_cid, rev, ops, blocks, time, prev_data, since) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING seq\", ) .bind(did) .bind(commit.cid.to_string()) .bind(commit.prev.as_ref().map(|c| c.to_string())) .bind(&commit.rev) .bind(sqlx::types::Json(&ops_json)) .bind(&blocks_bytes) .bind",
+              "sqlx::query_as( \"INSERT INTO pds_firehose_seq (did, commit_cid, prev_cid, rev, ops, blocks, time, prev_data, since) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING seq\", ) .bind(did) .bind(commit.cid.to_string()) .bind(commit.prev.as_ref().map(|c| c.to_string())) .bind(&commit.rev) .bind(sqlx::types::Json(&ops_json)) .bind",
+              "sqlx::query_as( \"INSERT INTO pds_firehose_seq (did, commit_cid, prev_cid, rev, ops, blocks, time, prev_data, since) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING seq\", ) .bind(did) .bind(commit.cid.to_string()) .bind(commit.prev.as_ref().map(|c| c.to_string())) .bind(&commit.rev) .bind",
+              "sqlx::query_as( \"INSERT INTO pds_firehose_seq (did, commit_cid, prev_cid, rev, ops, blocks, time, prev_data, since) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING seq\", ) .bind(did) .bind(commit.cid.to_string()) .bind(commit.prev.as_ref().map(|c| c.to_string())) .bind",
+              "sqlx::query_as( \"INSERT INTO pds_firehose_seq (did, commit_cid, prev_cid, rev, ops, blocks, time, prev_data, since) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING seq\", ) .bind(did) .bind(commit.cid.to_string()) .bind",
+              "sqlx::query_as( \"INSERT INTO pds_firehose_seq (did, commit_cid, prev_cid, rev, ops, blocks, time, prev_data, since) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING seq\", ) .bind(did) .bind",
+              "sqlx::query_as( \"INSERT INTO pds_firehose_seq (did, commit_cid, prev_cid, rev, ops, blocks, time, prev_data, since) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING seq\", ) .bind",
+              "sqlx::query_as",
+              "commit.cid.to_string",
+              "commit.prev.as_ref().map",
+              "commit.prev.as_ref",
+              "sqlx::types::Json",
+              "prev_data.map"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.pds:sqlx::query_as( \"INSERT INTO pds_firehose_seq (did, commit_cid, prev_cid, rev, ops, blocks, time, prev_data, since) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING seq\", ) .bind(did) .bind(commit.cid.to_string()) .bind(commit.prev.as_ref().map(|c| c.to_string())) .bind(&commit.rev) .bind(sqlx::types::Json(&ops_json)) .bind(&blocks_bytes) .bind(time) .bind(prev_data.map(|c| c.to_string())) .bind(&commit.since) .fetch_one",
+              "bytescape-server.src.pds:sqlx::query_as( \"INSERT INTO pds_firehose_seq (did, commit_cid, prev_cid, rev, ops, blocks, time, prev_data, since) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING seq\", ) .bind(did) .bind(commit.cid.to_string()) .bind(commit.prev.as_ref().map(|c| c.to_string())) .bind(&commit.rev) .bind(sqlx::types::Json(&ops_json)) .bind(&blocks_bytes) .bind(time) .bind(prev_data.map(|c| c.to_string())) .bind",
+              "bytescape-server.src.pds:sqlx::query_as( \"INSERT INTO pds_firehose_seq (did, commit_cid, prev_cid, rev, ops, blocks, time, prev_data, since) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING seq\", ) .bind(did) .bind(commit.cid.to_string()) .bind(commit.prev.as_ref().map(|c| c.to_string())) .bind(&commit.rev) .bind(sqlx::types::Json(&ops_json)) .bind(&blocks_bytes) .bind(time) .bind",
+              "bytescape-server.src.pds:sqlx::query_as( \"INSERT INTO pds_firehose_seq (did, commit_cid, prev_cid, rev, ops, blocks, time, prev_data, since) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING seq\", ) .bind(did) .bind(commit.cid.to_string()) .bind(commit.prev.as_ref().map(|c| c.to_string())) .bind(&commit.rev) .bind(sqlx::types::Json(&ops_json)) .bind(&blocks_bytes) .bind",
+              "bytescape-server.src.pds:sqlx::query_as( \"INSERT INTO pds_firehose_seq (did, commit_cid, prev_cid, rev, ops, blocks, time, prev_data, since) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING seq\", ) .bind(did) .bind(commit.cid.to_string()) .bind(commit.prev.as_ref().map(|c| c.to_string())) .bind(&commit.rev) .bind(sqlx::types::Json(&ops_json)) .bind",
+              "bytescape-server.src.pds:sqlx::query_as( \"INSERT INTO pds_firehose_seq (did, commit_cid, prev_cid, rev, ops, blocks, time, prev_data, since) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING seq\", ) .bind(did) .bind(commit.cid.to_string()) .bind(commit.prev.as_ref().map(|c| c.to_string())) .bind(&commit.rev) .bind",
+              "bytescape-server.src.pds:sqlx::query_as( \"INSERT INTO pds_firehose_seq (did, commit_cid, prev_cid, rev, ops, blocks, time, prev_data, since) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING seq\", ) .bind(did) .bind(commit.cid.to_string()) .bind(commit.prev.as_ref().map(|c| c.to_string())) .bind",
+              "bytescape-server.src.pds:sqlx::query_as( \"INSERT INTO pds_firehose_seq (did, commit_cid, prev_cid, rev, ops, blocks, time, prev_data, since) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING seq\", ) .bind(did) .bind(commit.cid.to_string()) .bind",
+              "bytescape-server.src.pds:sqlx::query_as( \"INSERT INTO pds_firehose_seq (did, commit_cid, prev_cid, rev, ops, blocks, time, prev_data, since) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING seq\", ) .bind(did) .bind",
+              "bytescape-server.src.pds:sqlx::query_as( \"INSERT INTO pds_firehose_seq (did, commit_cid, prev_cid, rev, ops, blocks, time, prev_data, since) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING seq\", ) .bind",
+              "bytescape-server.src.pds:sqlx::query_as",
+              "bytescape-server.src.pds:commit.cid.to_string",
+              "bytescape-server.src.pds:commit.prev.as_ref().map",
+              "bytescape-server.src.pds:commit.prev.as_ref",
+              "bytescape-server.src.pds:sqlx::types::Json",
+              "bytescape-server.src.pds:prev_data.map"
+            ]
+          }
+        },
+        {
+          "id": "flow-4018d016a38d4464:n19",
+          "kind": "call",
+          "label": "Call commit.cid.to_string()",
+          "location": {
+            "path": "bytescape-server/src/pds/firehose_emit.rs",
+            "start_line": 89,
+            "end_line": 98
+          },
+          "evidence": "VERIFIED",
+          "detail": "let event = FirehoseEvent { seq: row.0, did: did.to_string(), commit_cid: commit.cid.to_string(), prev_cid: commit.prev.as_ref().map(|c| c.to_string()), rev: commit.rev.clone(), ops: ops_json, blocks: blocks_bytes, time, };",
+          "metadata": {
+            "calls": [
+              "did.to_string",
+              "commit.cid.to_string",
+              "commit.prev.as_ref().map",
+              "commit.prev.as_ref",
+              "commit.rev.clone"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.pds:did.to_string",
+              "bytescape-server.src.pds:commit.cid.to_string",
+              "bytescape-server.src.pds:commit.prev.as_ref().map",
+              "bytescape-server.src.pds:commit.prev.as_ref",
+              "bytescape-server.src.pds:commit.rev.clone"
+            ]
+          }
+        },
+        {
+          "id": "flow-4018d016a38d4464:n20",
+          "kind": "action",
+          "label": "// Notify subscribers via PostgreSQL LISTEN/NOTIFY",
+          "location": {
+            "path": "bytescape-server/src/pds/firehose_emit.rs",
+            "start_line": 100,
+            "end_line": 100
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Notify subscribers via PostgreSQL LISTEN/NOTIFY",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-4018d016a38d4464:n21",
+          "kind": "call",
+          "label": "Call sqlx::query(\"SELECT pg_notify('firehose', $1)\") .bind(event.seq.to_string()) .execute()",
+          "location": {
+            "path": "bytescape-server/src/pds/firehose_emit.rs",
+            "start_line": 101,
+            "end_line": 104
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query(\"SELECT pg_notify('firehose', $1)\") .bind(event.seq.to_string()) .execute(pool) .await?",
+          "metadata": {
+            "calls": [
+              "sqlx::query(\"SELECT pg_notify('firehose', $1)\") .bind(event.seq.to_string()) .execute",
+              "sqlx::query(\"SELECT pg_notify('firehose', $1)\") .bind",
+              "sqlx::query",
+              "event.seq.to_string"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.pds:sqlx::query(\"SELECT pg_notify('firehose', $1)\") .bind(event.seq.to_string()) .execute",
+              "bytescape-server.src.pds:sqlx::query(\"SELECT pg_notify('firehose', $1)\") .bind",
+              "bytescape-server.src.pds:sqlx::query",
+              "bytescape-server.src.pds:event.seq.to_string"
+            ]
+          }
+        },
+        {
+          "id": "flow-4018d016a38d4464:n22",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/pds/firehose_emit.rs",
+            "start_line": 106,
+            "end_line": 106
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(event)",
+          "metadata": {
+            "calls": [
+              "Ok"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.pds:Ok"
+            ]
+          }
+        },
+        {
+          "id": "flow-4018d016a38d4464:n23",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/pds/firehose_emit.rs",
+            "start_line": 31,
+            "end_line": 107
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-4018d016a38d4464:e1",
+          "source": "flow-4018d016a38d4464:n1",
+          "target": "flow-4018d016a38d4464:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4018d016a38d4464:e2",
+          "source": "flow-4018d016a38d4464:n2",
+          "target": "flow-4018d016a38d4464:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4018d016a38d4464:e3",
+          "source": "flow-4018d016a38d4464:n3",
+          "target": "flow-4018d016a38d4464:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4018d016a38d4464:e4",
+          "source": "flow-4018d016a38d4464:n4",
+          "target": "flow-4018d016a38d4464:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4018d016a38d4464:e5",
+          "source": "flow-4018d016a38d4464:n5",
+          "target": "flow-4018d016a38d4464:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4018d016a38d4464:e6",
+          "source": "flow-4018d016a38d4464:n6",
+          "target": "flow-4018d016a38d4464:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4018d016a38d4464:e7",
+          "source": "flow-4018d016a38d4464:n7",
+          "target": "flow-4018d016a38d4464:n8",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4018d016a38d4464:e8",
+          "source": "flow-4018d016a38d4464:n8",
+          "target": "flow-4018d016a38d4464:n9",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4018d016a38d4464:e9",
+          "source": "flow-4018d016a38d4464:n9",
+          "target": "flow-4018d016a38d4464:n10",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4018d016a38d4464:e10",
+          "source": "flow-4018d016a38d4464:n10",
+          "target": "flow-4018d016a38d4464:n11",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4018d016a38d4464:e11",
+          "source": "flow-4018d016a38d4464:n11",
+          "target": "flow-4018d016a38d4464:n12",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4018d016a38d4464:e12",
+          "source": "flow-4018d016a38d4464:n12",
+          "target": "flow-4018d016a38d4464:n13",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4018d016a38d4464:e13",
+          "source": "flow-4018d016a38d4464:n13",
+          "target": "flow-4018d016a38d4464:n14",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4018d016a38d4464:e14",
+          "source": "flow-4018d016a38d4464:n14",
+          "target": "flow-4018d016a38d4464:n15",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4018d016a38d4464:e15",
+          "source": "flow-4018d016a38d4464:n15",
+          "target": "flow-4018d016a38d4464:n16",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4018d016a38d4464:e16",
+          "source": "flow-4018d016a38d4464:n16",
+          "target": "flow-4018d016a38d4464:n17",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4018d016a38d4464:e17",
+          "source": "flow-4018d016a38d4464:n17",
+          "target": "flow-4018d016a38d4464:n18",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4018d016a38d4464:e18",
+          "source": "flow-4018d016a38d4464:n18",
+          "target": "flow-4018d016a38d4464:n19",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4018d016a38d4464:e19",
+          "source": "flow-4018d016a38d4464:n19",
+          "target": "flow-4018d016a38d4464:n20",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4018d016a38d4464:e20",
+          "source": "flow-4018d016a38d4464:n20",
+          "target": "flow-4018d016a38d4464:n21",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4018d016a38d4464:e21",
+          "source": "flow-4018d016a38d4464:n21",
+          "target": "flow-4018d016a38d4464:n22",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4018d016a38d4464:e22",
+          "source": "flow-4018d016a38d4464:n22",
+          "target": "flow-4018d016a38d4464:n23",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    }
+  ],
+  "enums": {},
+  "constants": {},
+  "dependencies": []
+}

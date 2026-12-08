@@ -1,0 +1,326 @@
+{
+  "path": "bytescape-server/src/api/games.rs",
+  "language": "rust",
+  "sha256": "a985b86f5fd32277c7b94ade4ea278e4e084435d90682b78713855ebfb60b7ae",
+  "flows": [
+    {
+      "id": "flow-1e93e574447fd59a",
+      "name": "list_games",
+      "symbol": "bytescape-server.src.api:list_games",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/api/games.rs",
+        "start_line": 26,
+        "end_line": 55
+      },
+      "nodes": [
+        {
+          "id": "flow-1e93e574447fd59a:n1",
+          "kind": "entry",
+          "label": "list_games",
+          "location": {
+            "path": "bytescape-server/src/api/games.rs",
+            "start_line": 26,
+            "end_line": 55
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.api:list_games",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-1e93e574447fd59a:n2",
+          "kind": "call",
+          "label": "Call params .category .as_deref() .map(|c| c.trim()) .filter()",
+          "location": {
+            "path": "bytescape-server/src/api/games.rs",
+            "start_line": 30,
+            "end_line": 34
+          },
+          "evidence": "VERIFIED",
+          "detail": "let category = params .category .as_deref() .map(|c| c.trim()) .filter(|c| !c.is_empty());",
+          "metadata": {
+            "calls": [
+              "params .category .as_deref() .map(|c| c.trim()) .filter",
+              "params .category .as_deref() .map",
+              "params .category .as_deref"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:params .category .as_deref() .map(|c| c.trim()) .filter",
+              "bytescape-server.src.api:params .category .as_deref() .map",
+              "bytescape-server.src.api:params .category .as_deref"
+            ]
+          }
+        },
+        {
+          "id": "flow-1e93e574447fd59a:n3",
+          "kind": "call",
+          "label": "Call GameRow::list()",
+          "location": {
+            "path": "bytescape-server/src/api/games.rs",
+            "start_line": 35,
+            "end_line": 35
+          },
+          "evidence": "VERIFIED",
+          "detail": "let games = GameRow::list(&state.db, category).await?;",
+          "metadata": {
+            "calls": [
+              "GameRow::list"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:GameRow::list"
+            ]
+          }
+        },
+        {
+          "id": "flow-1e93e574447fd59a:n4",
+          "kind": "call",
+          "label": "Call games .into_iter() .map(|g| { serde_json::json!({ \"id\": g.id, \"name\": g.name, \"description\": g.description, \"url\":...",
+          "location": {
+            "path": "bytescape-server/src/api/games.rs",
+            "start_line": 36,
+            "end_line": 49
+          },
+          "evidence": "VERIFIED",
+          "detail": "let entries: Vec<serde_json::Value> = games .into_iter() .map(|g| { serde_json::json!({ \"id\": g.id, \"name\": g.name, \"description\": g.description, \"url\": g.url, \"logo_url\": g.logo_url, \"category\": g.category, \"featured\": g.featured, }) }) .collect();",
+          "metadata": {
+            "calls": [
+              "games .into_iter() .map(|g| { serde_json::json!({ \"id\": g.id, \"name\": g.name, \"description\": g.description, \"url\": g.url, \"logo_url\": g.logo_url, \"category\": g.category, \"featured\": g.featured, }) }) .collect",
+              "games .into_iter() .map",
+              "games .into_iter"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:games .into_iter() .map(|g| { serde_json::json!({ \"id\": g.id, \"name\": g.name, \"description\": g.description, \"url\": g.url, \"logo_url\": g.logo_url, \"category\": g.category, \"featured\": g.featured, }) }) .collect",
+              "bytescape-server.src.api:games .into_iter() .map",
+              "bytescape-server.src.api:games .into_iter"
+            ]
+          }
+        },
+        {
+          "id": "flow-1e93e574447fd59a:n5",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/api/games.rs",
+            "start_line": 51,
+            "end_line": 54
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(Json(serde_json::json!({ \"games\": entries, \"count\": entries.len(), })))",
+          "metadata": {
+            "calls": [
+              "Ok",
+              "Json"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:Ok",
+              "bytescape-server.src.api:Json"
+            ]
+          }
+        },
+        {
+          "id": "flow-1e93e574447fd59a:n6",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/api/games.rs",
+            "start_line": 26,
+            "end_line": 55
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-1e93e574447fd59a:e1",
+          "source": "flow-1e93e574447fd59a:n1",
+          "target": "flow-1e93e574447fd59a:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-1e93e574447fd59a:e2",
+          "source": "flow-1e93e574447fd59a:n2",
+          "target": "flow-1e93e574447fd59a:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-1e93e574447fd59a:e3",
+          "source": "flow-1e93e574447fd59a:n3",
+          "target": "flow-1e93e574447fd59a:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-1e93e574447fd59a:e4",
+          "source": "flow-1e93e574447fd59a:n4",
+          "target": "flow-1e93e574447fd59a:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-1e93e574447fd59a:e5",
+          "source": "flow-1e93e574447fd59a:n5",
+          "target": "flow-1e93e574447fd59a:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-b203f8d85b7d0f77",
+      "name": "list_game_categories",
+      "symbol": "bytescape-server.src.api:list_game_categories",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/api/games.rs",
+        "start_line": 58,
+        "end_line": 61
+      },
+      "nodes": [
+        {
+          "id": "flow-b203f8d85b7d0f77:n1",
+          "kind": "entry",
+          "label": "list_game_categories",
+          "location": {
+            "path": "bytescape-server/src/api/games.rs",
+            "start_line": 58,
+            "end_line": 61
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.api:list_game_categories",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b203f8d85b7d0f77:n2",
+          "kind": "call",
+          "label": "Call GameRow::categories()",
+          "location": {
+            "path": "bytescape-server/src/api/games.rs",
+            "start_line": 59,
+            "end_line": 59
+          },
+          "evidence": "VERIFIED",
+          "detail": "let categories = GameRow::categories(&state.db).await?;",
+          "metadata": {
+            "calls": [
+              "GameRow::categories"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:GameRow::categories"
+            ]
+          }
+        },
+        {
+          "id": "flow-b203f8d85b7d0f77:n3",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/api/games.rs",
+            "start_line": 60,
+            "end_line": 60
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(Json(serde_json::json!({ \"categories\": categories })))",
+          "metadata": {
+            "calls": [
+              "Ok",
+              "Json"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:Ok",
+              "bytescape-server.src.api:Json"
+            ]
+          }
+        },
+        {
+          "id": "flow-b203f8d85b7d0f77:n4",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/api/games.rs",
+            "start_line": 58,
+            "end_line": 61
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-b203f8d85b7d0f77:e1",
+          "source": "flow-b203f8d85b7d0f77:n1",
+          "target": "flow-b203f8d85b7d0f77:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b203f8d85b7d0f77:e2",
+          "source": "flow-b203f8d85b7d0f77:n2",
+          "target": "flow-b203f8d85b7d0f77:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b203f8d85b7d0f77:e3",
+          "source": "flow-b203f8d85b7d0f77:n3",
+          "target": "flow-b203f8d85b7d0f77:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    }
+  ],
+  "enums": {},
+  "constants": {},
+  "dependencies": []
+}

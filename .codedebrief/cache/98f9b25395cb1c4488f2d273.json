@@ -1,0 +1,1205 @@
+{
+  "path": "bytescape-server/src/auth/password_reset.rs",
+  "language": "rust",
+  "sha256": "855a78ced4cd8a707cf10b9c5882582962c0e828f598b7e8f9cf1d699c6584d8",
+  "flows": [
+    {
+      "id": "flow-660db98675445320",
+      "name": "create_reset_token",
+      "symbol": "bytescape-server.src.auth:create_reset_token",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/auth/password_reset.rs",
+        "start_line": 23,
+        "end_line": 31
+      },
+      "nodes": [
+        {
+          "id": "flow-660db98675445320:n1",
+          "kind": "entry",
+          "label": "create_reset_token",
+          "location": {
+            "path": "bytescape-server/src/auth/password_reset.rs",
+            "start_line": 23,
+            "end_line": 31
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.auth:create_reset_token",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-660db98675445320:n2",
+          "kind": "call",
+          "label": "Call crate::auth::generate_refresh_token()",
+          "location": {
+            "path": "bytescape-server/src/auth/password_reset.rs",
+            "start_line": 27,
+            "end_line": 27
+          },
+          "evidence": "VERIFIED",
+          "detail": "let (raw_token, token_hash) = crate::auth::generate_refresh_token();",
+          "metadata": {
+            "calls": [
+              "crate::auth::generate_refresh_token"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:crate::auth::generate_refresh_token"
+            ]
+          }
+        },
+        {
+          "id": "flow-660db98675445320:n3",
+          "kind": "call",
+          "label": "Call Utc::now()",
+          "location": {
+            "path": "bytescape-server/src/auth/password_reset.rs",
+            "start_line": 28,
+            "end_line": 28
+          },
+          "evidence": "VERIFIED",
+          "detail": "let expires_at = Utc::now() + Duration::hours(RESET_TOKEN_TTL_HOURS);",
+          "metadata": {
+            "calls": [
+              "Utc::now",
+              "Duration::hours"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:Utc::now",
+              "bytescape-server.src.auth:Duration::hours"
+            ]
+          }
+        },
+        {
+          "id": "flow-660db98675445320:n4",
+          "kind": "call",
+          "label": "Call PasswordResetRow::create()",
+          "location": {
+            "path": "bytescape-server/src/auth/password_reset.rs",
+            "start_line": 29,
+            "end_line": 29
+          },
+          "evidence": "VERIFIED",
+          "detail": "let row = PasswordResetRow::create(pool, user_id, &token_hash, expires_at).await?;",
+          "metadata": {
+            "calls": [
+              "PasswordResetRow::create"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:PasswordResetRow::create"
+            ]
+          }
+        },
+        {
+          "id": "flow-660db98675445320:n5",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/auth/password_reset.rs",
+            "start_line": 30,
+            "end_line": 30
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok((raw_token, row))",
+          "metadata": {
+            "calls": [
+              "Ok"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:Ok"
+            ]
+          }
+        },
+        {
+          "id": "flow-660db98675445320:n6",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/auth/password_reset.rs",
+            "start_line": 23,
+            "end_line": 31
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-660db98675445320:e1",
+          "source": "flow-660db98675445320:n1",
+          "target": "flow-660db98675445320:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-660db98675445320:e2",
+          "source": "flow-660db98675445320:n2",
+          "target": "flow-660db98675445320:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-660db98675445320:e3",
+          "source": "flow-660db98675445320:n3",
+          "target": "flow-660db98675445320:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-660db98675445320:e4",
+          "source": "flow-660db98675445320:n4",
+          "target": "flow-660db98675445320:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-660db98675445320:e5",
+          "source": "flow-660db98675445320:n5",
+          "target": "flow-660db98675445320:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-b1b90efe387efcd2",
+      "name": "validate_reset_token",
+      "symbol": "bytescape-server.src.auth:validate_reset_token",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/auth/password_reset.rs",
+        "start_line": 36,
+        "end_line": 59
+      },
+      "nodes": [
+        {
+          "id": "flow-b1b90efe387efcd2:n1",
+          "kind": "entry",
+          "label": "validate_reset_token",
+          "location": {
+            "path": "bytescape-server/src/auth/password_reset.rs",
+            "start_line": 36,
+            "end_line": 59
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.auth:validate_reset_token",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b1b90efe387efcd2:n2",
+          "kind": "call",
+          "label": "Call crate::auth::sha256_hex()",
+          "location": {
+            "path": "bytescape-server/src/auth/password_reset.rs",
+            "start_line": 40,
+            "end_line": 40
+          },
+          "evidence": "VERIFIED",
+          "detail": "let token_hash = crate::auth::sha256_hex(raw_token);",
+          "metadata": {
+            "calls": [
+              "crate::auth::sha256_hex"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:crate::auth::sha256_hex"
+            ]
+          }
+        },
+        {
+          "id": "flow-b1b90efe387efcd2:n3",
+          "kind": "call",
+          "label": "Call PasswordResetRow::find_by_hash(pool, &token_hash) .await .map_err(|e| format!(\"database error: {e}\"))? .ok_or_else...",
+          "location": {
+            "path": "bytescape-server/src/auth/password_reset.rs",
+            "start_line": 41,
+            "end_line": 44
+          },
+          "evidence": "VERIFIED",
+          "detail": "let row = PasswordResetRow::find_by_hash(pool, &token_hash) .await .map_err(|e| format!(\"database error: {e}\"))? .ok_or_else(|| \"invalid or expired reset token\".to_string())?;",
+          "metadata": {
+            "calls": [
+              "PasswordResetRow::find_by_hash(pool, &token_hash) .await .map_err(|e| format!(\"database error: {e}\"))? .ok_or_else",
+              "PasswordResetRow::find_by_hash(pool, &token_hash) .await .map_err",
+              "PasswordResetRow::find_by_hash"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:PasswordResetRow::find_by_hash(pool, &token_hash) .await .map_err(|e| format!(\"database error: {e}\"))? .ok_or_else",
+              "bytescape-server.src.auth:PasswordResetRow::find_by_hash(pool, &token_hash) .await .map_err",
+              "bytescape-server.src.auth:PasswordResetRow::find_by_hash"
+            ]
+          }
+        },
+        {
+          "id": "flow-b1b90efe387efcd2:n4",
+          "kind": "decision",
+          "label": "row.used",
+          "location": {
+            "path": "bytescape-server/src/auth/password_reset.rs",
+            "start_line": 46,
+            "end_line": 46
+          },
+          "evidence": "VERIFIED",
+          "detail": "row.used",
+          "metadata": {
+            "condition": "row.used",
+            "domain": "",
+            "values": [],
+            "subject": "row.used",
+            "operator": "",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "falls_through",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b1b90efe387efcd2:n5",
+          "kind": "call",
+          "label": "Call Err()",
+          "location": {
+            "path": "bytescape-server/src/auth/password_reset.rs",
+            "start_line": 47,
+            "end_line": 47
+          },
+          "evidence": "VERIFIED",
+          "detail": "return Err(\"reset token already used\".to_string())",
+          "metadata": {
+            "calls": [
+              "Err",
+              "\"reset token already used\".to_string"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:Err",
+              "bytescape-server.src.auth:\"reset token already used\".to_string"
+            ]
+          }
+        },
+        {
+          "id": "flow-b1b90efe387efcd2:n6",
+          "kind": "terminal",
+          "label": "Return Err(\"reset token already used\".to_string())",
+          "location": {
+            "path": "bytescape-server/src/auth/password_reset.rs",
+            "start_line": 47,
+            "end_line": 47
+          },
+          "evidence": "VERIFIED",
+          "detail": "return Err(\"reset token already used\".to_string())",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b1b90efe387efcd2:n7",
+          "kind": "decision",
+          "label": "row.expires_at < Utc::now()",
+          "location": {
+            "path": "bytescape-server/src/auth/password_reset.rs",
+            "start_line": 49,
+            "end_line": 49
+          },
+          "evidence": "VERIFIED",
+          "detail": "row.expires_at < Utc::now()",
+          "metadata": {
+            "condition": "row.expires_at < Utc::now()",
+            "domain": "",
+            "values": [],
+            "subject": "row.expires_at < Utc::now()",
+            "operator": "",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "falls_through",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b1b90efe387efcd2:n8",
+          "kind": "call",
+          "label": "Call Err()",
+          "location": {
+            "path": "bytescape-server/src/auth/password_reset.rs",
+            "start_line": 50,
+            "end_line": 50
+          },
+          "evidence": "VERIFIED",
+          "detail": "return Err(\"reset token expired\".to_string())",
+          "metadata": {
+            "calls": [
+              "Err",
+              "\"reset token expired\".to_string"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:Err",
+              "bytescape-server.src.auth:\"reset token expired\".to_string"
+            ]
+          }
+        },
+        {
+          "id": "flow-b1b90efe387efcd2:n9",
+          "kind": "terminal",
+          "label": "Return Err(\"reset token expired\".to_string())",
+          "location": {
+            "path": "bytescape-server/src/auth/password_reset.rs",
+            "start_line": 50,
+            "end_line": 50
+          },
+          "evidence": "VERIFIED",
+          "detail": "return Err(\"reset token expired\".to_string())",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b1b90efe387efcd2:n10",
+          "kind": "call",
+          "label": "Call UserRow::find_by_id(pool, row.user_id) .await .map_err(|e| format!(\"database error: {e}\"))? .ok_or_else()",
+          "location": {
+            "path": "bytescape-server/src/auth/password_reset.rs",
+            "start_line": 53,
+            "end_line": 56
+          },
+          "evidence": "VERIFIED",
+          "detail": "let user = UserRow::find_by_id(pool, row.user_id) .await .map_err(|e| format!(\"database error: {e}\"))? .ok_or_else(|| \"user not found\".to_string())?;",
+          "metadata": {
+            "calls": [
+              "UserRow::find_by_id(pool, row.user_id) .await .map_err(|e| format!(\"database error: {e}\"))? .ok_or_else",
+              "UserRow::find_by_id(pool, row.user_id) .await .map_err",
+              "UserRow::find_by_id"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:UserRow::find_by_id(pool, row.user_id) .await .map_err(|e| format!(\"database error: {e}\"))? .ok_or_else",
+              "bytescape-server.src.auth:UserRow::find_by_id(pool, row.user_id) .await .map_err",
+              "bytescape-server.src.auth:UserRow::find_by_id"
+            ]
+          }
+        },
+        {
+          "id": "flow-b1b90efe387efcd2:n11",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/auth/password_reset.rs",
+            "start_line": 58,
+            "end_line": 58
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(user)",
+          "metadata": {
+            "calls": [
+              "Ok"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:Ok"
+            ]
+          }
+        },
+        {
+          "id": "flow-b1b90efe387efcd2:n12",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/auth/password_reset.rs",
+            "start_line": 36,
+            "end_line": 59
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-b1b90efe387efcd2:e1",
+          "source": "flow-b1b90efe387efcd2:n1",
+          "target": "flow-b1b90efe387efcd2:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b1b90efe387efcd2:e2",
+          "source": "flow-b1b90efe387efcd2:n2",
+          "target": "flow-b1b90efe387efcd2:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b1b90efe387efcd2:e3",
+          "source": "flow-b1b90efe387efcd2:n3",
+          "target": "flow-b1b90efe387efcd2:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b1b90efe387efcd2:e4",
+          "source": "flow-b1b90efe387efcd2:n4",
+          "target": "flow-b1b90efe387efcd2:n5",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b1b90efe387efcd2:e5",
+          "source": "flow-b1b90efe387efcd2:n5",
+          "target": "flow-b1b90efe387efcd2:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b1b90efe387efcd2:e6",
+          "source": "flow-b1b90efe387efcd2:n4",
+          "target": "flow-b1b90efe387efcd2:n7",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b1b90efe387efcd2:e7",
+          "source": "flow-b1b90efe387efcd2:n7",
+          "target": "flow-b1b90efe387efcd2:n8",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b1b90efe387efcd2:e8",
+          "source": "flow-b1b90efe387efcd2:n8",
+          "target": "flow-b1b90efe387efcd2:n9",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b1b90efe387efcd2:e9",
+          "source": "flow-b1b90efe387efcd2:n7",
+          "target": "flow-b1b90efe387efcd2:n10",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b1b90efe387efcd2:e10",
+          "source": "flow-b1b90efe387efcd2:n10",
+          "target": "flow-b1b90efe387efcd2:n11",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b1b90efe387efcd2:e11",
+          "source": "flow-b1b90efe387efcd2:n11",
+          "target": "flow-b1b90efe387efcd2:n12",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-e73e23e06374a64d",
+      "name": "confirm_reset",
+      "symbol": "bytescape-server.src.auth:confirm_reset",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/auth/password_reset.rs",
+        "start_line": 63,
+        "end_line": 102
+      },
+      "nodes": [
+        {
+          "id": "flow-e73e23e06374a64d:n1",
+          "kind": "entry",
+          "label": "confirm_reset",
+          "location": {
+            "path": "bytescape-server/src/auth/password_reset.rs",
+            "start_line": 63,
+            "end_line": 102
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.auth:confirm_reset",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-e73e23e06374a64d:n2",
+          "kind": "call",
+          "label": "Call crate::auth::sha256_hex()",
+          "location": {
+            "path": "bytescape-server/src/auth/password_reset.rs",
+            "start_line": 68,
+            "end_line": 68
+          },
+          "evidence": "VERIFIED",
+          "detail": "let token_hash = crate::auth::sha256_hex(raw_token);",
+          "metadata": {
+            "calls": [
+              "crate::auth::sha256_hex"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:crate::auth::sha256_hex"
+            ]
+          }
+        },
+        {
+          "id": "flow-e73e23e06374a64d:n3",
+          "kind": "call",
+          "label": "Call PasswordResetRow::find_by_hash(pool, &token_hash) .await .map_err(|e| format!(\"database error: {e}\"))? .ok_or_else...",
+          "location": {
+            "path": "bytescape-server/src/auth/password_reset.rs",
+            "start_line": 69,
+            "end_line": 72
+          },
+          "evidence": "VERIFIED",
+          "detail": "let row = PasswordResetRow::find_by_hash(pool, &token_hash) .await .map_err(|e| format!(\"database error: {e}\"))? .ok_or_else(|| \"invalid or expired reset token\".to_string())?;",
+          "metadata": {
+            "calls": [
+              "PasswordResetRow::find_by_hash(pool, &token_hash) .await .map_err(|e| format!(\"database error: {e}\"))? .ok_or_else",
+              "PasswordResetRow::find_by_hash(pool, &token_hash) .await .map_err",
+              "PasswordResetRow::find_by_hash"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:PasswordResetRow::find_by_hash(pool, &token_hash) .await .map_err(|e| format!(\"database error: {e}\"))? .ok_or_else",
+              "bytescape-server.src.auth:PasswordResetRow::find_by_hash(pool, &token_hash) .await .map_err",
+              "bytescape-server.src.auth:PasswordResetRow::find_by_hash"
+            ]
+          }
+        },
+        {
+          "id": "flow-e73e23e06374a64d:n4",
+          "kind": "decision",
+          "label": "row.used",
+          "location": {
+            "path": "bytescape-server/src/auth/password_reset.rs",
+            "start_line": 74,
+            "end_line": 74
+          },
+          "evidence": "VERIFIED",
+          "detail": "row.used",
+          "metadata": {
+            "condition": "row.used",
+            "domain": "",
+            "values": [],
+            "subject": "row.used",
+            "operator": "",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "falls_through",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-e73e23e06374a64d:n5",
+          "kind": "call",
+          "label": "Call Err()",
+          "location": {
+            "path": "bytescape-server/src/auth/password_reset.rs",
+            "start_line": 75,
+            "end_line": 75
+          },
+          "evidence": "VERIFIED",
+          "detail": "return Err(\"reset token already used\".to_string())",
+          "metadata": {
+            "calls": [
+              "Err",
+              "\"reset token already used\".to_string"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:Err",
+              "bytescape-server.src.auth:\"reset token already used\".to_string"
+            ]
+          }
+        },
+        {
+          "id": "flow-e73e23e06374a64d:n6",
+          "kind": "terminal",
+          "label": "Return Err(\"reset token already used\".to_string())",
+          "location": {
+            "path": "bytescape-server/src/auth/password_reset.rs",
+            "start_line": 75,
+            "end_line": 75
+          },
+          "evidence": "VERIFIED",
+          "detail": "return Err(\"reset token already used\".to_string())",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-e73e23e06374a64d:n7",
+          "kind": "decision",
+          "label": "row.expires_at < Utc::now()",
+          "location": {
+            "path": "bytescape-server/src/auth/password_reset.rs",
+            "start_line": 77,
+            "end_line": 77
+          },
+          "evidence": "VERIFIED",
+          "detail": "row.expires_at < Utc::now()",
+          "metadata": {
+            "condition": "row.expires_at < Utc::now()",
+            "domain": "",
+            "values": [],
+            "subject": "row.expires_at < Utc::now()",
+            "operator": "",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "falls_through",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-e73e23e06374a64d:n8",
+          "kind": "call",
+          "label": "Call Err()",
+          "location": {
+            "path": "bytescape-server/src/auth/password_reset.rs",
+            "start_line": 78,
+            "end_line": 78
+          },
+          "evidence": "VERIFIED",
+          "detail": "return Err(\"reset token expired\".to_string())",
+          "metadata": {
+            "calls": [
+              "Err",
+              "\"reset token expired\".to_string"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:Err",
+              "bytescape-server.src.auth:\"reset token expired\".to_string"
+            ]
+          }
+        },
+        {
+          "id": "flow-e73e23e06374a64d:n9",
+          "kind": "terminal",
+          "label": "Return Err(\"reset token expired\".to_string())",
+          "location": {
+            "path": "bytescape-server/src/auth/password_reset.rs",
+            "start_line": 78,
+            "end_line": 78
+          },
+          "evidence": "VERIFIED",
+          "detail": "return Err(\"reset token expired\".to_string())",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-e73e23e06374a64d:n10",
+          "kind": "action",
+          "label": "// Mark the token used (single-use guarantee).",
+          "location": {
+            "path": "bytescape-server/src/auth/password_reset.rs",
+            "start_line": 81,
+            "end_line": 81
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Mark the token used (single-use guarantee).",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-e73e23e06374a64d:n11",
+          "kind": "call",
+          "label": "Call PasswordResetRow::mark_used(pool, row.id) .await .map_err()",
+          "location": {
+            "path": "bytescape-server/src/auth/password_reset.rs",
+            "start_line": 82,
+            "end_line": 84
+          },
+          "evidence": "VERIFIED",
+          "detail": "PasswordResetRow::mark_used(pool, row.id) .await .map_err(|e| format!(\"database error: {e}\"))?",
+          "metadata": {
+            "calls": [
+              "PasswordResetRow::mark_used(pool, row.id) .await .map_err",
+              "PasswordResetRow::mark_used"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:PasswordResetRow::mark_used(pool, row.id) .await .map_err",
+              "bytescape-server.src.auth:PasswordResetRow::mark_used"
+            ]
+          }
+        },
+        {
+          "id": "flow-e73e23e06374a64d:n12",
+          "kind": "action",
+          "label": "// Update the password.",
+          "location": {
+            "path": "bytescape-server/src/auth/password_reset.rs",
+            "start_line": 86,
+            "end_line": 86
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Update the password.",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-e73e23e06374a64d:n13",
+          "kind": "call",
+          "label": "Call UserRow::set_password_hash(pool, row.user_id, new_password_hash) .await .map_err()",
+          "location": {
+            "path": "bytescape-server/src/auth/password_reset.rs",
+            "start_line": 87,
+            "end_line": 89
+          },
+          "evidence": "VERIFIED",
+          "detail": "UserRow::set_password_hash(pool, row.user_id, new_password_hash) .await .map_err(|e| format!(\"database error: {e}\"))?",
+          "metadata": {
+            "calls": [
+              "UserRow::set_password_hash(pool, row.user_id, new_password_hash) .await .map_err",
+              "UserRow::set_password_hash"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:UserRow::set_password_hash(pool, row.user_id, new_password_hash) .await .map_err",
+              "bytescape-server.src.auth:UserRow::set_password_hash"
+            ]
+          }
+        },
+        {
+          "id": "flow-e73e23e06374a64d:n14",
+          "kind": "action",
+          "label": "// Revoke ALL refresh tokens for this user — invalidates every session.",
+          "location": {
+            "path": "bytescape-server/src/auth/password_reset.rs",
+            "start_line": 91,
+            "end_line": 91
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Revoke ALL refresh tokens for this user — invalidates every session.",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-e73e23e06374a64d:n15",
+          "kind": "call",
+          "label": "Call RefreshTokenRow::revoke_all_for_user(pool, row.user_id) .await .map_err()",
+          "location": {
+            "path": "bytescape-server/src/auth/password_reset.rs",
+            "start_line": 92,
+            "end_line": 94
+          },
+          "evidence": "VERIFIED",
+          "detail": "RefreshTokenRow::revoke_all_for_user(pool, row.user_id) .await .map_err(|e| format!(\"database error: {e}\"))?",
+          "metadata": {
+            "calls": [
+              "RefreshTokenRow::revoke_all_for_user(pool, row.user_id) .await .map_err",
+              "RefreshTokenRow::revoke_all_for_user"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:RefreshTokenRow::revoke_all_for_user(pool, row.user_id) .await .map_err",
+              "bytescape-server.src.auth:RefreshTokenRow::revoke_all_for_user"
+            ]
+          }
+        },
+        {
+          "id": "flow-e73e23e06374a64d:n16",
+          "kind": "call",
+          "label": "Call UserRow::find_by_id(pool, row.user_id) .await .map_err(|e| format!(\"database error: {e}\"))? .ok_or_else()",
+          "location": {
+            "path": "bytescape-server/src/auth/password_reset.rs",
+            "start_line": 96,
+            "end_line": 99
+          },
+          "evidence": "VERIFIED",
+          "detail": "let user = UserRow::find_by_id(pool, row.user_id) .await .map_err(|e| format!(\"database error: {e}\"))? .ok_or_else(|| \"user not found\".to_string())?;",
+          "metadata": {
+            "calls": [
+              "UserRow::find_by_id(pool, row.user_id) .await .map_err(|e| format!(\"database error: {e}\"))? .ok_or_else",
+              "UserRow::find_by_id(pool, row.user_id) .await .map_err",
+              "UserRow::find_by_id"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:UserRow::find_by_id(pool, row.user_id) .await .map_err(|e| format!(\"database error: {e}\"))? .ok_or_else",
+              "bytescape-server.src.auth:UserRow::find_by_id(pool, row.user_id) .await .map_err",
+              "bytescape-server.src.auth:UserRow::find_by_id"
+            ]
+          }
+        },
+        {
+          "id": "flow-e73e23e06374a64d:n17",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/auth/password_reset.rs",
+            "start_line": 101,
+            "end_line": 101
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(user)",
+          "metadata": {
+            "calls": [
+              "Ok"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:Ok"
+            ]
+          }
+        },
+        {
+          "id": "flow-e73e23e06374a64d:n18",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/auth/password_reset.rs",
+            "start_line": 63,
+            "end_line": 102
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-e73e23e06374a64d:e1",
+          "source": "flow-e73e23e06374a64d:n1",
+          "target": "flow-e73e23e06374a64d:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-e73e23e06374a64d:e2",
+          "source": "flow-e73e23e06374a64d:n2",
+          "target": "flow-e73e23e06374a64d:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-e73e23e06374a64d:e3",
+          "source": "flow-e73e23e06374a64d:n3",
+          "target": "flow-e73e23e06374a64d:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-e73e23e06374a64d:e4",
+          "source": "flow-e73e23e06374a64d:n4",
+          "target": "flow-e73e23e06374a64d:n5",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-e73e23e06374a64d:e5",
+          "source": "flow-e73e23e06374a64d:n5",
+          "target": "flow-e73e23e06374a64d:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-e73e23e06374a64d:e6",
+          "source": "flow-e73e23e06374a64d:n4",
+          "target": "flow-e73e23e06374a64d:n7",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-e73e23e06374a64d:e7",
+          "source": "flow-e73e23e06374a64d:n7",
+          "target": "flow-e73e23e06374a64d:n8",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-e73e23e06374a64d:e8",
+          "source": "flow-e73e23e06374a64d:n8",
+          "target": "flow-e73e23e06374a64d:n9",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-e73e23e06374a64d:e9",
+          "source": "flow-e73e23e06374a64d:n7",
+          "target": "flow-e73e23e06374a64d:n10",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-e73e23e06374a64d:e10",
+          "source": "flow-e73e23e06374a64d:n10",
+          "target": "flow-e73e23e06374a64d:n11",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-e73e23e06374a64d:e11",
+          "source": "flow-e73e23e06374a64d:n11",
+          "target": "flow-e73e23e06374a64d:n12",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-e73e23e06374a64d:e12",
+          "source": "flow-e73e23e06374a64d:n12",
+          "target": "flow-e73e23e06374a64d:n13",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-e73e23e06374a64d:e13",
+          "source": "flow-e73e23e06374a64d:n13",
+          "target": "flow-e73e23e06374a64d:n14",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-e73e23e06374a64d:e14",
+          "source": "flow-e73e23e06374a64d:n14",
+          "target": "flow-e73e23e06374a64d:n15",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-e73e23e06374a64d:e15",
+          "source": "flow-e73e23e06374a64d:n15",
+          "target": "flow-e73e23e06374a64d:n16",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-e73e23e06374a64d:e16",
+          "source": "flow-e73e23e06374a64d:n16",
+          "target": "flow-e73e23e06374a64d:n17",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-e73e23e06374a64d:e17",
+          "source": "flow-e73e23e06374a64d:n17",
+          "target": "flow-e73e23e06374a64d:n18",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-06883da2c23315c1",
+      "name": "test_reset_token_ttl",
+      "symbol": "bytescape-server.src.auth:test_reset_token_ttl",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": false,
+      "location": {
+        "path": "bytescape-server/src/auth/password_reset.rs",
+        "start_line": 111,
+        "end_line": 113
+      },
+      "nodes": [
+        {
+          "id": "flow-06883da2c23315c1:n1",
+          "kind": "entry",
+          "label": "test_reset_token_ttl",
+          "location": {
+            "path": "bytescape-server/src/auth/password_reset.rs",
+            "start_line": 111,
+            "end_line": 113
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.auth:test_reset_token_ttl",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-06883da2c23315c1:n2",
+          "kind": "action",
+          "label": "assert_eq!(RESET_TOKEN_TTL_HOURS, 1)",
+          "location": {
+            "path": "bytescape-server/src/auth/password_reset.rs",
+            "start_line": 112,
+            "end_line": 112
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert_eq!(RESET_TOKEN_TTL_HOURS, 1)",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-06883da2c23315c1:n3",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/auth/password_reset.rs",
+            "start_line": 111,
+            "end_line": 113
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-06883da2c23315c1:e1",
+          "source": "flow-06883da2c23315c1:n1",
+          "target": "flow-06883da2c23315c1:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-06883da2c23315c1:e2",
+          "source": "flow-06883da2c23315c1:n2",
+          "target": "flow-06883da2c23315c1:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    }
+  ],
+  "enums": {},
+  "constants": {},
+  "dependencies": []
+}

@@ -22,6 +22,7 @@ pub fn routes() -> Router<AppState> {
             get(get_messages).post(send_message),
         )
         .route("/api/chat/sync", post(sync_chat))
+        .route("/api/chat/listing-inquiry", post(listing_inquiry))
 }
 
 fn extract_user_id(headers: &HeaderMap, secret: &str) -> Result<uuid::Uuid, AppError> {
@@ -46,11 +47,20 @@ struct ConversationView {
     last_message: Option<String>,
     last_sent_at: Option<String>,
     unread_count: u32,
+    is_group: bool,
+    member_count: u32,
 }
 
 #[derive(Deserialize)]
 struct StartConversationReq {
     handle: String,
+}
+
+#[derive(Deserialize)]
+struct ListingInquiryReq {
+    listing_uri: String,
+    #[serde(default)]
+    message: String,
 }
 
 #[derive(Deserialize)]
@@ -94,7 +104,7 @@ async fn list_conversations(
     let mut conversations = vec![];
 
     for account in accounts {
-        let client = match build_bluesky_client(&account).await {
+        let client = match build_bluesky_client(&state.db, &account).await {
             Some(c) => c,
             None => continue,
         };
@@ -115,6 +125,7 @@ async fn list_conversations(
         if let Some(arr) = convos["convos"].as_array() {
             for c in arr {
                 let members = c["members"].as_array().cloned().unwrap_or_default();
+                let member_count = members.len() as u32;
                 let empty = serde_json::json!({});
                 let other = members
                     .iter()
@@ -127,9 +138,36 @@ async fn list_conversations(
                 let transient =
                     serde_json::json!({ "members": c["members"].as_array().cloned().unwrap_or_default() });
 
-                let (name, avatar) =
+                let (dm_name, avatar) =
                     resolve_name(&state.db, "bluesky", &other_did, &account.external_id, viewer_name, &transient)
                         .await;
+
+                // Group chats keep their own identity: the Bluesky group title,
+                // or "Group with <members>" — never collapsed into the first
+                // other member like a DM.
+                let group_title = c["name"].as_str().filter(|s| !s.is_empty());
+                let is_group = member_count > 2 || group_title.is_some();
+                let name = if is_group {
+                    group_title.map(|s| s.to_string()).unwrap_or_else(|| {
+                        let names: Vec<String> = members
+                            .iter()
+                            .filter(|m| m["did"].as_str() != Some(account.external_id.as_str()))
+                            .filter_map(|m| {
+                                m["displayName"].as_str().filter(|s| !s.is_empty())
+                                    .or_else(|| m["handle"].as_str())
+                            })
+                            .take(3)
+                            .map(|s| s.to_string())
+                            .collect();
+                        if names.is_empty() {
+                            "Group chat".to_string()
+                        } else {
+                            format!("Group with {}", names.join(", "))
+                        }
+                    })
+                } else {
+                    dm_name
+                };
 
                 let last_msg: Option<String> =
                     c["lastMessage"]["text"].as_str().map(|s| s.to_string());
@@ -144,6 +182,8 @@ async fn list_conversations(
                     last_message: last_msg,
                     last_sent_at: last_sent,
                     unread_count: c["unreadCount"].as_u64().unwrap_or(0) as u32,
+                    is_group,
+                    member_count,
                 });
             }
         }
@@ -177,7 +217,7 @@ async fn start_conversation(
     .map_err(AppError::Database)?;
 
     for account in accounts {
-        let client = match build_bluesky_client(&account).await {
+        let client = match build_bluesky_client(&state.db, &account).await {
             Some(c) => c,
             None => continue,
         };
@@ -245,6 +285,8 @@ async fn start_conversation(
             last_message: last_msg,
             last_sent_at: last_sent,
             unread_count: convo["unreadCount"].as_u64().unwrap_or(0) as u32,
+            is_group: false,
+            member_count: convo["members"].as_array().map(|a| a.len()).unwrap_or(2) as u32,
         }));
     }
 
@@ -276,7 +318,7 @@ async fn get_messages(
         "Conversation not found or not linked to Bluesky".into(),
     ))?;
 
-    let client = build_bluesky_client(&account)
+    let client = build_bluesky_client(&state.db, &account)
         .await
         .ok_or_else(|| AppError::Internal("Bluesky client failed".into()))?;
 
@@ -348,6 +390,72 @@ async fn get_messages(
     Ok(AxumJson(views))
 }
 
+// === Listing inquiry ===
+
+/// Start (or reuse) a Bluesky DM with a listing author and send the first
+/// message with the listing as context. AP-authored listings cannot be
+/// DM'd; only AT-identity authors are reachable through chat.
+async fn listing_inquiry(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    AxumJson(body): AxumJson<ListingInquiryReq>,
+) -> Result<AxumJson<Value>, AppError> {
+    let user_id = extract_user_id(&headers, &state.config.jwt_secret)?;
+    let listing = db::classifieds::find_listing(&state.db, body.listing_uri.trim())
+        .await?
+        .ok_or_else(|| AppError::NotFound("listing not found".into()))?;
+    if !listing.author_did.starts_with("did:") {
+        return Err(AppError::BadRequest(
+            "this listing's author is not reachable through chat".into(),
+        ));
+    }
+    if body.message.chars().count() > 1000 {
+        return Err(AppError::BadRequest("message must be at most 1000 characters".into()));
+    }
+
+    let accounts = db::accounts::LinkedAccountRow::find_by_provider(&state.db, user_id, "bluesky")
+        .await
+        .map_err(AppError::Database)?;
+    let account = accounts.into_iter().next().ok_or_else(|| {
+        AppError::BadRequest("connect a Bluesky account to message listing authors".into())
+    })?;
+    if account.external_id == listing.author_did {
+        return Err(AppError::BadRequest("this is your own listing".into()));
+    }
+
+    let client = build_bluesky_client(&state.db, &account)
+        .await
+        .ok_or_else(|| AppError::Internal("Bluesky client failed".into()))?;
+    let convo = client
+        .get_convo_for_members(&[&account.external_id, &listing.author_did])
+        .await
+        .map_err(|e| AppError::Internal(format!("Bluesky getConvoForMembers failed: {}", e)))?;
+    let convo_id = convo["convo"]["id"]
+        .as_str()
+        .filter(|s| !s.is_empty())
+        .ok_or_else(|| AppError::Internal("Bluesky returned no conversation id".into()))?;
+
+    let note = body.message.trim();
+    let text = if note.is_empty() {
+        format!("Hi — I'm interested in your listing “{}” ({}).", listing.title, listing.uri)
+    } else {
+        format!(
+            "Hi — about your listing “{}” ({}): {}",
+            listing.title, listing.uri, note
+        )
+    };
+    let sent = client
+        .send_message(convo_id, &text)
+        .await
+        .map_err(|e| AppError::Internal(format!("Bluesky sendMessage failed: {}", e)))?;
+
+    Ok(AxumJson(serde_json::json!({
+        "conversation_id": convo_id,
+        "message_id": sent["id"].as_str().unwrap_or(""),
+        "listing_uri": listing.uri,
+    })))
+}
+
 // === Send Message ===
 
 async fn send_message(
@@ -370,7 +478,7 @@ async fn send_message(
         "No linked Bluesky account found".into(),
     ))?;
 
-    let client = build_bluesky_client(&account)
+    let client = build_bluesky_client(&state.db, &account)
         .await
         .ok_or_else(|| AppError::Internal("Bluesky client failed".into()))?;
 
@@ -438,7 +546,7 @@ async fn sync_chat(
     .map_err(AppError::Database)?;
 
     for account in accounts {
-        let client = match build_bluesky_client(&account).await {
+        let client = match build_bluesky_client(&state.db, &account).await {
             Some(c) => c,
             None => continue,
         };
@@ -547,7 +655,7 @@ pub fn start_background_sync(state: AppState) {
             for account in &accounts {
                 let cursor = cursors.get(&account.id).cloned();
 
-                let client = match build_bluesky_client(account).await {
+                let client = match build_bluesky_client(&state.db, account).await {
                     Some(c) => c,
                     None => continue,
                 };
@@ -575,7 +683,7 @@ pub fn start_background_sync(state: AppState) {
                             .await
                             {
                                 Ok(_) => {
-                                    let client2 = match build_bluesky_client(account).await {
+                                    let client2 = match build_bluesky_client(&state.db, account).await {
                                         Some(c) => c,
                                         None => continue,
                                     };
@@ -695,48 +803,32 @@ fn find_in_json<'a>(root: &'a Value, target_did: &str) -> Option<&'a Value> {
 // === Bluesky Client Builder ===
 
 async fn build_bluesky_client(
+    db: &crate::db::DbPool,
     account: &db::accounts::LinkedAccountRow,
 ) -> Option<crate::oauth::bluesky::BlueskyApiClient> {
     let pds_url = crate::oauth::bluesky::get_pds_url(&account.metadata);
+    // Refresh-on-demand: the stored access token lives ~35 minutes; chat calls
+    // must not present a stale one. fresh_token persists rotated tokens.
+    let token = crate::oauth::bluesky::fresh_token(db, account).await.ok()?;
 
     let client = if let Some(dpop_hex) = &account.dpop_private_key {
         if !dpop_hex.is_empty() {
             let dpop_seed = hex::decode(dpop_hex).ok()?;
             crate::oauth::bluesky::BlueskyApiClient::new(
-                &account.access_token,
+                &token,
                 &dpop_seed,
                 &pds_url,
             )
             .ok()?
         } else {
             crate::oauth::bluesky::BlueskyApiClient::new_bearer(
-                &account.access_token,
+                &token,
                 &pds_url,
             )
         }
     } else {
-        crate::oauth::bluesky::BlueskyApiClient::new_bearer(&account.access_token, &pds_url)
+        crate::oauth::bluesky::BlueskyApiClient::new_bearer(&token, &pds_url)
     };
 
-    match crate::oauth::bluesky::resolve_chat_endpoint(
-        &reqwest::Client::new(),
-        &account.external_id,
-    )
-    .await
-    {
-        Ok(url) => {
-            // force mutation through a new binding
-            let mut c = client;
-            c.set_chat_url(&url);
-            Some(c)
-        }
-        Err(e) => {
-            tracing::debug!(
-                "failed to resolve chat endpoint for {}: {}",
-                account.external_id,
-                e
-            );
-            Some(client)
-        }
-    }
+    Some(client)
 }

@@ -1,7 +1,6 @@
 ---
 description: "UI/UX design, review, and implementation. Use for styling, responsive design, component architecture and visual polish."
 mode: subagent
-model: mimo/mimo-v2.5-pro
 temperature: 0.7
 ---
 

@@ -1,0 +1,107 @@
+#!/usr/bin/env bash
+# issue-dispatch-doctor — health check of the GitHub-issue -> agent dispatch chain.
+# One line per link: green/red + evidence. Exits 0 iff every link is green.
+#
+# Links: (1) cron installed + last run fresh  (2) gh auth  (3) status labels exist
+#        (4) dispatch script present+executable  (5) truth-sweeper last run
+#        (6) dispatch-ordering invariant check (docs contract: state machine + FIFO order)
+set -uo pipefail
+
+REPO="robbietherobot64/Bytescape"
+LOOP_LOG="$HOME/Bytescape-dispatch/logs/loop.log"
+CRON_LINE='*/2 * * * * /home/korendian/Bytescape-parity/scripts/issue-dispatch-loop.sh >> /home/korendian/Bytescape-dispatch/logs/loop.log 2>&1'
+export GH_CONFIG_DIR="${GH_CONFIG_DIR:-$HOME/snap/gh/640/.config/gh}"
+export PATH="$HOME/.local/bin:$PATH"
+DOCS="/home/korendian/Bytescape /home/korendian/Bytescape-parity"
+
+red=0
+say() { printf '%s %s — %s\n' "$1" "$2" "$3"; [ "$1" = red ] && red=1; return 0; }
+
+# 1. cron: installed AND loop log fresh (<=60min old)
+if crontab -l 2>/dev/null | grep -qF 'issue-dispatch-loop.sh'; then
+  if [ -f "$LOOP_LOG" ] && [ $(( $(date +%s) - $(date -r "$LOOP_LOG" +%s) )) -le 3600 ]; then
+    age=$(( ( $(date +%s) - $(date -r "$LOOP_LOG" +%s) ) / 60 ))
+    say green cron "installed; last run ${age}min ago"
+  elif [ -f "$LOOP_LOG" ]; then
+    age=$(( ( $(date +%s) - $(date -r "$LOOP_LOG" +%s) ) / 60 ))
+    say red cron "installed but loop.log stale (${age}min > 60min)"
+  else
+    say red cron "installed but $LOOP_LOG missing"
+  fi
+else
+  say red cron "no crontab entry for issue-dispatch-loop.sh"
+fi
+
+# 2. gh auth (account name only; never print tokens)
+if out=$(gh auth status 2>&1); then
+  acct=$(grep -o 'Logged in as [^ ]*' <<<"$out" | head -1)
+  say green gh-auth "${acct:-authenticated}"
+else
+  say red gh-auth "gh auth status failed"
+fi
+
+# 3. status labels: the 7 contract status/* labels exist
+want='status/agent-working status/fix-proposed status/approved status/fixed status/declined status/fix-rejected status/triage'
+have=$(gh label list -R "$REPO" --limit 200 --json name --jq '[.[].name | select(startswith("status/"))] | join(" ")' 2>/dev/null)
+missing=""
+for l in $want; do case " $have " in *" $l "*) ;; *) missing="$missing $l" ;; esac; done
+if [ -z "$missing" ]; then
+  say green labels "7/7 status labels exist"
+else
+  say red labels "missing:$missing"
+fi
+
+# 4. dispatch script present + executable
+script=/home/korendian/Bytescape-parity/scripts/issue-dispatch-loop.sh
+if [ -x "$script" ]; then
+  say green dispatch-script "x-bit set — $script"
+else
+  say red dispatch-script "missing or not executable: $script"
+fi
+
+# 5. truth-sweeper last run (hourly systemd timer on test.bytescape.social)
+if [ -z "${DOCTOR_SSH_OFF:-}" ]; then
+  trig=$(ssh -o BatchMode=yes -o ConnectTimeout=8 root@test.bytescape.social \
+    'systemctl show -p LastTriggerUSec --value issue-truth-sweep.timer 2>/dev/null' 2>/dev/null)
+  ts=$(date -d "${trig#*: }" +%s 2>/dev/null) || ts=0
+  if [ "$ts" -gt 0 ] && [ $(( $(date +%s) - ts )) -le 4500 ]; then
+    say green sweeper "timer last run $(( ( $(date +%s) - ts ) / 60 ))min ago (<=75min)"
+  elif [ "$ts" -gt 0 ]; then
+    say red sweeper "timer last run $(( ( $(date +%s) - ts ) / 60 ))min ago (>75min)"
+  else
+    say red sweeper "could not read issue-truth-sweep.timer on test.bytescape.social"
+  fi
+else
+  say red sweeper "check skipped (DOCTOR_SSH_OFF set) — treated as failing"
+fi
+
+# 6. dispatch-ordering invariant (docs/tickets/pipeline-design.md §2 state machine):
+#    exactly one status/* label per open issue, and status/agent-working only with a
+#    `dispatch started` marker comment; cross-issue order = FIFO (oldest/lowest issue
+#    number first) per AGENTS.md "Dispatch order: FIFO" — owner call 2026-12-05.
+bad_multi=""; bad_marker="" fifo_doc=false
+for d in $DOCS; do grep -q 'Dispatch order: FIFO' "$d/AGENTS.md" 2>/dev/null && fifo_doc=true; done
+mapfile -t ois < <(gh issue list -R "$REPO" --state open --limit 100 --json number,labels --jq '.[] | "\(.number) \([.labels[].name | select(startswith("status/"))] | length)"')
+for oi in "${ois[@]}"; do
+  num=${oi%% *}; cnt=${oi##* }
+  [ "$cnt" -gt 1 ] && bad_multi="$bad_multi #$num($cnt)"
+  if [ "$cnt" -eq 1 ]; then
+    lbl=$(gh issue view "$num" -R "$REPO" --json labels --jq '[.labels[].name | select(. == "status/agent-working")] | length')
+    if [ "$lbl" = 1 ]; then
+      gh api "repos/$REPO/issues/$num/comments?per_page=100" --paginate 2>/dev/null \
+        | jq -s 'add | any(.body | contains("dispatch started"))' 2>/dev/null | grep -q true \
+        || bad_marker="$bad_marker #$num"
+    fi
+  fi
+done
+if [ -z "$bad_multi$bad_marker" ]; then
+  if [ "$fifo_doc" = true ]; then
+    say green ordering "state machine OK: <=1 status label per open issue; agent-working only with dispatch marker; cross-issue FIFO order documented in AGENTS.md"
+  else
+    say red ordering "state machine OK but 'Dispatch order: FIFO' contract line missing from AGENTS.md"
+  fi
+else
+  say red ordering "violations: multi-status:$bad_multi  marker-missing:$bad_marker"
+fi
+
+[ "$red" -eq 0 ] && { echo "doctor: ALL GREEN"; exit 0; } || { echo "doctor: RED LINKS PRESENT"; exit 1; }

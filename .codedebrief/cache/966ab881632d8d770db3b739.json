@@ -1,0 +1,137 @@
+{
+  "path": "bytescape-frontend/src/components/OAuthCallback.tsx",
+  "language": "typescript",
+  "sha256": "4516c96903f94b65dae467687f563ec09a0e58ae8246bdbcf37d13aedd1d4706",
+  "flows": [
+    {
+      "id": "flow-09f4eccb17653a6b",
+      "name": "OAuthCallback",
+      "symbol": "bytescape-frontend.src.components.OAuthCallback:OAuthCallback",
+      "language": "typescript",
+      "framework": "react",
+      "entry_kind": "component",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-frontend/src/components/OAuthCallback.tsx",
+        "start_line": 8,
+        "end_line": 51
+      },
+      "nodes": [
+        {
+          "id": "flow-09f4eccb17653a6b:n1",
+          "kind": "entry",
+          "label": "Component: OAuthCallback",
+          "location": {
+            "path": "bytescape-frontend/src/components/OAuthCallback.tsx",
+            "start_line": 8,
+            "end_line": 51
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-frontend.src.components.OAuthCallback:OAuthCallback",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-09f4eccb17653a6b:n2",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/components/OAuthCallback.tsx",
+            "start_line": 9,
+            "end_line": 9
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [status, setStatus] = useState('Connecting account...');",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.OAuthCallback:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-09f4eccb17653a6b:n3",
+          "kind": "call",
+          "label": "Call useEffect()",
+          "location": {
+            "path": "bytescape-frontend/src/components/OAuthCallback.tsx",
+            "start_line": 11,
+            "end_line": 41
+          },
+          "evidence": "VERIFIED",
+          "detail": "useEffect(() => { const params = new URLSearchParams(window.location.search); const provider = params.get('provider'); const success = params.get('success'); if (!provider || success !== 'true') { setStatus('OAuth failed — missing parameters'); return; } const check = async () => { // Poll briefly until the account is registered on server side for (let i = 0; i < 10; i++) { await new Promise(r => setTimeout(r, 500)); try { const checkFn = oauthApi.blueskyCheck; const result = await checkFn(); i...",
+          "metadata": {
+            "calls": [
+              "useEffect"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.OAuthCallback:useEffect"
+            ]
+          }
+        },
+        {
+          "id": "flow-09f4eccb17653a6b:n4",
+          "kind": "terminal",
+          "label": "Return ( <div className=\"screen\"> <div className=\"empty-feed\"> <h2>OAUTH CALLBACK</h2> <p>{status}</p> </div> </div> )",
+          "location": {
+            "path": "bytescape-frontend/src/components/OAuthCallback.tsx",
+            "start_line": 43,
+            "end_line": 50
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <div className=\"screen\"> <div className=\"empty-feed\"> <h2>OAUTH CALLBACK</h2> <p>{status}</p> </div> </div> );",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-09f4eccb17653a6b:e1",
+          "source": "flow-09f4eccb17653a6b:n1",
+          "target": "flow-09f4eccb17653a6b:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-09f4eccb17653a6b:e2",
+          "source": "flow-09f4eccb17653a6b:n2",
+          "target": "flow-09f4eccb17653a6b:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-09f4eccb17653a6b:e3",
+          "source": "flow-09f4eccb17653a6b:n3",
+          "target": "flow-09f4eccb17653a6b:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": true,
+        "default_export": true,
+        "test": false,
+        "performs_auth_check": false
+      }
+    }
+  ],
+  "enums": {},
+  "constants": {},
+  "dependencies": [
+    "bytescape-frontend/src/utils/api.ts"
+  ]
+}
