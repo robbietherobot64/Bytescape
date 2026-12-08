@@ -25,7 +25,6 @@ addictive. Full vision, scope gates, and success ladder: `VISION.md` and
 | Requirements/plans (Compound Engineering) | `docs/plans/`, learnings in `docs/solutions/` |
 | Enforcement rules (pack) | `compound-packs/bytescape/` |
 | Product reference (ship gates, screen specs) | `wiki/product/`, `wiki/design/` |
-| Tutoring curriculum (standalone) | `/home/korendian/Bytescape-learning/` (private repo, no remote) |
 | Test server quick ref (invite codes, minting) | `docs/test-server.md` |
 | Server deployment (Caddy, systemd, OAuth metadata) | `deploy/` |
 | Hosted public wiki — source, tooling, route, schedule | `wiki/` → `deploy/wiki-build.py` + `deploy/wiki-publish.sh` → `/wiki` on both hosts, daily GitLab pipeline (04:00 UTC) + main pushes touching `wiki/`; `wiki/product/code-audit.md` excluded |

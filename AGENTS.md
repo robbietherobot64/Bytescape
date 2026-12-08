@@ -52,7 +52,6 @@ Purpose: the owner builds personal understanding alongside the product. Comprehe
 - User-facing commands: `/tutor [topic]` — a tutoring session (empty arg, or "new"/"next", = the next session in the plan); `/explain [what]` — a plain-language explanation (empty arg = the current change). Plain-text triggers work identically: "tutor new", "teach me X", "explain how X works", "why is it built this way".
 - Tutoring routes to the tutor agent (`.omp/agents/tutor.md`): teaching only, read-only, never implements. If a request also asks for code changes, split it: teach first, route the build separately.
 - Learning is first-class work — not a side quest.
-- Tutoring/learning now lives in the standalone `/home/korendian/Bytescape-learning` repo (private, no remote — owner decision 2026-12-07: a learning system, not a project feature). Curriculum framework: `/home/korendian/Bytescape-learning/docs/README.md`. Journal: `/home/korendian/Bytescape-learning/docs/PROGRESS.md`. Onboarding curriculum: `/home/korendian/Bytescape-learning/curriculum/`.
 
 ## Owner communication + dispatch rules (updated 2026-12-04)
 - Deliver the answer; the final line must state exactly what awaits the owner (approval / denial / decision needed), then stop.
