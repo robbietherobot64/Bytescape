@@ -35,18 +35,52 @@
 # (deploys are idempotent; assets-before-index ordering makes web re-runs
 # safe).
 #
-# Usage: issue-deploy.sh <issue-number> [--dry-run]
+# Usage: issue-deploy.sh <issue-number> [--dry-run] [test]
+#   The optional `test` keyword (or TEST=1 in the environment) selects the
+#   TEST lane: identical sha resolution, consumed checks, and rc contract
+#   (0/1/7), but it deploys via `npm run deploy:test:web` + the test backend
+#   swap (/opt/bytescape-test, bytescape-test.service, :8081), records into
+#   the test ledger, and posts the test proof marker. The freeze file is
+#   PROD-only and is NOT consulted in test mode.
 set -euo pipefail
 
-n="${1:?usage: issue-deploy.sh <issue-number> [--dry-run]}"
+n="${1:?usage: issue-deploy.sh <issue-number> [--dry-run] [test]}"
 DRY=0
-[ "${2:-}" = "--dry-run" ] && DRY=1
+TEST_MODE=0
+[ "${TEST:-0}" = "1" ] && TEST_MODE=1
+for a in "${@:2}"; do
+  case "$a" in
+    --dry-run) DRY=1 ;;
+    test) TEST_MODE=1 ;;
+  esac
+done
 
 REPO="robbietherobot64/Bytescape"
 DEPLOY_MARKER='<!-- bytescape-pipeline-deploy -->'
+TEST_MARKER='<!-- bytescape-pipeline-deploy-test -->'
 DEPLOY_DIR="$HOME/Bytescape-dispatch/deploys"
 LEDGER="$DEPLOY_DIR/ledger"
+TEST_LEDGER="$DEPLOY_DIR/test-ledger"
 FROZEN="$DEPLOY_DIR/frozen"
+
+# Lane parameterization (owner 2026-12-07): prod path stays byte-identical
+# except for these variables; test lane swaps targets/marker/ledger only.
+MARKER="$DEPLOY_MARKER"
+if [ "$TEST_MODE" = 1 ]; then
+  MARKER="$TEST_MARKER"
+  LEDGER="$TEST_LEDGER"
+  LANE="test"
+  REMOTE_BIN="/opt/bytescape-test/bytescape-server"
+  UNIT="bytescape-test.service"
+  HEALTH_URL="localhost:8081/api/health"
+  SERVED_URL="https://test.bytescape.social/login"
+else
+  LANE="prod"
+  REMOTE_BIN="/opt/bytescape/bytescape-server"
+  UNIT="bytescape.service"
+  HEALTH_URL="localhost:8080/api/health"
+  SERVED_URL="https://bytescape.social/login"
+fi
 REPO_DIR="$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)" # repo the scripts live in
 PROD_HOST="root@test.bytescape.social"  # both sites share one box (docs/deploy.md)
 PROD_ROOT="/srv/bytescape/frontend"     # web script's typed-confirmation target
@@ -57,7 +91,8 @@ export PATH="$HOME/.local/bin:$HOME/.cargo/bin:$PATH"
 export GH_CONFIG_DIR="${GH_CONFIG_DIR:-$HOME/snap/gh/640/.config/gh}"
 
 mkdir -p "$DEPLOY_DIR"
-touch "$LEDGER"
+# DRY must not create/mutate any ledger (test-ledger stays absent under --dry-run)
+[ "$DRY" = 1 ] || touch "$LEDGER"
 
 log() { printf '%s %s\n' "$(date -u +%FT%TZ)" "$*"; }
 
@@ -67,7 +102,8 @@ export GH_TOKEN="$TOKEN"
 
 # --- skip gates ------------------------------------------------------------
 # Freeze file: one bare issue number per line, `#` comments (its own header).
-if grep -qxF "$n" "$FROZEN" 2>/dev/null; then
+# PROD-only (owner 2026-12-07): frozen issues still deploy to the TEST lane.
+if [ "$TEST_MODE" = 0 ] && grep -qxF "$n" "$FROZEN" 2>/dev/null; then
   log "deploy skip #$n: frozen (freeze file: grandfathered / owner do-not-deploy)"
   exit 0
 fi
@@ -75,6 +111,7 @@ fi
 labels=$(gh api "repos/$REPO/issues/$n" --jq '[.labels[].name] | join(",")')
 case ",$labels," in
   *,status/fixed,*) : ;;
+  *,status/fix-proposed,*) [ "$TEST_MODE" = 1 ] || { log "deploy skip #$n: status/fixed not present (labels: ${labels:-none})"; exit 0; } ;;
   *) log "deploy skip #$n: status/fixed not present (labels: ${labels:-none})"; exit 0 ;;
 esac
 
@@ -121,20 +158,20 @@ prev_line="$(grep -m1 "^$sha " "$LEDGER" || true)"
 if [ -n "$prev_line" ]; then
   prev_issue="$(sed -n 's/.*issue #\([0-9][0-9]*\).*/\1/p' <<<"$prev_line")"
   if [ -z "$prev_issue" ] || [ "$prev_issue" = "$n" ]; then
-    log "deploy skip #$n: sha $sha already in ledger for issue ${prev_issue:-unknown} — already deployed (exactly one prod deploy per fix commit)"
+    log "deploy skip #$n: sha $sha already in ledger for issue ${prev_issue:-unknown} — already deployed (exactly one $LANE deploy per fix commit)"
     exit 0
   fi
   if [ "$DRY" = 1 ]; then
     log "dry deploy #$n: sha $sha already deployed for issue #$prev_issue — would post per-issue proof comment + ledger line for #$n, exit 0"
     exit 0
   fi
-  gh api -X POST "repos/$REPO/issues/$n/comments" -f body="${DEPLOY_MARKER}"$'\n\n'"Gate-2 prod deploy proof: fix commit \`$sha\` already reached prod via the deploy for issue #$prev_issue (ledger line: \`$prev_line\`) — recorded here for issue #$n under the exactly-one-prod-deploy-per-fix-commit contract; no second deploy." >/dev/null
+  gh api -X POST "repos/$REPO/issues/$n/comments" -f body="${MARKER}"$'\n\n'"Gate-2 $LANE deploy proof: fix commit \`$sha\` already reached $LANE via the deploy for issue #$prev_issue (ledger line: \`$prev_line\`) — recorded here for issue #$n under the exactly-one-$LANE-deploy-per-fix-commit contract; no second deploy." >/dev/null
   printf '%s %s deployed issue #%s (same sha as issue #%s deploy)\n' "$sha" "$(date -u +%FT%TZ)" "$n" "$prev_issue" >>"$LEDGER"
   log "deploy #$n: sha $sha already deployed for issue #$prev_issue — per-issue proof comment + ledger line recorded (no second deploy)"
   exit 0
 fi
 if gh api "repos/$REPO/issues/$n/comments?per_page=100" --paginate \
-    | jq -rs --arg M "$DEPLOY_MARKER" --arg s "$sha" \
+    | jq -rs --arg M "$MARKER" --arg s "$sha" \
       'add | [.[] | select((.body // "") | contains($M)) | select(.body | contains($s))] | length' \
     | grep -q '^[1-9]'; then
   # Proof comment consumed it (e.g. catch-up session) — self-heal into ledger.
@@ -148,7 +185,11 @@ if gh api "repos/$REPO/issues/$n/comments?per_page=100" --paginate \
 fi
 
 if [ "$DRY" = 1 ]; then
-  log "dry deploy #$n: would prod-deploy fix commit $sha (web via deploy:prod:web, then backend rebuild+swap)"
+  if [ "$TEST_MODE" = 1 ]; then
+    log "dry test-deploy #$n: would deploy fix commit $sha to the test lane (web via deploy:test:web, then test backend rebuild+swap to $REMOTE_BIN)"
+  else
+    log "dry deploy #$n: would prod-deploy fix commit $sha (web via deploy:prod:web, then backend rebuild+swap)"
+  fi
   exit 0
 fi
 
@@ -163,42 +204,62 @@ git -C "$REPO_DIR" worktree add --detach "$WT" "$sha" >/dev/null
 ln -s "$REPO_DIR/node_modules" "$WT/node_modules"
 ln -s "$REPO_DIR/apps/web/node_modules" "$WT/apps/web/node_modules"
 
-log "deploy #$n: web — deploy:prod:web at $sha (PROD_DEPLOY=1, confirmation fed on stdin)"
-# The script's typed confirmation is the target root; parse it from the
-# script itself so there is no second copy of the path to drift.
-# Evaluate the script's own ROOT assignment (literal or ${VAR:-default}).
-confirm="$(bash -c 'PROD_ROOT='"$PROD_ROOT"'; eval "$(grep -m1 "^ROOT=" "$1")"; printf %s "$ROOT"' _ "$WT/scripts/deploy-web-prod.sh")"
-[ "$confirm" = "$PROD_ROOT" ] || { log "deploy fail #$n: unexpected ROOT '$confirm' in deploy script"; exit 1; }
-( cd "$WT" && printf '%s\n' "$confirm" | PROD_DEPLOY=1 npm run deploy:prod:web )
+if [ "$TEST_MODE" = 1 ]; then
+  log "deploy #$n: web — deploy:test:web at $sha (test lane, mirror of scripts/deploy-web-test.sh)"
+  ( cd "$WT" && npm run deploy:test:web )
+else
+  log "deploy #$n: web — deploy:prod:web at $sha (PROD_DEPLOY=1, confirmation fed on stdin)"
+  # The script's typed confirmation is the target root; parse it from the
+  # script itself so there is no second copy of the path to drift.
+  # Evaluate the script's own ROOT assignment (literal or ${VAR:-default}).
+  confirm="$(bash -c 'PROD_ROOT='"$PROD_ROOT"'; eval "$(grep -m1 "^ROOT=" "$1")"; printf %s "$ROOT"' _ "$WT/scripts/deploy-web-prod.sh")"
+  [ "$confirm" = "$PROD_ROOT" ] || { log "deploy fail #$n: unexpected ROOT '$confirm' in deploy script"; exit 1; }
+  ( cd "$WT" && printf '%s\n' "$confirm" | PROD_DEPLOY=1 npm run deploy:prod:web )
+fi
 
 log "deploy #$n: backend — cargo build at $sha (shared target dir)"
 ( cd "$WT/bytescape-server" && CARGO_TARGET_DIR="$REPO_DIR/bytescape-server/target" \
     cargo build --release )
 
-log "deploy #$n: backend swap on $PROD_HOST (/opt/bytescape/bytescape-server, backup→.new→mv→restart)"
+log "deploy #$n: backend swap on $PROD_HOST ($REMOTE_BIN, backup→.new→mv→restart $UNIT)"
 ssh -o BatchMode=yes -o ConnectTimeout=15 "$PROD_HOST" \
-  "cp -a /opt/bytescape/bytescape-server /opt/bytescape/bytescape-server.bak.\$(date +%Y%m%d-%H%M%S)"
+  "cp -a $REMOTE_BIN $REMOTE_BIN.bak.\$(date +%Y%m%d-%H%M%S)"
 scp -o BatchMode=yes -o ConnectTimeout=15 \
   "$REPO_DIR/bytescape-server/target/release/bytescape-server" \
-  "$PROD_HOST:/opt/bytescape/bytescape-server.new"
+  "$PROD_HOST:$REMOTE_BIN.new"
 ssh -o BatchMode=yes -o ConnectTimeout=15 "$PROD_HOST" \
-  'chmod +x /opt/bytescape/bytescape-server.new && \
-   mv /opt/bytescape/bytescape-server.new /opt/bytescape/bytescape-server && \
-   systemctl restart bytescape.service'
+  "chmod +x $REMOTE_BIN.new && \
+   mv $REMOTE_BIN.new $REMOTE_BIN && \
+   systemctl restart $UNIT"
 
-log "deploy #$n: verify — backend health (localhost:8080 on box) + served web bundle"
+log "deploy #$n: verify — backend health ($HEALTH_URL on box) + served web bundle"
 health=""
 for _ in 1 2 3 4 5 6 7 8 9 10; do
   health="$(ssh -o BatchMode=yes -o ConnectTimeout=15 "$PROD_HOST" \
-    'curl -fsS localhost:8080/api/health' 2>/dev/null)" && break
+    "curl -fsS $HEALTH_URL" 2>/dev/null)" && break
   sleep 2
 done
 [ -n "$health" ] || { log "deploy fail #$n: backend health check never passed after restart"; exit 1; }
-served="$(curl -fsS https://bytescape.social/login | grep -o 'index-[A-Za-z0-9_-]*\.js' | head -1)"
+served="$(curl -fsS "$SERVED_URL" | grep -o 'index-[A-Za-z0-9_-]*\.js' | head -1)"
 [ -n "$served" ] || { log "deploy fail #$n: could not read served bundle hash"; exit 1; }
 log "deploy #$n: health=$health served=$served"
 
+# Test-lane probe receipts (owner 2026-12-07): content-type on /login and
+# /oauth/client-metadata.json, carried verbatim in the test proof comment.
+if [ "$TEST_MODE" = 1 ]; then
+  probe_login="$(curl -sI https://test.bytescape.social/login \
+    | tr -d '\r' | grep -i '^content-type:' | head -1)"
+  probe_meta="$(curl -sI https://test.bytescape.social/oauth/client-metadata.json \
+    | tr -d '\r' | grep -i '^content-type:' | head -1)"
+  [ -n "$probe_login" ] && [ -n "$probe_meta" ] \
+    || { log "deploy fail #$n: test probe receipts empty (login='$probe_login' meta='$probe_meta')"; exit 1; }
+fi
+
 # --- record: ledger FIRST, then proof comment (both = consumed) ------------
 printf '%s %s deployed issue #%s\n' "$sha" "$(date -u +%FT%TZ)" "$n" >>"$LEDGER"
-gh api -X POST "repos/$REPO/issues/$n/comments" -f body="${DEPLOY_MARKER}"$'\n\n'"Gate-2 prod deploy: fix commit \`$sha\` deployed (issue #$n) — web bundle \`$served\` served from bytescape.social, backend rebuilt at \`$sha\` and health-checked (\`$health\`). Exactly one prod deploy per fix commit; recorded in the deploy ledger." >/dev/null
-log "deploy #$n: done — sha $sha ledgered + proof comment posted"
+if [ "$TEST_MODE" = 1 ]; then
+  gh api -X POST "repos/$REPO/issues/$n/comments" -f body="${MARKER}"$'\n\n'"Gate-2 test deploy proof: fix commit \`$sha\` deployed to the TEST lane (issue #$n) — web bundle \`$served\` served from test.bytescape.social, backend rebuilt at \`$sha\` and health-checked (\`$health\`, localhost:8081); probes: \`$probe_login\` / \`$probe_meta\`. Recorded in the test-ledger (test gate; prod remains gated)." >/dev/null
+else
+  gh api -X POST "repos/$REPO/issues/$n/comments" -f body="${DEPLOY_MARKER}"$'\n\n'"Gate-2 prod deploy: fix commit \`$sha\` deployed (issue #$n) — web bundle \`$served\` served from bytescape.social, backend rebuilt at \`$sha\` and health-checked (\`$health\`). Exactly one prod deploy per fix commit; recorded in the deploy ledger." >/dev/null
+fi
+log "deploy #$n: done — sha $sha ledgered ($LANE ledger) + $LANE proof comment posted"

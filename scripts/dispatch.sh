@@ -8,6 +8,8 @@ DRY=0; for a in "$@"; do case "$a" in --dry-run) DRY=1 ;; esac; done
 REPO="robbietherobot64/Bytescape"
 DEPLOY_SH="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)/issue-deploy.sh"
 LOG_DIR=/home/korendian/Bytescape-dispatch/logs; LOG="$LOG_DIR/loop.log"
+TEST_MARKER='<!-- bytescape-pipeline-deploy-test -->'
+TEST_LEDGER="$HOME/Bytescape-dispatch/deploys/test-ledger"
 export GH_CONFIG_DIR="${GH_CONFIG_DIR:-$HOME/snap/gh/640/.config/gh}"
 export PATH="$HOME/.local/bin:$PATH"
 
@@ -328,7 +330,38 @@ $cite" --jq '.id' >/dev/null
   fi
 
   case ",$L," in
-    *,status/fix-proposed,*) log "skip #$n: awaiting gate 2 (fix-proposed)"; continue ;;  # awaiting gate 2
+    *,status/fix-proposed,*)
+      # Gate-2 pre-deploy (owner 2026-12-07): a status/fix-proposed issue must
+      # reach the TEST lane with a test-proof comment + test-ledger line before
+      # gate 2; prod stays frozen-gated. Test-mode rc contract mirrors prod
+      # (0 consumed/deployed, 1 retry next tick, 7 park).
+      if [ "$DRY" = 1 ]; then
+        log "dry test-deploy #$n: would run issue-deploy.sh $n test (unless test proof already exists)"
+        continue
+      fi
+      test_done=0
+      if api "repos/$REPO/issues/$n/comments?per_page=100" --paginate \
+        | jq -rs --arg M "$TEST_MARKER" \
+          'add | [.[] | select((.body // "") | contains($M))] | length' \
+          | grep -q '^[1-9]'; then
+        test_done=1
+      elif grep -qE "issue #$n( |$)" "$TEST_LEDGER" 2>/dev/null; then
+        test_done=1
+      fi
+      if [ "$test_done" = 1 ]; then
+        log "skip #$n: test proof present (awaiting gate 2)"
+        continue
+      fi
+      td_rc=0
+      "$DEPLOY_SH" "$n" test || td_rc=$?
+      case "$td_rc" in
+        0) log "test deployed #$n" ;;
+        7) park "$n" "fix-proposed but nothing deployable"; parks=$((parks+1)) ;;
+        1) log "test deploy pending #$n" ;;
+        *) log "test deploy pending #$n (rc=$td_rc)" ;;
+      esac
+      continue
+      ;;
   esac
 
   # (a) dispatch: gate-1 approved, status/needs-fix (crash retry — re-added by

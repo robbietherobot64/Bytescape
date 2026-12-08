@@ -38,7 +38,12 @@ status/approved
 status/agent-working
     │ agent: branch + MR/PR + template comment + flips →
     ▼
-status/fix-proposed                      ◄── GATE 2 (review the fix)
+status/fix-proposed ──► scripted test deploy ──► ◄── GATE 2 (review the fix)
+    │           (issue-deploy.sh <n> test: test lane web+backend,
+    │            <!-- bytescape-pipeline-deploy-test --> proof comment +
+    │            test-ledger line — required BEFORE gate 2, 2026-12-07;
+    │            prod deploy after gate 2 stays frozen-gated; freeze file
+    │            is PROD-only, prod-gate frozen list `12 56 67-76` unchanged)
     │ approve: owner merges, closes → status/fixed
     │ deny: owner comment = notes, flip → status/fix-rejected
     ▼                                        │
