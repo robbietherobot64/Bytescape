@@ -31,7 +31,7 @@ No stages, checkpoints, or memlogs. The user's explicit instruction always wins.
 - **Outputs go to their domain home:** status/decisions/vision → repo root; CE
   plans/learnings → `docs/`; specs → `openspec/`; product docs → `wiki/`. No
   scattered ad-hoc locations.
-- **Merge-on-done (2026-12-04):** completed work merges into `rewrite/v2` immediately —
+- **Merge-on-done (2026-12-04, updated 2026-12-08):** completed work merges into `main` and pushes `main` to GitHub on done —
   no long-lived side branches. One canonical checkout (`/home/korendian/Bytescape`);
   temporary worktrees are removed when their branch merges.
 <!-- process:end -->
@@ -66,7 +66,7 @@ Precedence: newest owner message > this file (latest wording) > other memory cop
 1. Turn classification - first line of every reply: [ANSWER], [DIRECTIVE], or [AMBIGUOUS] (ambiguous defaults to question until the owner says otherwise). [ANSWER] = zero tool calls (not even reads), the deliverable is the answer; a plan is part of the answer, not a work order. Work starts only on explicit work words ("execute", "do it", "dispatch", "proceed").
 2. Dispatch authorization (hybrid gate, owner 2026-12-04): direct terminal prompts -> every vibe_spawn/vibe_send waits for per-call owner approval (tools.approval prompt). GitHub-issue-triggered dispatch -> proceeds autonomously, no user input required. Owner present -> per-call requests are expected and fine.
 3. "Stop" / "unspawn" = vibe_kill running workers immediately, park their board items blocked "Halted by owner directive <date>", report fleet state, then wait.
-4. NEVER push to any remote without explicit owner approval. Never raw-rsync deploys. Prod DB SELECT-only. Design decisions come from the owner.
+4. NEVER push to any remote without explicit owner approval. Never raw-rsync deploys. Prod DB SELECT-only. Design decisions come from the owner. (2026-12-08: owner authorized main-branch merges+pushes as part of merge-on-done; all other pushes still require explicit approval)
 5. Violation protocol: caught acting on an [ANSWER] turn -> kill/revert immediately, name the lost directive in the reply, log the incident below.
 6. Reports: terse, evidence-first, emoji start; end work-run reports with "standing directives checked: <list>".
 7. Commit-on-done (owner 2026-12-05): fixes are committed as soon as they are done - no fix work is left uncommitted; commits are local only, pushes still require explicit owner approval.

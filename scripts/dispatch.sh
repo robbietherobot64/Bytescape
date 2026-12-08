@@ -161,7 +161,7 @@ Follow AGENTS.md \"Issue-state truth (enforced)\" EXACTLY:
 0. CLAIM GUARD: gh issue view '"'"'" + $n + "'"'"' --json comments — if a \"dispatch started\" comment is NEWER than the newest '"'"'" + $m + "'"'"' comment, another agent claimed: reply only \"dispatch claimed #" + $n + "\" and exit.
 1. FIRST: post comment body EXACTLY: dispatch started <omp-session-id> <ISO-8601 now>. Setup: export GH_CONFIG_DIR=/home/korendian/snap/gh/640/.config/gh; token via `gh auth token` — NEVER echo it. Then gh issue edit '"'"'" + $n + "'"'"' --add-label status/agent-working.
 2. DEDUP: if fix evidence already landed, annotate it — no rework.
-3. WORK (only if a code fix is required): git -C /home/korendian/Bytescape worktree add $HOME/Bytescape-dispatch/wt/gh-" + $n + " rewrite/v2; branch fix/gh-" + $n + "-<slug>; fix; commit LOCALLY — NEVER push (owner-gated); remove the worktree, keep the branch.
+3. WORK (only if a code fix is required): git -C /home/korendian/Bytescape worktree add $HOME/Bytescape-dispatch/wt/gh-" + $n + " main; branch fix/gh-" + $n + "-<slug>; fix; commit LOCALLY — NEVER push (owner-gated); remove the worktree, keep the branch.
 4. END (REQUIRED): post an evidence comment (files, commands, commit hashes, capability IDs per docs/CAPABILITIES.md or \"undetermined\") or an explicit no-fix-found comment; then gh issue edit '"'"'" + $n + "'"'"' --add-label status/fix-proposed --remove-label status/agent-working. NEVER touch owner-only gate labels: status/approved, status/fixed, status/declined.
 Constraints: no remote pushes; no raw rsync; prod DB SELECT-only; never print credentials. End with: dispatch done #" + $n + " <outcome>"'
 }

@@ -46,6 +46,9 @@ PROD_DEPLOY=1 npm run deploy:prod:web
 root it is about to write, and requires the operator to type the target host
 name before it builds or copies anything. Do not bypass it.
 
+Deploys build from `main` — merge completed work into `main` (canonical branch
+since 2026-12-08) before running any deploy script.
+
 ### The sync set — what `deploy:*:web` copies, and in what order
 
 Both web deploy scripts copy, per file (never a whole-tree raw `rsync`):
