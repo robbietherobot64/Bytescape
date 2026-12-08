@@ -1,19 +1,31 @@
 #!/usr/bin/env bash
 # issue-deploy.sh — production deploy for a gate-2-passed (status/fixed)
-# issue. Owner/agent-invoked manually (docs/deploy.md flow); the 2026-12-06
-# lean cutover removed the old class-D loop invocation — dispatch.sh never
-# calls this. Ledger/frozen/proof-comment gates below still apply.
+# issue. Invoked by dispatch.sh's terminal-close branch BEFORE closing the
+# issue (owner directive 2026-12-07: "fixed" = pushed to prod) and manually
+# (docs/deploy.md flow). Ledger/frozen/proof-comment gates below still apply.
+#
+# Exit codes (dispatch.sh terminal branch contract):
+#   0 = deployed / already consumed / frozen / label-gate skip -> may close
+#   1 = deploy attempt failed -> caller leaves the issue open, next 2-min
+#       tick retries (deploys are idempotent)
+#   7 = nothing deployable -> caller parks "fixed but nothing deployable
+#       — needs human"
 #
 # Contract: EXACTLY ONE prod deploy per fix commit. Consumed shas live in
 # $LEDGER (sha-first lines) AND/OR as an on-issue proof comment carrying
 # $DEPLOY_MARKER + the sha — either counts as consumed (owner: implement
-# BOTH). The freeze file ($FROZEN) is a second, independent skip (owner
-# do-not-deploy / grandfathered issues).
+# BOTH), and both are PER ISSUE (a sha ledgered for another issue records a
+# thin per-issue proof here instead of a second deploy). The freeze file
+# ($FROZEN) is a second, independent skip (owner do-not-deploy / grandfathered
+# issues).
 #
-# Resolution: newest fix/gh-<n>-* branch head (committer date) if fix branches
-# exist; else rewrite/v2 head ONLY when the issue carries a merged-PR proof
-# comment ("PR merged:"); else nothing to deploy (local log, no comment, no
-# ledger write — owner: safe no-op for the no-branch path).
+# Resolution (merge-on-done convention — fixes merge into rewrite/v2 and fix
+# branches may be deleted): (a) newest fix/gh-<n>-* branch head (committer
+# date) if fix branches exist; (b) else rewrite/v2 head when a fix commit sha
+# cited in the issue's comments is an ancestor of rewrite/v2 (the merge landed
+# it — deploys everything merged so far incl. this fix); (c) else nothing
+# deployable: ONE log line `deploy fail #<n>: nothing deployable`, exit 7
+# (no comment, no ledger write).
 #
 # Deploy: web first, then backend, reusing the sanctioned deploy scripts and
 # docs/deploy.md's backup→.new→mv→restart pattern. The web script's typed
@@ -67,6 +79,7 @@ case ",$labels," in
 esac
 
 # --- resolve fix sha -------------------------------------------------------
+# (a) newest fix branch head, if any fix/gh-<n>-* branch still exists
 sha=""
 while read -r cand; do
   [ -n "$cand" ] && { sha="$cand"; break; }
@@ -74,28 +87,61 @@ done < <(git -C "$REPO_DIR" for-each-ref --sort=-committerdate \
            --format='%(objectname)' "refs/heads/fix/gh-$n-*")
 
 if [ -z "$sha" ]; then
-  # No fix branch: only rewrite/v2 head counts as "fix already merged" when
-  # the issue carries a fix-pr-verify merged-PR proof. Otherwise log-only.
-  if gh api "repos/$REPO/issues/$n/comments?per_page=100" --paginate \
-      | jq -rs '[.[] | select(.body | contains("PR merged:"))] | length' | grep -q '^[1-9]'; then
-    sha="$(git -C "$REPO_DIR" rev-parse rewrite/v2)"
-    log "deploy #$n: no fix branch — merged-PR proof present, resolving rewrite/v2 head $sha"
-  else
-    log "deploy skip #$n: no fix branch and no merged-PR proof — nothing to deploy (local log only)"
-    exit 0
-  fi
+  # (b) merge-on-done: branch deleted after merge, but the issue's comments
+  # cite a fix commit that IS contained in rewrite/v2 -> deploy rewrite/v2
+  # head (everything merged so far, incl. this fix).
+  head_sha="$(git -C "$REPO_DIR" rev-parse rewrite/v2)"
+  while read -r c; do
+    [ -n "$c" ] || continue
+    full="$(git -C "$REPO_DIR" rev-parse --verify --quiet "$c^{commit}" 2>/dev/null || true)"
+    [ -n "$full" ] || continue
+    if git -C "$REPO_DIR" merge-base --is-ancestor "$full" "$head_sha"; then
+      sha="$head_sha"
+      log "deploy #$n: no fix branch — comment sha $full is an ancestor of rewrite/v2, resolving rewrite/v2 head $sha"
+      break
+    fi
+  done < <(gh api "repos/$REPO/issues/$n/comments?per_page=100" --paginate \
+             | jq -rs 'add | map(.body // "") | join("\n")' \
+             | grep -oE '\b[0-9a-f]{7,40}\b' | sort -u || true)
+fi
+
+if [ -z "$sha" ]; then
+  # (c) nothing deployable — exit 7 (no comment, no ledger write)
+  log "deploy fail #$n: nothing deployable"
+  exit 7
 fi
 
 # --- consumed checks (ledger OR on-issue proof marker, either counts) ------
-if grep -q "^$sha" "$LEDGER"; then
-  log "deploy skip #$n: sha $sha already in ledger — already deployed (exactly one prod deploy per fix commit)"
+# Per-issue aware (owner 2026-12-07): sha ledgered for THIS issue -> skip;
+# sha ledgered for a DIFFERENT issue already reached prod there — post a thin
+# proof comment on THIS issue referencing that deploy, append a ledger line
+# for THIS issue too (both = consumed for #<n>), exit 0 so the close proceeds
+# with per-issue proof and NO second deploy.
+prev_line="$(grep -m1 "^$sha " "$LEDGER" || true)"
+if [ -n "$prev_line" ]; then
+  prev_issue="$(sed -n 's/.*issue #\([0-9][0-9]*\).*/\1/p' <<<"$prev_line")"
+  if [ -z "$prev_issue" ] || [ "$prev_issue" = "$n" ]; then
+    log "deploy skip #$n: sha $sha already in ledger for issue ${prev_issue:-unknown} — already deployed (exactly one prod deploy per fix commit)"
+    exit 0
+  fi
+  if [ "$DRY" = 1 ]; then
+    log "dry deploy #$n: sha $sha already deployed for issue #$prev_issue — would post per-issue proof comment + ledger line for #$n, exit 0"
+    exit 0
+  fi
+  gh api -X POST "repos/$REPO/issues/$n/comments" -f body="${DEPLOY_MARKER}"$'\n\n'"Gate-2 prod deploy proof: fix commit \`$sha\` already reached prod via the deploy for issue #$prev_issue (ledger line: \`$prev_line\`) — recorded here for issue #$n under the exactly-one-prod-deploy-per-fix-commit contract; no second deploy." >/dev/null
+  printf '%s %s deployed issue #%s (same sha as issue #%s deploy)\n' "$sha" "$(date -u +%FT%TZ)" "$n" "$prev_issue" >>"$LEDGER"
+  log "deploy #$n: sha $sha already deployed for issue #$prev_issue — per-issue proof comment + ledger line recorded (no second deploy)"
   exit 0
 fi
 if gh api "repos/$REPO/issues/$n/comments?per_page=100" --paginate \
     | jq -rs --arg M "$DEPLOY_MARKER" --arg s "$sha" \
-      '[.[] | select(.body | contains($M)) | select(.body | contains($s))] | length' \
+      'add | [.[] | select((.body // "") | contains($M)) | select(.body | contains($s))] | length' \
     | grep -q '^[1-9]'; then
   # Proof comment consumed it (e.g. catch-up session) — self-heal into ledger.
+  if [ "$DRY" = 1 ]; then
+    log "dry deploy #$n: sha $sha found in on-issue proof comment — already deployed (dry: ledger self-heal skipped)"
+    exit 0
+  fi
   printf '%s %s proof-comment issue #%s\n' "$sha" "$(date -u +%FT%TZ)" "$n" >>"$LEDGER"
   log "deploy skip #$n: sha $sha found in on-issue proof comment — already deployed (ledger updated)"
   exit 0

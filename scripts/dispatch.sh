@@ -6,6 +6,7 @@
 set -euo pipefail
 DRY=0; for a in "$@"; do case "$a" in --dry-run) DRY=1 ;; esac; done
 REPO="robbietherobot64/Bytescape"
+DEPLOY_SH="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)/issue-deploy.sh"
 LOG_DIR=/home/korendian/Bytescape-dispatch/logs; LOG="$LOG_DIR/loop.log"
 export GH_CONFIG_DIR="${GH_CONFIG_DIR:-$HOME/snap/gh/640/.config/gh}"
 export PATH="$HOME/.local/bin:$PATH"
@@ -188,13 +189,36 @@ park() { # $1=n $2=truthful reason — I3/I1: triage + strip other status labels
 
 mapfile -t ISSUES < <(api "repos/$REPO/issues?state=open&per_page=100" --paginate | jq -rs 'add |
   .[] | select(any(.labels[]?; (.name | startswith("status/")))) | "\(.number)\t\([.labels[].name]|join(","))"')
-scanned=${#ISSUES[@]}; disp=0; deny=0; crash=0; parks=0
+scanned=${#ISSUES[@]}; disp=0; deny=0; crash=0; parks=0; dep=0
 for row in "${ISSUES[@]}"; do
   n=${row%%$'\t'*}; L=${row#*$'\t'}
   label_normalize "$n"   # collapse accumulated status/* labels before branch matching
   if [[ ",$L," == *,status/fixed,* || ",$L," == *,status/declined,* ]]; then   # terminal gate: comment + close (was fix-loop.yml terminal job)
     term=status/fixed; tmsg="**Ticket fixed — gate 2 passed.** Closing."
     if [[ ",$L," == *,status/declined,* ]]; then term=status/declined; tmsg="**Declined — gate 1 denied.** Owner notes are in the comment(s) above. Closing as won't-do."; fi
+    if [[ ",$L," == *,status/fixed,* ]]; then
+      # fixed = pushed to prod (owner directive 2026-12-07): deploy BEFORE close.
+      # issue-deploy.sh contract: 0 = deployed/consumed/skipped/frozen -> close;
+      # 1 = deploy failed -> leave open, next 2-min tick retries (||-guard keeps
+      # set -euo pipefail from aborting the loop); 7 = nothing deployable -> park.
+      deploy_rc=0
+      if [ "$DRY" = 1 ]; then
+        "$DEPLOY_SH" "$n" --dry-run >>"$LOG" 2>&1 || deploy_rc=$?
+        log "dry deploy #$n: rc=$deploy_rc before terminal close source=$SRC"
+      else
+        "$DEPLOY_SH" "$n" >>"$LOG" 2>&1 || deploy_rc=$?
+      fi
+      if [ "$deploy_rc" -eq 7 ]; then
+        if [ "$DRY" = 1 ]; then log "dry park #$n: fixed but nothing deployable — needs human source=$SRC"; else
+          park "$n" "fixed but nothing deployable — needs human"
+        fi
+        continue
+      elif [ "$deploy_rc" -ne 0 ]; then
+        log "deploy pending #$n (rc=$deploy_rc) — left open, retry next tick source=$SRC"
+        continue
+      fi
+      dep=$((dep+1))
+    fi   # status/declined closes immediately, no deploy
     if [ "$DRY" = 1 ]; then log "dry terminal #$n: $term -> closed source=$SRC"; continue; fi
     args=(); while IFS= read -r l; do [ -n "$l" ] && [ "$l" != "$term" ] && args+=(--remove-label "$l"); done \
       < <(api "repos/$REPO/issues/$n" --jq '[.labels[].name | select(startswith("status/"))] | .[]')
@@ -318,4 +342,4 @@ $cite" --jq '.id' >/dev/null
     spawn "$n" "$reason"; disp=$((disp+1))
   else log "skip #$n: no dispatchable state ($L)"; fi
 done
-log "loop: $scanned scanned, deny=$deny crash=$crash dispatch=$disp park=$parks"
+log "loop: $scanned scanned, deny=$deny crash=$crash dispatch=$disp deploy=$dep park=$parks"
