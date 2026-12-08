@@ -1046,3 +1046,124 @@ describe('story caption tap backstop (owner issue #23, round 3)', () => {
     expect(pauseSpy).toHaveBeenCalledTimes(1);
   });
 });
+
+// ── #18 round 2: story video teardown ──────────────────────────────────
+// jsdom has no MediaSource, so the HLS branch is unreachable without faking
+// the module. The fake is file-wide (vitest hoists vi.mock); it defaults to
+// real-world jsdom behavior (isSupported() false), so every other test in
+// this file keeps taking the native-src path unchanged.
+const hlsMock = vi.hoisted(() => {
+  const state = { supported: false, instances: [] as Array<{ src: string | null; destroyed: boolean }> };
+  class FakeHls {
+    src: string | null = null;
+    destroyed = false;
+    constructor(_cfg?: unknown) {
+      state.instances.push(this);
+    }
+    static isSupported() {
+      return state.supported;
+    }
+    loadSource(u: string) {
+      this.src = u;
+    }
+    attachMedia(_el: unknown) {}
+    destroy() {
+      this.destroyed = true;
+    }
+  }
+  return { state, FakeHls };
+});
+vi.mock('hls.js', () => ({ default: hlsMock.FakeHls }));
+
+describe('story video teardown and source swap (owner issue #18, round 2)', () => {
+  routes.set('/api/stories/seenPOST', () => ({ status: 200, body: { ok: true } }));
+
+  const storyAuthor = { did: 'did:plc:x', handle: 'story.test', display_name: 'S', avatar: null };
+  const baseStoryItem: StoryItem = {
+    kind: 'story',
+    uri: 'story://1',
+    author_did: 'did:plc:x',
+    created_at: '2026-11-20T12:00:00Z',
+    expires_at: null,
+    active_from: null,
+    pinned: false,
+    text: '',
+    media: null,
+    music_url: null,
+    is_live: false,
+    style: null,
+    can_react: true,
+    can_reply: true,
+    like_count: 0,
+    repost_count: 0,
+    reply_count: 0,
+  };
+
+  afterEach(() => {
+    hlsMock.state.supported = false;
+    hlsMock.state.instances.length = 0;
+    vi.restoreAllMocks();
+  });
+
+  const videoStoryItem = (n: number, url: string): StoryItem => ({
+    ...baseStoryItem,
+    uri: `story://18-${n}`,
+    media: [{ type: 'video', cid: `bafy18${n}`, mime_type: 'video/mp4', alt: '', duration: 12, url }],
+  });
+
+  // Right-third click on the body -> next(). jsdom rects are all zero, so
+  // stub the body rect (900px) and click at clientX 800 (past 2/3 width).
+  async function clickNext() {
+    const body = container.querySelector('.story-viewer-body') as HTMLElement;
+    vi.spyOn(body, 'getBoundingClientRect').mockReturnValue({
+      left: 0, top: 0, width: 900, height: 600, right: 900, bottom: 600, x: 0, y: 0,
+      toJSON: () => ({}),
+    } as DOMRect);
+    await act(async () => {
+      body.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true, clientX: 800, clientY: 300 }));
+      await tick();
+      await tick();
+    });
+  }
+
+  it('navigating between mp4 stories swaps the source on the reused video element', async () => {
+    vi.spyOn(HTMLMediaElement.prototype, 'play').mockImplementation(() => Promise.resolve());
+    const items = [
+      videoStoryItem(1, 'https://cdn.test/one.mp4'),
+      videoStoryItem(2, 'https://cdn.test/two.mp4'),
+    ];
+    const group: StoryGroup = { author: storyAuthor, seen: false, items };
+    await mount(createElement(StoryViewer, { groups: [group], startGroup: 0, onClose: () => {} }));
+
+    const video = container.querySelector('video') as HTMLVideoElement;
+    expect(video.getAttribute('src')).toBe('https://cdn.test/one.mp4');
+    // The current item renders unkeyed (StoryMedia at a fixed position), so
+    // navigation re-runs the media effect on the SAME element — the exact
+    // setup that let stacked players black out every story after the first.
+    await clickNext();
+    expect(video.getAttribute('src')).toBe('https://cdn.test/two.mp4');
+  });
+
+  it('tears down the previous Hls instance before the next story attaches (#18 black screen)', async () => {
+    hlsMock.state.supported = true;
+    vi.spyOn(HTMLMediaElement.prototype, 'play').mockImplementation(() => Promise.resolve());
+    const items = [
+      videoStoryItem(3, 'https://cdn.test/one.m3u8'),
+      videoStoryItem(4, 'https://cdn.test/two.m3u8'),
+    ];
+    const group: StoryGroup = { author: storyAuthor, seen: false, items };
+    await mount(createElement(StoryViewer, { groups: [group], startGroup: 0, onClose: () => {} }));
+
+    expect(hlsMock.state.instances).toHaveLength(1);
+    expect(hlsMock.state.instances[0].src).toBe('https://cdn.test/one.m3u8');
+
+    await clickNext();
+
+    expect(hlsMock.state.instances).toHaveLength(2);
+    // RED before the fix: the old code returned its cleanup from inside
+    // `import('hls.js').then(...)`, React never registered it, and the first
+    // instance stayed live on the reused element beside the new one.
+    expect(hlsMock.state.instances[0].destroyed).toBe(true);
+    expect(hlsMock.state.instances[1].src).toBe('https://cdn.test/two.m3u8');
+  });
+});

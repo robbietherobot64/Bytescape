@@ -712,6 +712,20 @@ async fn resolve_pds_endpoint_cached(did: &str) -> Option<String> {
     Some(endpoint)
 }
 
+/// Post-cutover DID for a pre-cutover one: `state='done'` rows already had
+/// their `pds_blobs` moved by `reidentify::migrate_account`, so a straight
+/// mapping lookup is enough (see migration 091).
+async fn reidentified_did(db: &sqlx::PgPool, old_did: &str) -> Result<Option<String>, crate::error::AppError> {
+    let row: Option<(String,)> = sqlx::query_as(
+        "SELECT new_did FROM pds_did_reidentify WHERE old_did = $1 AND state = 'done' AND new_did IS NOT NULL",
+    )
+    .bind(old_did)
+    .fetch_optional(db)
+    .await
+    .map_err(|e| crate::error::AppError::Internal(format!("reidentify lookup failed: {e}")))?;
+    Ok(row.map(|(d,)| d))
+}
+
 /// com.atproto.sync.getBlob — public blob read. Supports Range requests
 /// (video elements, iOS Safari especially, require them for playback).
 async fn get_blob(
@@ -723,7 +737,18 @@ async fn get_blob(
         .get(axum::http::header::RANGE)
         .and_then(|v| v.to_str().ok())
         .map(|s| s.to_string());
-    if let Some((mime, bytes)) = get_blob_internal(&state.db, &q.did, &q.cid).await? {
+    // Story rows written before the did:web -> did:plc re-identify still
+    // address blobs under the old did, but cutover moved the bytes to the
+    // new one - direct lookup misses and relay 404s -> black story video (#18).
+    let mut did = q.did.clone();
+    let mut local = get_blob_internal(&state.db, &did, &q.cid).await?;
+    if local.is_none() {
+        if let Some(new_did) = reidentified_did(&state.db, &did).await? {
+            did = new_did;
+            local = get_blob_internal(&state.db, &did, &q.cid).await?;
+        }
+    }
+    if let Some((mime, bytes)) = local {
         return local_blob_response(mime, bytes, range.as_deref());
     }
     // External authors keep blobs on their own PDS — relay them (streamed;
@@ -734,7 +759,7 @@ async fn get_blob(
     // black viewer.
     let acct: Option<crate::db::accounts::LinkedAccountRow> =
         sqlx::query_as("SELECT * FROM linked_accounts WHERE external_id = $1 LIMIT 1")
-            .bind(&q.did)
+            .bind(&did)
             .fetch_optional(&state.db)
             .await
             .map_err(|e| crate::error::AppError::Internal(format!("blob lookup failed: {e}")))?
@@ -743,13 +768,13 @@ async fn get_blob(
         .as_ref()
         .map(|a| crate::oauth::bluesky::get_pds_url(&a.metadata));
     if pds.is_none() {
-        pds = resolve_pds_endpoint_cached(&q.did).await;
+        pds = resolve_pds_endpoint_cached(&did).await;
     }
     if let Some(pds) = pds {
         let url = format!(
             "{}/xrpc/com.atproto.sync.getBlob?did={}&cid={}",
             pds,
-            urlencoding::encode(&q.did),
+            urlencoding::encode(&did),
             urlencoding::encode(&q.cid)
         );
         // PDS URL comes from the author's DID document — attacker-influenced.
@@ -1020,6 +1045,62 @@ mod blob_response_tests {
         assert_eq!(parse_range("bytes=7-"), Some((7, u64::MAX)));
         assert_eq!(parse_range("bytes=-99"), None); // suffix ranges unsupported
         assert_eq!(parse_range("items=0-9"), None);
+    }
+
+    /// #18: story rows written before the did:web -> did:plc cutover still
+    /// address blobs under the old did, but the bytes moved at cutover.
+    /// get_blob must follow a `state='done'` re-identify mapping on a local
+    /// miss instead of relaying to a DID that no longer owns the blob (404
+    /// -> black story video).
+    #[tokio::test]
+    async fn get_blob_follows_done_reidentify_mapping() {
+        let Some(pool) = crate::ap::testutil::connect_pool().await else { return };
+        let Some(state) = crate::ap::testutil::test_state(&pool) else { return };
+
+        let s = crate::ap::testutil::unique();
+        let old_did = format!("did:web:stale-{s}.invalid");
+        let new_did = format!("did:plc:minted-{s}");
+        let payload = b"story-video-bytes";
+        let (cid, _) = put_blob_internal(&pool, &new_did, payload, "video/mp4")
+            .await
+            .expect("seed blob under new did");
+        sqlx::query(
+            "INSERT INTO pds_did_reidentify (old_did, new_did, state, finished_at)
+             VALUES ($1, $2, 'done', now())",
+        )
+        .bind(&old_did)
+        .bind(&new_did)
+        .execute(&pool)
+        .await
+        .expect("seed mapping");
+
+        let app = routes().with_state(state);
+        let req = axum::http::Request::builder()
+            .method("GET")
+            .uri(format!(
+                "/xrpc/com.atproto.sync.getBlob?did={}&cid={}",
+                urlencoding::encode(&old_did),
+                urlencoding::encode(&cid)
+            ))
+            .body(axum::body::Body::empty())
+            .expect("request");
+        let resp = tower::ServiceExt::oneshot(app, req).await.expect("oneshot");
+        let status = resp.status().as_u16();
+        let body = body_bytes(resp).await;
+
+        // Cleanup before asserts so a failure leaves no fixture rows behind.
+        let _ = sqlx::query("DELETE FROM pds_did_reidentify WHERE old_did = $1")
+            .bind(&old_did)
+            .execute(&pool)
+            .await;
+        let _ = sqlx::query("DELETE FROM pds_blobs WHERE did = $1 AND cid = $2")
+            .bind(&new_did)
+            .bind(&cid)
+            .execute(&pool)
+            .await;
+
+        assert_eq!(status, 200, "stale pre-cutover did must resolve via done mapping");
+        assert_eq!(body, payload, "blob bytes served from the new owner did");
     }
 }
 

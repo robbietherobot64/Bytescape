@@ -10,6 +10,7 @@ import { replyPrefillText } from '../../utils/replyPrefill';
 import type { FeedPost, StoryComment, StoryGroup, StoryItem, StoryMediaItem } from '../../utils/api';
 import { formatSourceBadgeLabel } from '../../utils/formatSource';
 import { authorNameSlot } from '../../utils/authorName';
+import Hls from 'hls.js';
 
 const REACTIONS = ['❤️', '🔥', '👍', '😂', '😮', '😢'];
 
@@ -40,22 +41,31 @@ function StoryMedia({ authorDid, media, onEnded, videoRef, onTimeUpdate, onDims 
     // first frame ("never loads"). play() starts the moment data allows —
     // the element is still muted here, so autoplay policy permits it.
     const kick = () => el.play().catch(() => {});
-    if (url.endsWith('.m3u8')) {
-      import('hls.js').then(({ default: Hls }) => {
-        if (Hls.isSupported()) {
-          const hls = new Hls();
-          hls.loadSource(url);
-          hls.attachMedia(el);
-          el.addEventListener('loadeddata', kick, { once: true });
-          return () => hls.destroy();
-        }
-        el.src = url;
-        kick();
-      });
+    let hls: Hls | null = null;
+    if (url.endsWith('.m3u8') && Hls.isSupported()) {
+      // Synchronous construction (static import) with a REAL effect
+      // cleanup: the previous async `import('hls.js').then(...)` returned
+      // its cleanup from inside the promise — React never saw it — so
+      // navigating between video stories stacked live Hls instances on the
+      // same reused <video> element (two MediaSources fighting over one
+      // element) and every story after the first rendered a black,
+      // never-loading screen (#18).
+      hls = new Hls();
+      hls.loadSource(url);
+      hls.attachMedia(el);
+      el.addEventListener('loadeddata', kick);
     } else {
+      // Native source (mp4, or the non-MSE fallback): no MediaSource is
+      // attached to this element, so assigning src is safe.
       el.src = url;
       kick();
     }
+    return () => {
+      // Runs on navigation, item switches, and unmount — exactly one live
+      // player per element, torn down before the next story attaches.
+      el.removeEventListener('loadeddata', kick);
+      hls?.destroy();
+    };
   }, [url]);
 
   if (media.type === 'video') {
