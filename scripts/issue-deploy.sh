@@ -234,10 +234,12 @@ ssh -o BatchMode=yes -o ConnectTimeout=15 "$PROD_HOST" \
 
 log "deploy #$n: verify — backend health ($HEALTH_URL on box) + served web bundle"
 health=""
-for _ in 1 2 3 4 5 6 7 8 9 10; do
+# First boot after a schema change runs migrations before listening (observed
+# ~88s 2026-12-08); window must outlast that or healthy deploys report red.
+for _ in $(seq 1 45); do
   health="$(ssh -o BatchMode=yes -o ConnectTimeout=15 "$PROD_HOST" \
     "curl -fsS $HEALTH_URL" 2>/dev/null)" && break
-  sleep 2
+  sleep 5
 done
 [ -n "$health" ] || { log "deploy fail #$n: backend health check never passed after restart"; exit 1; }
 served="$(curl -fsS "$SERVED_URL" | grep -o 'index-[A-Za-z0-9_-]*\.js' | head -1)"
