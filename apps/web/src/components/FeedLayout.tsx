@@ -524,6 +524,14 @@ export default function FeedLayout({ onNavigate, onLogout, onInterests, activeTa
     return () => el.removeEventListener('scroll', onScroll);
   }, [pendingNew]);
 
+  // Monotonic feed-load generation (#13): every loadFeed/changeType bumps it;
+  // async response handlers capture the value at start and drop their result
+  // if a newer generation superseded them. Without this, an in-flight
+  // unfiltered seed/full/page response landing after the owner picks a type
+  // overwrote the freshly-painted filtered feed ("filters apply for a second
+  // then revert").
+  const feedGenRef = useRef(0);
+
   // Route one fetched batch into the list or the buffers per the active sort
   // and fetch kind. Live-refresh batches (the two-phase loader's "full"
   // fetch): arrivals insert at the top under New; under Popular only posts
@@ -587,6 +595,8 @@ export default function FeedLayout({ onNavigate, onLogout, onInterests, activeTa
     if (loadingMore || !hasMore) {
       return;
     }
+    // Page responses landing after a filter change / reload must be dropped (#13).
+    const gen = feedGenRef.current;
     setLoadingMore(true);
     try {
       // If we have a pre-fetched page from Phase 2, use it instantly
@@ -602,8 +612,10 @@ export default function FeedLayout({ onNavigate, onLogout, onInterests, activeTa
         // Pre-fetch the next page in the background using the latest cursor —
         // the keyset cursor alone paginates past already-shown posts.
         const savedIds = await loadSavedInterests();
+        if (gen !== feedGenRef.current) return;
         const latestCursor = cursorRef.current;
         feedApi.combined(savedIds, latestCursor, undefined, sortMode, undefined, sourceCategories, contentTypes.join(',') || undefined, sourceMix, platformFilter, windowPref.preset, windowPref.from, windowPref.to).then(result => {
+          if (gen !== feedGenRef.current) return;
           // Live arrivals surface now (top / held counter); only true
           // continuation is parked as the next page.
           const next = mergeBatch(result.items, { mode: 'page', deferAppend: true });
@@ -622,7 +634,9 @@ export default function FeedLayout({ onNavigate, onLogout, onInterests, activeTa
             f.startsWith('author:') ? f.slice(7) : f.slice(8)
           ).join(',');
           const savedIds = await loadSavedInterests();
+          if (gen !== feedGenRef.current) return;
           const result = await feedApi.combined(savedIds, cursor, undefined, sortMode, author, sourceCategories, contentTypes.join(',') || undefined, sourceMix, platformFilter, windowPref.preset, windowPref.from, windowPref.to);
+          if (gen !== feedGenRef.current) return;
           const plan = mergeBatch(result.items, { mode: 'page' });
           setCursor(result.cursor || undefined);
           // Progress = new content OR a deeper server cursor. An all-dupe page
@@ -633,6 +647,7 @@ export default function FeedLayout({ onNavigate, onLogout, onInterests, activeTa
         } else {
           const sourcesStr = Array.from(activeFilters).join(',');
           const result = await feedApi.sources(sourcesStr, cursor);
+          if (gen !== feedGenRef.current) return;
           const plan = mergeBatch(result.items, { mode: 'page' });
           setCursor(result.cursor || undefined);
           // Progress = new content OR a deeper server cursor. An all-dupe page
@@ -643,9 +658,11 @@ export default function FeedLayout({ onNavigate, onLogout, onInterests, activeTa
         }
       } else {
         const savedIds = await loadSavedInterests();
+        if (gen !== feedGenRef.current) return;
         // The cursor carries the full keyset boundary — paginate past
         // already-shown posts server-side on every page.
         const result = await feedApi.combined(savedIds, cursor, undefined, sortMode, undefined, sourceCategories, contentTypes.join(',') || undefined, sourceMix, platformFilter, windowPref.preset, windowPref.from, windowPref.to);
+        if (gen !== feedGenRef.current) return;
         // Sort-aware merge: dedup + placement per the active sort (never raw-append)
         const plan = mergeBatch(result.items, { mode: 'page' });
         setCursor(result.cursor || undefined);
@@ -721,6 +738,9 @@ export default function FeedLayout({ onNavigate, onLogout, onInterests, activeTa
   const { suggested, followSuggested, openSuggested } = useSuggestedGroups(loadSubscriptions);
 
   const loadFeed = useCallback(async () => {
+    // Supersede every earlier load — its late seed/full/page responses must
+    // not overwrite this run's state (#13).
+    const gen = ++feedGenRef.current;
     setLoading(true);
     setError('');
     setCursor(undefined);
@@ -741,6 +761,7 @@ export default function FeedLayout({ onNavigate, onLogout, onInterests, activeTa
         try {
           const savedIds = await loadSavedInterests();
           const seed = await feedApi.combined(savedIds, undefined, 'seed', sortMode, author, sourceCategories, contentTypes.join(',') || undefined, sourceMix, platformFilter, windowPref.preset, windowPref.from, windowPref.to);
+          if (gen !== feedGenRef.current) return;
           setPosts(seed.items);
           if (seed.platform_counts) setPlatformCounts(seed.platform_counts);
           setFeedMode('combined');
@@ -750,6 +771,7 @@ export default function FeedLayout({ onNavigate, onLogout, onInterests, activeTa
           // Phase 2 pre-fetch in background
           try {
             const full = await feedApi.combined(savedIds, undefined, 'full', sortMode, author, sourceCategories, contentTypes.join(',') || undefined, sourceMix, platformFilter, windowPref.preset, windowPref.from, windowPref.to);
+            if (gen !== feedGenRef.current) return;
             // Sort-aware merge: arrivals surface now (top / held counter),
             // only true continuation is parked as the pre-fetched next page.
             const plan = mergeBatch(full.items, { mode: 'live', deferAppend: true });
@@ -758,10 +780,12 @@ export default function FeedLayout({ onNavigate, onLogout, onInterests, activeTa
             setHasMore(full.has_more);
           } catch (e) {
             console.warn('Phase 2 pre-fetch failed:', e);
+            if (gen !== feedGenRef.current) return;
             setCursor(seed.cursor);
             setHasMore(true);
           }
         } catch (e: any) {
+          if (gen !== feedGenRef.current) return;
           setError(apiErrorDisplay(e) || 'Failed to load feed');
           setPosts([]);
           setLoading(false);
@@ -772,11 +796,13 @@ export default function FeedLayout({ onNavigate, onLogout, onInterests, activeTa
       try {
         const sourcesStr = Array.from(activeFilters).join(',');
         const result = await feedApi.sources(sourcesStr);
+        if (gen !== feedGenRef.current) return;
         setPosts(result.items);
         setFeedMode('sources');
         setCursor(result.cursor || undefined);
         setHasMore(result.has_more);
       } catch (e: any) {
+        if (gen !== feedGenRef.current) return;
         setError(apiErrorDisplay(e) || 'Failed to load feed');
         setPosts([]);
       } finally {
@@ -787,6 +813,7 @@ export default function FeedLayout({ onNavigate, onLogout, onInterests, activeTa
 
     // No filters — two-phase combined feed from interests
     const savedIds = await loadSavedInterests();
+    if (gen !== feedGenRef.current) return;
     const hasSidebarSources = subscriptions.length > 0 || rssSubscriptions.length > 0;
 
     if (savedIds.length === 0 && hasSidebarSources) {
@@ -804,6 +831,7 @@ export default function FeedLayout({ onNavigate, onLogout, onInterests, activeTa
     let seedCursor: string | undefined;
     try {
       const seed = await feedApi.combined(savedIds, undefined, 'seed', sortMode, undefined, sourceCategories, contentTypes.join(',') || undefined, sourceMix, platformFilter, windowPref.preset, windowPref.from, windowPref.to);
+      if (gen !== feedGenRef.current) return;
       setPosts(seed.items);
       if (seed.platform_counts) setPlatformCounts(seed.platform_counts);
       seedCursor = seed.cursor || undefined;
@@ -812,6 +840,7 @@ export default function FeedLayout({ onNavigate, onLogout, onInterests, activeTa
       setFeedMode('combined');
       setLoading(false);  // first paint happens here
     } catch (e: any) {
+      if (gen !== feedGenRef.current) return;
       // Seed failed — surface the error, never fall back to unpersonalized
       // discover/global posts (that leaked random content into the feed).
       setError(apiErrorDisplay(e) || 'Failed to load feed');
@@ -829,6 +858,7 @@ export default function FeedLayout({ onNavigate, onLogout, onInterests, activeTa
     (async () => {
       try {
         const full = await feedApi.combined(savedIds, undefined, 'full', sortMode, undefined, sourceCategories, contentTypes.join(',') || undefined, sourceMix, platformFilter, windowPref.preset, windowPref.from, windowPref.to);
+        if (gen !== feedGenRef.current) return;
         // Sort-aware merge: live arrivals go to the top under New and into the
         // held "N new posts" counter under Popular — never appended behind the
         // loaded list. Only true continuation is parked as the next page.
@@ -838,6 +868,7 @@ export default function FeedLayout({ onNavigate, onLogout, onInterests, activeTa
         setHasMore(full.has_more);
       } catch (e) {
         console.warn('Phase 2 pre-fetch failed, continuing with seed only:', e);
+        if (gen !== feedGenRef.current) return;
         // Keep seed cursor for scroll-based pagination
         setCursor(seedCursor);
         setHasMore(true);
@@ -1238,6 +1269,10 @@ export default function FeedLayout({ onNavigate, onLogout, onInterests, activeTa
   // Type filter (dropdown next to sort): one bucket or all content.
   const changeType = (v: string) => {
     const next = v === 'all' ? [] : [v];
+    // Invalidate in-flight responses immediately — the reload they belong to
+    // hasn't started yet (it fires after the state update + onboarding gate),
+    // but its results must already be unwelcome (#13).
+    feedGenRef.current += 1;
     localStorage.setItem('bytescape_feed_types', JSON.stringify(next));
     setCursor(undefined);
     setContentTypes(next);
