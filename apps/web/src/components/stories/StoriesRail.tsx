@@ -3,6 +3,7 @@ import { profileApi, storiesApi } from '../../utils/api';
 import type { FeedPost, StoryGroup } from '../../utils/api';
 import { buildRailRings, storyPositionForPost, videoPostsToStoryGroups } from './storyItems';
 import { authorNameSlot } from '../../utils/authorName';
+import { BrandMark } from '../brand/BrandArt';
 
 export default function StoriesRail({
   onOpenGroup,
@@ -112,6 +113,23 @@ export default function StoriesRail({
   // Loading renders a skeleton rail — never the empty-state "interstitial"
   // while the first fetch is still in flight (owner round-11).
   const loading = !failed && groups === null;
+  // Skeleton rings: the bytescape logo pops into each placeholder circle one
+  // by one and the cycle repeats until the first fetch resolves (issue #92).
+  // Reduced-motion users get all rings up immediately, no cycling.
+  const skeletonRings = [0, 1, 2, 3];
+  const [populated, setPopulated] = useState(0);
+  useEffect(() => {
+    if (!loading) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setPopulated(skeletonRings.length);
+      return;
+    }
+    setPopulated(0);
+    const id = setInterval(() => {
+      setPopulated((p) => (p >= skeletonRings.length ? 1 : p + 1));
+    }, 400);
+    return () => clearInterval(id);
+  }, [loading]);
   const empty = !failed && !loading && all.length === 0 && videos.length === 0;
   // Story-viewer session: story-record groups first, then the video groups in
   // rail order. A video ring opens its author's group at that post's item.
@@ -150,9 +168,14 @@ export default function StoriesRail({
       )}
       {loading && (
         <div className="stories-rail-scroller" aria-hidden="true">
-          {[0, 1, 2, 3].map((k) => (
+          {skeletonRings.map((k) => (
             <div key={k} className="story-ring">
-              <span className="story-ring-avatar story-ring-avatar-fallback">·</span>
+              <span className="story-ring-avatar story-ring-avatar-fallback">
+                <BrandMark
+                  size={28}
+                  className={k < populated ? 'story-ring-avatar-logo is-on' : 'story-ring-avatar-logo'}
+                />
+              </span>
               <span className="story-ring-name">…</span>
             </div>
           ))}

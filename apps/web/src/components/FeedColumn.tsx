@@ -442,7 +442,6 @@ export default function FeedColumn({ posts, loading, error, feedMode, viewMode, 
             ) : posts.map(post => (
               <PostCard key={post.id} post={post} currentUserHandle={currentUserHandle() || undefined} />
             ))}
-          {loadingMore && <div className="loading-more">Loading more...</div>}
           <div ref={sentinelRef} style={{ height: 1 }} />
           {hasMore && !loadingMore && posts.length > 0 && (
             <button
@@ -453,11 +452,7 @@ export default function FeedColumn({ posts, loading, error, feedMode, viewMode, 
               {'>'} LOAD MORE POSTS
             </button>
           )}
-          {loadingMore && (
-            <div style={{ textAlign: 'center', padding: '8px', color: 'var(--text-muted)', fontSize: 13 }}>
-              Loading more posts...
-            </div>
-          )}
+          {loadingMore && !loading && <TerminalLoader sources={savedIds} />}
           {!loading && !loadingMore && !hasMore && posts.length > 0 && (
             <div
               data-testid="end-of-feed"
