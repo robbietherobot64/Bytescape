@@ -398,13 +398,15 @@ $cite" --jq '.id' >/dev/null
         fi
       elif api "repos/$REPO/issues/$n/comments?per_page=100" --paginate \
         | jq -rs --arg M "$TEST_MARKER" \
-          'add | [.[] | select((.body // "") | contains($M))] | length' \
+          'add | [.[] | select(((.body // "") | sub("^\\s+"; "")) | startswith($M))] | length' \
           | grep -q '^[1-9]'; then
         # No fix branch (merge-on-done resolution): the proof comment is the
         # historical evidence; issue-deploy.sh re-resolves the sha below and
         # its own ledger/proof sha checks decide consumption authoritatively.
-        test_done=1
-      elif grep -qE "issue #$n( |$)" "$TEST_LEDGER" 2>/dev/null; then
+        # Header-form only (body begins with the marker): prose quoting the
+        # marker never counts as proof. No issue-number-scoped ledger
+        # fallback: proof is fix-commit-scoped — an issue-scoped line would
+        # skip EVERY future fix head of this issue (follow-up, issue #93).
         test_done=1
       fi
       if [ "$test_done" = 1 ]; then

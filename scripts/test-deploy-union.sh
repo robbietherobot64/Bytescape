@@ -21,12 +21,26 @@
 #                                             the detached deploy worktree
 #                                             (HEAD moves to the cumulative
 #                                             commit; caller reads rev-parse
-#                                             HEAD). rc 0 = cumulative tree
-#                                             built. rc 1 = merge conflict;
+#                                             HEAD). base and the issue sha
+#                                             are MANDATORY; union members
+#                                             are OPTIONAL: each is probed
+#                                             with `git merge-tree --write-tree
+#                                             HEAD <member>` first, and a
+#                                             member that conflicts (stale fix
+#                                             head vs the cumulative tree) is
+#                                             SKIPPED, not parked — one stale
+#                                             fix head must not block every
+#                                             other fix from reaching the test
+#                                             lane. rc 0 = cumulative tree
+#                                             built; space-joined shas of the
+#                                             SKIPPED union members printed on
+#                                             stdout (possibly empty; caller
+#                                             lists them as not-live). rc 1 =
+#                                             MANDATORY-member merge conflict;
 #                                             conflict file names printed on
 #                                             stdout (caller parks with exit
 #                                             7 + an on-issue comment). rc 2 =
-#                                             non-conflict failure; stderr text
+#                                             non-conflict failure; error text
 #                                             printed on stdout (caller exits
 #                                             1, retry).
 set -euo pipefail
@@ -97,12 +111,15 @@ merge)
   base="${3:?base sha}"
   union="${4:-}"
   sha="${5:?issue sha}"
-  for m in "$base" $union "$sha"; do
-    [ -n "$m" ] || continue
+
+  # Mandatory member (baseline / this issue's own sha): conflict = park —
+  # print the conflict file list on stdout and exit 1 (caller exits 7).
+  mand_merge() {
+    local m="$1" err files
     if err="$(git -C "$wt" -c user.name=bytescape-test-deploy \
         -c user.email=test-deploy@bytescape.local \
         merge --no-edit --allow-unrelated-histories "$m" 2>&1)"; then
-      continue
+      return 0
     fi
     if git -C "$wt" rev-parse -q --verify MERGE_HEAD >/dev/null 2>&1; then
       files="$(git -C "$wt" diff --name-only --diff-filter=U | tr '\n' ' ')"
@@ -114,7 +131,52 @@ merge)
     fi
     printf '%s\n' "$err"
     exit 2
+  }
+
+  mand_merge "$base"
+
+  # Optional union members (overlap-tolerant, issue #93 follow-up): probe
+  # each against the CURRENT cumulative tree first. Probe conflict (rc 1) ->
+  # skip the member and record it as not-live on stdout; probe infrastructure
+  # error (rc > 1) -> abort (rc 2). Probe passes -> real merge; if the real
+  # merge unexpectedly conflicts anyway, skip defensively (shouldn't happen);
+  # a real-merge failure without MERGE_HEAD (non-conflict) -> rc 2.
+  skipped=""
+  for u in $union; do
+    [ -n "$u" ] || continue
+    mt_rc=0
+    probe="$(git -C "$wt" merge-tree --write-tree HEAD "$u" 2>&1)" || mt_rc=$?
+    case "$mt_rc" in
+      1)
+        skipped="${skipped:+$skipped }$u"
+        continue
+        ;;
+      0) : ;;
+      *)
+        printf 'test-deploy-union: merge-tree probe failed for %s (rc=%s): %s\n' \
+          "$u" "$mt_rc" "$probe"
+        exit 2
+        ;;
+    esac
+    if err="$(git -C "$wt" -c user.name=bytescape-test-deploy \
+        -c user.email=test-deploy@bytescape.local \
+        merge --no-edit --allow-unrelated-histories "$u" 2>&1)"; then
+      continue
+    fi
+    if git -C "$wt" rev-parse -q --verify MERGE_HEAD >/dev/null 2>&1; then
+      # Probe/merge disagreement (defensive): drop the member, keep going.
+      git -C "$wt" merge --abort >/dev/null 2>&1 \
+        || git -C "$wt" merge --quit >/dev/null 2>&1 || true
+      skipped="${skipped:+$skipped }$u"
+      continue
+    fi
+    printf '%s\n' "$err"
+    exit 2
   done
+
+  mand_merge "$sha"
+
+  printf '%s\n' "$skipped"
   exit 0
   ;;
 
