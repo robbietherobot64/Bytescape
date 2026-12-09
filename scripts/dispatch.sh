@@ -376,14 +376,33 @@ $cite" --jq '.id' >/dev/null
       # gate 2; prod stays frozen-gated. Test-mode rc contract mirrors prod
       # (0 consumed/deployed, 1 retry next tick, 7 park).
       if [ "$DRY" = 1 ]; then
-        log "dry test-deploy #$n: would run issue-deploy.sh $n test (unless test proof already exists)"
+        log "dry test-deploy #$n: would run issue-deploy.sh $n test (unless fix commit already test-deployed)"
         continue
       fi
+      # Owner 2026-12-09: "IN ORDER TO TEST A FIXED ISSUE IT NEEDS TO BE
+      # PUSHED TO TEST. WHEN AN ISSUE IS MARKED 'FIX-PROPOSED' PUSH IT TO
+      # TEST." Proof is FIX-COMMIT-scoped, not issue-number-scoped: an issue
+      # number in the ledger/proofs covers only the fix sha ledgered with it,
+      # so a NEW fix commit after a prior deploy must still reach the test
+      # lane. issue-deploy.sh is idempotent + EXACTLY-ONE (ledger/proof sha
+      # checks), so an already-consumed sha is a side-effect-free skip (rc 0).
+      REPO_DIR="$(cd "$(dirname "$DEPLOY_SH")/.." && pwd)"
+      fix_head="$(git -C "$REPO_DIR" for-each-ref --sort=-committerdate \
+        --format='%(objectname)' "refs/heads/fix/gh-$n-*" 2>/dev/null | head -n1 || true)"
       test_done=0
-      if api "repos/$REPO/issues/$n/comments?per_page=100" --paginate \
+      if [ -n "$fix_head" ]; then
+        # Fix branch exists: a test-ledger line for THIS head sha (any issue —
+        # a same-sha deploy already covers the content) = fix commit deployed.
+        if grep -q "^$fix_head " "$TEST_LEDGER" 2>/dev/null; then
+          test_done=1
+        fi
+      elif api "repos/$REPO/issues/$n/comments?per_page=100" --paginate \
         | jq -rs --arg M "$TEST_MARKER" \
           'add | [.[] | select((.body // "") | contains($M))] | length' \
           | grep -q '^[1-9]'; then
+        # No fix branch (merge-on-done resolution): the proof comment is the
+        # historical evidence; issue-deploy.sh re-resolves the sha below and
+        # its own ledger/proof sha checks decide consumption authoritatively.
         test_done=1
       elif grep -qE "issue #$n( |$)" "$TEST_LEDGER" 2>/dev/null; then
         test_done=1
