@@ -973,6 +973,20 @@ pub(crate) async fn refresh_counts_for_render(db: &crate::db::DbPool, posts: &mu
     patch_render_counts(db, posts, &uris).await;
 }
 
+/// DB-only variant of [`refresh_counts_for_render`] for paths that must not
+/// block the response on source-network reconciliation (issue #14 round 2:
+/// stored-snapshot serves). Runs only the shared [`patch_render_counts`]
+/// SELECT against counts the reconciler already persisted — no source probes,
+/// no freshness-window claim, so the await is a cheap indexed lookup instead
+/// of up to 800 ms of remote reconciliation.
+pub(crate) async fn patch_counts_from_db(db: &crate::db::DbPool, posts: &mut [FeedPost]) {
+    let uris: Vec<String> = posts.iter().map(|p| p.id.clone()).collect();
+    if uris.is_empty() {
+        return;
+    }
+    patch_render_counts(db, posts, &uris).await;
+}
+
 /// The shared `SELECT` behind [`patch_render_counts`] and the `POST /api/counts`
 /// endpoint: `(upvotes, downvotes, likes_count, replies_count)` per URI,
 /// NULL counts coalesced to 0 so downstream reads are plain integers.
@@ -1173,8 +1187,12 @@ async fn combined_feed(
                 // Issue #25: the stored payload may be older than the
                 // freshness window — patch counts from the DB (post-reconcile)
                 // so the served ❤️/👍/👎 numbers are current instead of the
-                // snapshot's build-time values.
-                refresh_counts_for_render(&state.db, &mut resp_body.items).await;
+                // snapshot's build-time values. DB-only on purpose: awaiting
+                // refresh_counts_for_render here bounded up to 800 ms of
+                // source-network reconciliation onto EVERY stored-snapshot
+                // serve (issue #14 round 2). Source freshness stays with the
+                // build/rebuild paths and the client's ~4 s counts poll.
+                patch_counts_from_db(&state.db, &mut resp_body.items).await;
                 return Ok((resp_headers, Json(resp_body)));
             }
             // Corrupt row: fall through — the inline computation re-stores.
@@ -1317,9 +1335,14 @@ async fn combined_feed(
     let muted_did_set: HashSet<String> = muted_dids.iter().cloned().collect();
 
     let ft_start = std::time::Instant::now();
-    // Load followed DIDs (for seed phase)
+    // Load followed DIDs (for seed phase). Handles→resolve is sequential
+    // (resolve consumes handles), but the AP-actor lookup touches only the
+    // followed rows — join it ahead of the resolve round trip (issue #14).
     let (followed_dids, _did_to_handle) = if let Some(uid) = user_id {
-        let handles = sources::get_followed_handles(&state.db, uid, &state.config.domain).await;
+        let (handles, ap_actors) = tokio::join!(
+            sources::get_followed_handles(&state.db, uid, &state.config.domain),
+            sources::get_followed_ap_actors(&state.db, uid),
+        );
         let mut resolved = sources::resolve_followed_dids(&state.db, &handles).await;
         // Filter muted DIDs from followed list
         resolved.0 = resolved
@@ -1330,7 +1353,6 @@ async fn combined_feed(
         // Surface followed fediverse (ActivityPub) authors: their ingested rows
         // carry the AP actor URL in `author_did`, so include those URLs as match
         // keys alongside the AT DIDs.
-        let ap_actors = sources::get_followed_ap_actors(&state.db, uid).await;
         resolved
             .0
             .extend(ap_actors.into_iter().filter(|a| !muted_did_set.contains(a)));
