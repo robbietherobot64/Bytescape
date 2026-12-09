@@ -120,6 +120,11 @@ case ",$labels," in
 esac
 
 # --- resolve fix sha -------------------------------------------------------
+# resolved_canonical: deploy=push (owner grant 2026-12-09) marker — records
+# WHICH ref resolution chose, so the push block at the end pushes the same
+# thing the deploy served. Set only by resolution (b) below; (a) leaves it
+# empty (fix branch, re-derived by sha-match in the push block).
+resolved_canonical=""
 # (a) newest fix branch head, if any fix/gh-<n>-* branch still exists
 sha=""
 while read -r cand; do
@@ -138,6 +143,7 @@ if [ -z "$sha" ]; then
     [ -n "$full" ] || continue
     if git -C "$REPO_DIR" merge-base --is-ancestor "$full" "$head_sha"; then
       sha="$head_sha"
+      resolved_canonical="rewrite/v2"   # deploy=push: resolution (b) deployed rewrite/v2 head
       log "deploy #$n: no fix branch — comment sha $full is an ancestor of rewrite/v2, resolving rewrite/v2 head $sha"
       break
     fi
@@ -308,3 +314,45 @@ else
   gh api -X POST "repos/$REPO/issues/$n/comments" -f body="${DEPLOY_MARKER}"$'\n\n'"Gate-2 prod deploy: fix commit \`$sha\` deployed (issue #$n) — web bundle \`$served\` served from bytescape.social, backend rebuilt at \`$sha\` and health-checked (\`$health\`). Exactly one prod deploy per fix commit; recorded in the deploy ledger." >/dev/null
 fi
 log "deploy #$n: done — sha $sha ledgered ($LANE ledger) + $LANE proof comment posted"
+
+# --- deploy=push (owner grant 2026-12-09: "Deploy = Push") ----------------
+# Reached ONLY after rc 0 above: deploy succeeded AND the ledger line is
+# written. rc 1 (retry) and rc 7 (park) exit before this point and push
+# nothing. Push the EXACT ref just deployed to GitHub: TEST lane = the fix
+# branch whose head was built/served (sha matches the local branch head);
+# PROD lane = rewrite/v2 when resolution (b) deployed its head, else main.
+# Plain pushes only (no force); GitLab origin is PARKED and never touched.
+# Headless-safe: GH_CONFIG_DIR (snap gh config, cron has no TTY) + GH_TOKEN
+# (exported above) feed git's gh credential helper — no prompt possible.
+# Push failure NEVER fails the deploy: warn and exit 0.
+push_branch=""
+push_reason=""
+if [ "$TEST_MODE" = 1 ]; then
+  push_branch="$(git -C "$REPO_DIR" for-each-ref --sort=-committerdate \
+    --format='%(refname:strip=2) %(objectname)' "refs/heads/fix/gh-$n-*" 2>/dev/null \
+    | awk -v s="$sha" '$2 == s {print $1; exit}')"
+  push_reason="fix branch of the $LANE deploy (deployed head $sha)"
+else
+  if [ -n "$resolved_canonical" ]; then
+    push_branch="$resolved_canonical"
+    push_reason="canonical branch deployed ($resolved_canonical head $sha)"
+  elif git -C "$REPO_DIR" merge-base --is-ancestor "$sha" main 2>/dev/null; then
+    push_branch="main"
+    push_reason="main contains deployed sha $sha"
+  else
+    push_branch="$(git -C "$REPO_DIR" branch --contains "$sha" 2>/dev/null \
+      | sed 's/^[* ]*//' | grep -Ex 'main|rewrite/v2' | head -n1)"
+    [ -n "$push_branch" ] && push_reason="deployed sha $sha contained in $push_branch"
+  fi
+fi
+if [ -z "$push_branch" ]; then
+  log "deploy warning #$n: no local branch for deployed ref $sha — deploy=push skipped (deploy stays successful)"
+else
+  push_rc=0
+  push_out="$(git -C "$REPO_DIR" push github "$push_branch" 2>&1)" || push_rc=$?
+  if [ "$push_rc" -ne 0 ]; then
+    log "deploy warning #$n: deploy=push FAILED for branch $push_branch (deployed sha $sha stays successful; push manually): $(printf '%s' "$push_out" | tr '\n' ' ')"
+  else
+    log "deploy #$n: deploy=push $push_branch ($push_reason): $(printf '%s' "$push_out" | tr '\n' ' ')"
+  fi
+fi

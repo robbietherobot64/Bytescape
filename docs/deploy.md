@@ -69,6 +69,8 @@ Both web deploy scripts copy, per file (never a whole-tree raw `rsync`):
 `issue-deploy.sh` (the cron pipeline) feeds typed confirmation to these same
 scripts, so the prod and test lanes share this exact sync set.
 
+Deploy = push (owner grant 2026-12-09): after every successful deploy (rc 0 + ledger write) `issue-deploy.sh` pushes the exact deployed ref to GitHub — test lane pushes the deployed fix branch, prod lane pushes `rewrite/v2` (when its head was deployed) or `main`; a failed push logs a warning but never fails, retries, or parks the deploy.
+
 ## Backend deploy (per environment)
 
 Never replace a binary in place. Back up, copy to `.new`, `mv`, restart:
