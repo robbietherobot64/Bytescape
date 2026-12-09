@@ -116,7 +116,9 @@ export default function StoriesRail({
   // Skeleton rings: the bytescape logo pops into each placeholder circle one
   // by one and the cycle repeats until the first fetch resolves (issue #92).
   // Reduced-motion users get all rings up immediately, no cycling.
-  const skeletonRings = [0, 1, 2, 3];
+  // 5 rings: one more circle so the loading rail fills a normal phone width
+  // (owner issue #92 round 2).
+  const skeletonRings = [0, 1, 2, 3, 4];
   const [populated, setPopulated] = useState(0);
   useEffect(() => {
     if (!loading) return;

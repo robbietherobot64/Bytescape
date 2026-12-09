@@ -452,7 +452,7 @@ export default function FeedColumn({ posts, loading, error, feedMode, viewMode, 
               {'>'} LOAD MORE POSTS
             </button>
           )}
-          {loadingMore && !loading && <TerminalLoader sources={savedIds} />}
+          {loadingMore && !loading && <TerminalLoader sources={savedIds} phase="page" />}
           {!loading && !loadingMore && !hasMore && posts.length > 0 && (
             <div
               data-testid="end-of-feed"

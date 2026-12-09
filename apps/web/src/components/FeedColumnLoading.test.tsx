@@ -62,4 +62,21 @@ describe('FeedColumn single loading message (owner issue #92)', () => {
     expect(html).not.toContain('Loading posts');
     expect(html).not.toContain('Loading more');
   });
+
+  it('shows the seed-phase terminal copy while initially loading (owner round 2)', () => {
+    // Static markup renders the first revealed line only; the full real-stage
+    // line sets are pinned in TerminalLoader.test.tsx.
+    const html = renderFeed({ loading: true });
+    expect(html).toContain('assembling personalized stream');
+    expect(html).not.toContain('fetching next page');
+    expect(html).not.toContain('hydrating pds index');
+    expect(html).not.toContain('merging firehose deltas');
+  });
+
+  it('switches the loader to the page-fetch copy while loading more (owner round 2)', () => {
+    const html = renderFeed({ loadingMore: true, hasMore: true });
+    expect(html).toContain('fetching next page');
+    expect(html).not.toContain('phase=seed');
+    expect(html).not.toContain('hydrating pds index');
+  });
 });

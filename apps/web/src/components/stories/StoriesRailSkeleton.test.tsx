@@ -32,7 +32,7 @@ describe('StoriesRail skeleton (owner issue #92)', () => {
       }),
     );
     expect(html).toContain('stories-rail-scroller');
-    expect(html.match(/src="\/brand\/logo-mark\.svg"/g)?.length).toBe(4);
+    expect(html.match(/src="\/brand\/logo-mark\.svg"/g)?.length).toBe(5);
     expect(html).toContain('story-ring-avatar-logo');
   });
 });
