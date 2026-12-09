@@ -468,12 +468,24 @@ fn counts_scope(interest_tags: &[String], author: Option<&str>) -> (Vec<String>,
 ///
 /// Every [`filter::PLATFORM_BUCKETS`] key is present, 0 when the scope holds
 /// no post from that network — the UI shows the honest zero.
+///
+/// Serve-first, and a cold key never builds inline (issue #14 round 3): a
+/// stored snapshot returns immediately (a stale one serves too, rebuilding
+/// in the background); a miss hands the build to the background task and
+/// returns `None`. The totals aggregate visits every eligible row — 17-30s
+/// on the 3.1M-row test DB, un-indexable (an exact all-time total cannot
+/// skip rows) — and its key includes the viewer's interest tags, so a
+/// Mastodon sign-up's freshly imported tag set always missed: every first
+/// feed load paid that whole-corpus scan before the pipeline even started.
+/// The response omits counts until the build lands; totals change only as
+/// posts land, so the staleness ladder keeps them no staler than the
+/// snapshots they ride in.
 pub async fn fetch_platform_counts(
     db: &sqlx::PgPool,
     interest_tags: &[String],
     author: Option<&str>,
     nsfw_pref: NsfwPref,
-) -> std::collections::BTreeMap<String, i64> {
+) -> Option<std::collections::BTreeMap<String, i64>> {
     let (tags, author) = counts_scope(interest_tags, author);
     let key = format!(
         "counts:{}|a={}|n={}",
@@ -481,53 +493,44 @@ pub async fn fetch_platform_counts(
         author.as_deref().unwrap_or(""),
         nsfw_pref.snapshot_axis(),
     );
-    // Serve-first under the snapshots staleness ladder (feed/snapshots.rs).
-    // The totals aggregate visits every eligible row — 17-30s on the 3.1M-row
-    // test DB, un-indexable (an exact all-time total cannot skip rows) — so
-    // it runs at most once per key per staleness window, off the request
-    // path after the first build. Totals change only as posts land; the
-    // platform already serves feed responses up to STALE_SECS old, and the
-    // counts inside those snapshots are no fresher than this ladder.
     if let Some(snap) = super::snapshots::load(db, &key).await {
         if let Ok(counts) =
             serde_json::from_value::<std::collections::BTreeMap<String, i64>>(snap.payload)
         {
             if snap.age_secs > super::snapshots::STALE_SECS {
-                super::snapshots::spawn_rebuild_with(key.clone(), {
-                    let db = db.clone();
-                    let tags = tags.clone();
-                    let author = author.clone();
-                    let key = key.clone();
-                    move || async move {
-                        if let Some(counts) = fetch_platform_counts_uncached(
-                            &db,
-                            &tags,
-                            author.as_deref(),
-                            nsfw_pref,
-                        )
-                        .await
-                        {
-                            if let Ok(value) = serde_json::to_value(&counts) {
-                                super::snapshots::store(&db, &key, &value).await;
-                            }
-                        }
-                    }
-                });
+                spawn_counts_build(db, key, tags, author, nsfw_pref);
             }
-            return counts;
+            return Some(counts);
         }
     }
-    match fetch_platform_counts_uncached(db, &tags, author.as_deref(), nsfw_pref).await {
-        Some(counts) => {
+    // Cold miss (or unreadable row): build off the request path. The
+    // snapshots single-flight guard makes a hot cold key spawn once, not
+    // once per request; a failed build stores nothing, so the next request
+    // retries it.
+    spawn_counts_build(db, key, tags, author, nsfw_pref);
+    None
+}
+
+/// Run one counts build for `key` in the background: compute the totals
+/// aggregate and store it under the snapshots key. Single-flight via
+/// [`super::snapshots::spawn_rebuild_with`] (one build per key).
+fn spawn_counts_build(
+    db: &sqlx::PgPool,
+    key: String,
+    tags: Vec<String>,
+    author: Option<String>,
+    nsfw_pref: NsfwPref,
+) {
+    let db = db.clone();
+    super::snapshots::spawn_rebuild_with(key.clone(), move || async move {
+        if let Some(counts) =
+            fetch_platform_counts_uncached(&db, &tags, author.as_deref(), nsfw_pref).await
+        {
             if let Ok(value) = serde_json::to_value(&counts) {
-                super::snapshots::store(db, &key, &value).await;
+                super::snapshots::store(&db, &key, &value).await;
             }
-            counts
         }
-        // Query failure: the honest all-zero fallback, never cached — a
-        // transient error must not poison the key for the staleness window.
-        None => filter::bucket_counts(Vec::new()),
-    }
+    });
 }
 
 async fn fetch_platform_counts_uncached(
@@ -2614,10 +2617,10 @@ pub fn spawn_cache_warmer(pool: sqlx::PgPool) {
             }
             if first_pass {
                 first_pass = false;
-                // Prime the default platform-counts keys (no tags/author,
-                // both NSFW axes) so request-path cold hits never pay the
-                // whole-corpus totals aggregate; the snapshots staleness
-                // ladder keeps them fresh from then on.
+                // Kick off the default platform-counts builds (no tags/author,
+                // both NSFW axes) so their snapshots are warm before the first
+                // request needs them; the request path itself never builds
+                // inline — a miss spawns the same background build (issue #14).
                 let _ =
                     fetch_platform_counts(&pool, &[], None, crate::db::users::NsfwPref::Exclude)
                         .await;
@@ -4006,5 +4009,107 @@ mod default_population_tests {
             .bind(&actor)
             .execute(&pool)
             .await;
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Request-path counts contract (issue #14)
+// ---------------------------------------------------------------------------
+
+#[cfg(test)]
+mod platform_counts_request_path_tests {
+    use super::*;
+    use crate::api::feed::snapshots;
+    use crate::db::users::NsfwPref;
+
+    /// DB-gated skip pattern: without DATABASE_URL these tests no-op rather
+    /// than fail (matches the mod.rs / label_persistence_tests pattern —
+    /// and deliberately does not re-run migrations: under a feed-module test
+    /// filter the idempotent batch races concurrent test DML in this suite).
+    async fn connect_pool() -> Option<sqlx::PgPool> {
+        if std::env::var("DATABASE_URL").is_err() {
+            let _ = dotenvy::dotenv();
+            let _ = dotenvy::from_filename("bytescape-server/.env");
+        }
+        let url = std::env::var("DATABASE_URL").ok()?;
+        Some(sqlx::PgPool::connect(&url).await.expect("db connect"))
+    }
+
+    /// The snapshot key `fetch_platform_counts` derives for an authorless
+    /// scope over one tag.
+    fn key_for(tag: &str) -> String {
+        format!(
+            "counts:{tag}|a=|n={}",
+            NsfwPref::Exclude.snapshot_axis()
+        )
+    }
+
+    async fn delete_key(pool: &sqlx::PgPool, key: &str) {
+        let _ = sqlx::query("DELETE FROM feed_snapshots WHERE key = $1")
+            .bind(key)
+            .execute(pool)
+            .await;
+    }
+
+    /// Issue #14: the first feed load for a fresh tag scope (a Mastodon
+    /// sign-up's imported interests) must never wait out the whole-corpus
+    /// totals aggregate — that inline 17-30s scan was the "up to 30 seconds"
+    /// first paint. A cold key answers `None` immediately (the response
+    /// omits counts) and the build lands in the background.
+    #[tokio::test]
+    async fn cold_counts_key_never_builds_on_the_request_path() {
+        let Some(pool) = connect_pool().await else { return };
+        let tag = format!("r3cold{}", uuid::Uuid::new_v4().simple());
+        let key = key_for(&tag);
+
+        let counts = fetch_platform_counts(&pool, &[tag.clone()], None, NsfwPref::Exclude).await;
+        assert!(
+            counts.is_none(),
+            "a cold scope must not build the aggregate inline (got {counts:?})"
+        );
+
+        // The build was handed off: the snapshot row appears without any
+        // further request. The aggregate is narrowed to this unique tag, so
+        // it lands fast even on a large corpus.
+        let mut landed = None;
+        for _ in 0..120 {
+            if let Some(snap) = snapshots::load(&pool, &key).await {
+                landed = Some(snap);
+                break;
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(500)).await;
+        }
+        let snap = landed.expect("background build must store the counts key");
+        let built: std::collections::BTreeMap<String, i64> =
+            serde_json::from_value(snap.payload).expect("stored counts parse");
+        // No rows carry this unique tag -> every bucket shows the honest zero.
+        assert_eq!(
+            built,
+            filter::bucket_counts(Vec::new()),
+            "zero-row scope stores all-zero buckets"
+        );
+
+        delete_key(&pool, &key).await;
+    }
+
+    /// The warm path is a pure read of the stored snapshot: values pass
+    /// through untouched and nothing is recomputed.
+    #[tokio::test]
+    async fn warm_counts_key_serves_stored_values() {
+        let Some(pool) = connect_pool().await else { return };
+        let tag = format!("r3warm{}", uuid::Uuid::new_v4().simple());
+        let key = key_for(&tag);
+        let stored: std::collections::BTreeMap<String, i64> =
+            [("bluesky".to_string(), 7i64), ("mastodon".to_string(), 3)]
+                .into_iter()
+                .collect();
+        snapshots::store(&pool, &key, &serde_json::to_value(&stored).unwrap()).await;
+
+        let counts = fetch_platform_counts(&pool, &[tag.clone()], None, NsfwPref::Exclude)
+            .await
+            .expect("a warm key serves its stored counts");
+        assert_eq!(counts, stored, "warm serve passes the snapshot through");
+
+        delete_key(&pool, &key).await;
     }
 }

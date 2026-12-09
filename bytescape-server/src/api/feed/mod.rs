@@ -180,8 +180,10 @@ pub struct FeedResponse {
     /// [`filter::PLATFORM_BUCKETS`] key, computed independently of the
     /// `platform=` filter (so the dropdown shows the full mix even when a
     /// bucket is selected). First pages only; absent on cursor pages and on
-    /// endpoints that do not build the interest feed. `default` keeps older
-    /// stored snapshots deserializable.
+    /// endpoints that do not build the interest feed. Also absent while a
+    /// cold scope's counts are still building — the request path never
+    /// computes them inline (issue #14). `default` keeps older stored
+    /// snapshots deserializable.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub platform_counts: Option<std::collections::BTreeMap<String, i64>>,
 }
@@ -1248,17 +1250,18 @@ async fn combined_feed(
     // Platform mix for the Platforms filter: counts over the same interest
     // scope the feed draws from, independent of the `platform=` selection so
     // the dropdown still shows the whole mix while a bucket is active. First
-    // pages only — cursor pages would pay for an identical aggregate.
+    // pages only — cursor pages would pay for an identical aggregate. Serve
+    // cached counts only: a cold scope answers `None` (field omitted) and
+    // builds off the request path, so the 17-30s totals scan never gates the
+    // first feed paint (issue #14).
     let platform_counts = if query.cursor.is_none() {
-        Some(
-            sources::fetch_platform_counts(
-                &state.db,
-                &interest_tags,
-                query.author.as_deref(),
-                viewer_nsfw_pref,
-            )
-            .await,
+        sources::fetch_platform_counts(
+            &state.db,
+            &interest_tags,
+            query.author.as_deref(),
+            viewer_nsfw_pref,
         )
+        .await
     } else {
         None
     };
