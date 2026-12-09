@@ -14,6 +14,15 @@ interface Props {
   error: string;
   feedMode: 'aggregated' | 'discover' | 'interests' | 'combined' | 'sources' | 'rss';
   viewMode?: 'feed' | 'interests';
+  /**
+   * Server-authoritative interest ids of the in-flight feed request, set by
+   * FeedLayout after each loadSavedInterests() (owner issue #92 round 3).
+   * undefined until the first profile/me answer — the loader then falls back
+   * to `savedIds` (localStorage cache) for those pre-resolve frames. Once set
+   * (even an empty selection) it replaces the cache so the loading copy NEVER
+   * names deselected/stale interests.
+   */
+  interestSources?: string[];
   loadingMore?: boolean;
   hasMore?: boolean;
   sentinelRef?: React.RefObject<HTMLDivElement | null>;
@@ -150,9 +159,12 @@ const PLATFORM_LABELS: Record<string, string> = {
   pixelfed: 'Pixelfed',
 };
 
-export default function FeedColumn({ posts, loading, error, feedMode, viewMode, loadingMore, hasMore, sentinelRef, scrollRef, onRetry, onInterestsSelected, onCloseInterests, activeFilters, onClearFilters, sortMode, onSortChange, typeFilter, onTypeChange, platform, windowPref, onWindowChange }: Props) {
+export default function FeedColumn({ posts, loading, error, feedMode, viewMode, interestSources, loadingMore, hasMore, sentinelRef, scrollRef, onRetry, onInterestsSelected, onCloseInterests, activeFilters, onClearFilters, sortMode, onSortChange, typeFilter, onTypeChange, platform, windowPref, onWindowChange }: Props) {
   const [configured] = useState(hasConfiguredInterests);
   const [savedIds, setSavedIds] = useState<string[]>(loadCachedInterests);
+  // Server truth for the loading copy once FeedLayout has answered (see the
+  // interestSources prop); localStorage cache only for the pre-answer frames.
+  const loaderSources = interestSources ?? savedIds;
   const [expandedCat, setExpandedCat] = useState<string | null>(INTEREST_CATEGORIES[0]?.id || null);
   const [draftIds, setDraftIds] = useState<string[]>(savedIds);
   const [bootstrapping, setBootstrapping] = useState(false);
@@ -431,7 +443,7 @@ export default function FeedColumn({ posts, loading, error, feedMode, viewMode, 
               </div>
             ) : loading ? (
               <>
-                <TerminalLoader sources={savedIds} />
+                <TerminalLoader sources={loaderSources} />
                 <FeedSkeleton />
               </>
             ) : posts.length === 0 ? (
@@ -452,7 +464,7 @@ export default function FeedColumn({ posts, loading, error, feedMode, viewMode, 
               {'>'} LOAD MORE POSTS
             </button>
           )}
-          {loadingMore && !loading && <TerminalLoader sources={savedIds} phase="page" />}
+          {loadingMore && !loading && <TerminalLoader sources={loaderSources} phase="page" />}
           {!loading && !loadingMore && !hasMore && posts.length > 0 && (
             <div
               data-testid="end-of-feed"
