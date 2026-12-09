@@ -72,6 +72,7 @@ rsync -az --chmod=D755,F644 "$META_JSON" "${HOST}:/srv/bytescape/static/client-m
 REVISION_FILE="$(mktemp)"
 printf 'git=%s\nbundle=%s\n' "$SHA" \
   "$(grep -o 'index-[A-Za-z0-9_-]*\.js' "${WT}/apps/web/dist/index.html" | head -1)" > "$REVISION_FILE"
+"${WT}/scripts/check-report-html.sh"
 rsync -az --chmod=D755,F644 "${WT}/deploy/report.html" "${HOST}:${ROOT}/report.html"
 rsync -az --chmod=D755,F644 "${WT}/homepage/site/index.html" "${HOST}:${ROOT}/home.html"
 rsync -az --chmod=D755,F644 "$REVISION_FILE" "${HOST}:${ROOT}/REVISION"
