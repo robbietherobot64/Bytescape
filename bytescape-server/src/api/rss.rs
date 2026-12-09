@@ -356,7 +356,7 @@ async fn rss_feed(
     // NSFW policy: honor the viewer's three-state pref (text-tag NSFW caught
     // by the policy's marking pass; labels are absent for RSS rows).
     let nsfw_pref = crate::api::feed::fetch_nsfw_pref(&state.db, &headers, &state.config.jwt_secret).await;
-    crate::api::feed::filter::apply_nsfw_policy(&mut posts, nsfw_pref);
+    crate::api::feed::filter::apply_nsfw_policy_indexed(&state.db, &mut posts, nsfw_pref).await;
 
     let returned = posts.len() as i64;
     let has_more = returned >= limit;

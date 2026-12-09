@@ -34,6 +34,9 @@ export interface CommentItem {
   author_url?: string | null;
   author_following?: boolean;
   author_resolved?: boolean;
+  /** Set by `apply_comment_nsfw_policy` under Blur (no comment-blur UI yet;
+   *  Exclude drops the row server-side, Show clears the flag). */
+  nsfw?: boolean;
 }
 
 function normalizeSource(source: string): string {

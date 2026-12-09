@@ -1199,7 +1199,7 @@ async fn public_feed(
     // profile feed, so honor the viewer's pref before pagination — same
     // pipeline as the combined feed.
     let nsfw_pref = crate::api::feed::fetch_nsfw_pref(&state.db, &headers, &state.config.jwt_secret).await;
-    crate::api::feed::filter::apply_nsfw_policy(&mut all_posts, nsfw_pref);
+    crate::api::feed::filter::apply_nsfw_policy_indexed(&state.db, &mut all_posts, nsfw_pref).await;
 
     // 5. Sort by created_at descending
     all_posts.sort_by(|a, b| b.created_at.cmp(&a.created_at));
@@ -1374,7 +1374,7 @@ async fn remote_public_feed(
     // NSFW policy: federated author-feed rows carry view-level labels, so
     // honor the viewer's pref before pagination.
     let nsfw_pref = crate::api::feed::fetch_nsfw_pref(&state.db, &headers, &state.config.jwt_secret).await;
-    crate::api::feed::filter::apply_nsfw_policy(&mut posts, nsfw_pref);
+    crate::api::feed::filter::apply_nsfw_policy_indexed(&state.db, &mut posts, nsfw_pref).await;
 
     let total = posts.len() as i64;
     let items: Vec<FeedPost> = posts.into_iter().skip(offset as usize).take(limit as usize).collect();

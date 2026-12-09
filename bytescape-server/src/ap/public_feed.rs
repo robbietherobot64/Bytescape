@@ -2412,6 +2412,7 @@ fn comment_view_to_item(cv: &Value) -> Option<crate::api::feed::CommentItem> {
         upvotes,
         downvotes,
         my_vote: None,
+        nsfw: false,
     })
 }
 

@@ -1096,7 +1096,7 @@ async fn combined_feed(
         posts.retain(|p| seen.insert(p.id.clone()));
         posts.sort_by(|a, b| b.created_at.cmp(&a.created_at));
         posts.truncate(50);
-        filter::apply_nsfw_policy(&mut posts, viewer_nsfw_pref);
+        filter::apply_nsfw_policy_indexed(&state.db, &mut posts, viewer_nsfw_pref).await;
         // Issue #25: reconcile source counts and patch them in FIRST, so the
         // fold below renders source-true 👍/👎 numbers on the first paint (the
         // old fire-and-forget refresh landed after the response and the stale
@@ -1146,7 +1146,8 @@ async fn combined_feed(
                 // guarantee. Items keep the labels/nsfw they were built with,
                 // and this is the last gate before an opted-out viewer sees
                 // them (feed spec OQ-8: hide entirely unless opted in).
-                filter::apply_nsfw_policy(&mut resp_body.items, viewer_nsfw_pref);
+                filter::apply_nsfw_policy_indexed(&state.db, &mut resp_body.items, viewer_nsfw_pref)
+                    .await;
                 // Re-applied at serve time because the payload is stored: the
                 // viewer's mute list may have changed since the snapshot was built.
                 if let Ok(filters) =
@@ -1661,7 +1662,7 @@ async fn combined_feed(
         // NSFW policy (feed spec OQ-8 amended 2026-10-11): mark, then hide
         // unless the viewer opted in. Before the floor — hidden posts must not
         // consume floored slots.
-        filter::apply_nsfw_policy(&mut posts, viewer_nsfw_pref);
+        filter::apply_nsfw_policy_indexed(&state.db, &mut posts, viewer_nsfw_pref).await;
         filter::apply_source_mix(&mut posts, query.source_mix.as_deref());
         filter::apply_platform_filter(&mut posts, query.platform.as_deref());
         filter::apply_time_window(&mut posts, time_window.as_ref());
@@ -2372,7 +2373,7 @@ async fn combined_feed(
 
     // NSFW policy (feed spec OQ-8 amended 2026-10-11): mark, then hide
     // unless the viewer opted in.
-    filter::apply_nsfw_policy(&mut posts, viewer_nsfw_pref);
+    filter::apply_nsfw_policy_indexed(&state.db, &mut posts, viewer_nsfw_pref).await;
     filter::apply_source_mix(&mut posts, query.source_mix.as_deref());
     filter::apply_platform_filter(&mut posts, query.platform.as_deref());
     attach_missing_group_refs(&state.db, &mut posts).await;
@@ -2440,42 +2441,41 @@ async fn aggregated_feed(
     // Serve-stale-while-revalidate: within TTL the cached response is served
     // as-is; beyond it the previous response is still served instantly while
     // a background task rebuilds. Only the very first load (no previous
-    // response at all) pays the cold aggregation.
-    {
+    // response at all) pays the cold aggregation. The cache guard is scoped to
+    // the snapshot below ONLY — an owned (fresh?, posts) clone leaves the lock
+    // before any `.await`, because the NSFW gate needs `&state.db` and a held
+    // `parking_lot` guard would make this future non-`Send` (axum Handler).
+    let (cached, cache_fresh) = {
         let map = AGGREGATED_CACHE.lock();
-        if let Some((at, posts)) = map.get(&user_id.to_string()) {
-            if at.elapsed() < AGGREGATED_TTL {
-                let mut items = posts.clone();
-                filter::apply_nsfw_policy(&mut items, nsfw_pref);
-                return Ok(Json(FeedResponse {
-                    cursor: None,
-                    has_more: false,
-                    items,
-                    phase: None,
-                    platform_counts: None,
-                }));
+        match map.get(&user_id.to_string()) {
+            Some((at, posts)) if at.elapsed() < AGGREGATED_TTL => {
+                (Some(posts.clone()), true)
             }
-            if at.elapsed() < AGGREGATED_STALE_MAX {
-                let mut items = posts.clone();
-                filter::apply_nsfw_policy(&mut items, nsfw_pref);
-                drop(map);
-                let bg_state = state.clone();
-                tokio::spawn(async move {
-                    build_aggregated(bg_state, user_id).await;
-                });
-                return Ok(Json(FeedResponse {
-                    cursor: None,
-                    has_more: false,
-                    items,
-                    phase: None,
-                    platform_counts: None,
-                }));
+            Some((at, posts)) if at.elapsed() < AGGREGATED_STALE_MAX => {
+                (Some(posts.clone()), false)
             }
+            _ => (None, false),
         }
+    };
+    if let Some(mut items) = cached {
+        filter::apply_nsfw_policy_indexed(&state.db, &mut items, nsfw_pref).await;
+        if !cache_fresh {
+            let bg_state = state.clone();
+            tokio::spawn(async move {
+                build_aggregated(bg_state, user_id).await;
+            });
+        }
+        return Ok(Json(FeedResponse {
+            cursor: None,
+            has_more: false,
+            items,
+            phase: None,
+            platform_counts: None,
+        }));
     }
 
-    let mut items = build_aggregated(state, user_id).await;
-    filter::apply_nsfw_policy(&mut items, nsfw_pref);
+    let mut items = build_aggregated(state.clone(), user_id).await;
+    filter::apply_nsfw_policy_indexed(&state.db, &mut items, nsfw_pref).await;
     Ok(Json(FeedResponse {
         cursor: None,
         has_more: false,
@@ -2838,8 +2838,12 @@ async fn bluesky_feed(
     }
 
     sources::fill_missing_profiles(&state.db, &mut posts).await;
-    // Amazon spam exclusion — this surface has no apply_nsfw_policy gate.
-    filter::apply_amazon_spam_exclusion(&mut posts);
+    // Uniform NSFW + Amazon gate: this surface previously ran only
+    // `apply_amazon_spam_exclusion` and ignored the viewer's nsfw_pref. The
+    // wrapper's fold into `apply_nsfw_policy` keeps the Amazon exclusion
+    // (viewer-independent spam rule) inside the chokepoint.
+    let nsfw_pref = fetch_nsfw_pref(&state.db, &headers, &state.config.jwt_secret).await;
+    filter::apply_nsfw_policy_indexed(&state.db, &mut posts, nsfw_pref).await;
     // Mute policy: `if let Ok` (not `?`) keeps the handler's auth contract.
     if let Ok(filters) =
         FeedFilters::from_user(&state.db, &headers, &state.config.jwt_secret).await
@@ -2887,7 +2891,7 @@ async fn hashtag_feed(
     // Live search results carry the moderation view-labels the local rows
     // lack; without this the endpoint served labeled content to `exclude`
     // viewers — the one feed surface ignoring nsfw_pref.
-    filter::apply_nsfw_policy(&mut all_posts, nsfw_pref);
+    filter::apply_nsfw_policy_indexed(&state.db, &mut all_posts, nsfw_pref).await;
     sources::fill_missing_profiles(&state.db, &mut all_posts).await;
 
     // Mute policy: same FeedFilters pattern as the combined feed. `if let Ok`
@@ -2935,7 +2939,7 @@ async fn search_feed(
     all_posts.truncate(50);
     // Same live-search view-labels as the hashtag feed: enforce nsfw_pref
     // here too so both search endpoints honor the viewer's setting.
-    filter::apply_nsfw_policy(&mut all_posts, nsfw_pref);
+    filter::apply_nsfw_policy_indexed(&state.db, &mut all_posts, nsfw_pref).await;
     sources::fill_missing_profiles(&state.db, &mut all_posts).await;
 
     // Mute policy: same FeedFilters pattern as the combined feed. `if let Ok`
@@ -2964,7 +2968,7 @@ async fn discover_feed(
     // NSFW policy on the discovery surface (viewer may be anonymous —
     // `fetch_nsfw_pref` maps that to `Exclude`).
     let nsfw_pref = fetch_nsfw_pref(&state.db, &headers, &state.config.jwt_secret).await;
-    filter::apply_nsfw_policy(&mut resp.0.items, nsfw_pref);
+    filter::apply_nsfw_policy_indexed(&state.db, &mut resp.0.items, nsfw_pref).await;
     // Mute policy on the discovery surface (viewer may be anonymous —
     // `if let Ok` preserves that).
     if let Ok(filters) =
@@ -3228,10 +3232,7 @@ async fn interest_feed(
         enrich_with_reactions(&state.db, &mut all_posts, Some(user_id)).await;
     }
 
-    filter::apply_nsfw_policy(
-        &mut all_posts,
-        fetch_nsfw_pref(&state.db, &headers, &state.config.jwt_secret).await,
-    );
+    filter::apply_nsfw_policy_indexed(&state.db, &mut all_posts, viewer_nsfw_pref).await;
     sources::fill_missing_profiles(&state.db, &mut all_posts).await;
 
     // Mute policy (viewer may be anonymous — `if let Ok`, not `?`).
@@ -3593,10 +3594,7 @@ async fn sources_feed_build(
         enrich_with_reactions(&state.db, &mut all_posts, Some(user_id)).await;
     }
 
-    filter::apply_nsfw_policy(
-        &mut all_posts,
-        fetch_nsfw_pref(&state.db, &headers, &state.config.jwt_secret).await,
-    );
+    filter::apply_nsfw_policy_indexed(&state.db, &mut all_posts, viewer_nsfw_pref).await;
     sources::fill_missing_profiles(&state.db, &mut all_posts).await;
 
     // Mute policy (viewer may be anonymous — `if let Ok`, not `?`).
@@ -3867,7 +3865,7 @@ async fn group_scope_feed_build(
     // viewers, so the 👍/👎 chip fold + explicit-picks-only ❤️ must run for
     // them too (owner rules 1-2); viewer-only stamps stay gated inside.
     enrich_with_reactions(&state.db, &mut posts, user_id).await;
-    filter::apply_nsfw_policy(&mut posts, viewer_nsfw_pref);
+    filter::apply_nsfw_policy_indexed(&state.db, &mut posts, viewer_nsfw_pref).await;
     sources::fill_missing_profiles(&state.db, &mut posts).await;
     // Filter axes (mirror the combined feed's pipeline): time window first
     // (pre-sort, so the sort sees the filtered pool), then content types and
@@ -3928,6 +3926,7 @@ async fn group_scope_feed_build(
 /// a 500 — so the client falls back to a safe external link.
 async fn get_bluesky_post(
     State(state): State<AppState>,
+    headers: HeaderMap,
     Query(params): Query<std::collections::HashMap<String, String>>,
 ) -> Result<Json<serde_json::Value>, AppError> {
     let uri = params
@@ -3936,6 +3935,7 @@ async fn get_bluesky_post(
         .filter(|s| !s.is_empty())
         .ok_or_else(|| AppError::BadRequest("Missing uri parameter".into()))?
         .to_string();
+    let nsfw_pref = fetch_nsfw_pref(&state.db, &headers, &state.config.jwt_secret).await;
 
     // 1. at:// — the public Bluesky AppView is authoritative for network posts.
     //    A non-empty result short-circuits and is returned unchanged. Empty or
@@ -3949,13 +3949,51 @@ async fn get_bluesky_post(
         let http = feed_http();
         if let Ok(resp) = http.get(&url).send().await {
             if let Ok(json) = resp.json::<serde_json::Value>().await {
-                let non_empty = json
-                    .get("posts")
-                    .and_then(|p| p.as_array())
-                    .map(|a| !a.is_empty())
-                    .unwrap_or(false);
-                if non_empty {
-                    return Ok(Json(json));
+                if let Some(posts) = json.get("posts").and_then(|p| p.as_array()) {
+                    if !posts.is_empty() {
+                        // Exclude viewers must not receive NSFW quoted posts
+                        // through this raw-JSON passthrough: gate on the record
+                        // text + labels + the local `appview_post_tags` index
+                        // (mirrors `apply_nsfw_policy`, which only sees
+                        // `FeedPost` rows — this path never builds them). The
+                        // existing unavailable shape keeps the frontend's
+                        // safe-external-link fallback.
+                        let text_hit = posts.iter().any(|p| {
+                            let text = p
+                                .pointer("/record/text")
+                                .and_then(|t| t.as_str())
+                                .unwrap_or_default();
+                            let labels: Vec<String> = p
+                                .pointer("/labels")
+                                .and_then(|l| l.as_array())
+                                .map(|a| {
+                                    a.iter()
+                                        .filter_map(|v| v.get("val").and_then(|v| v.as_str()))
+                                        .map(str::to_string)
+                                        .collect()
+                                })
+                                .unwrap_or_default();
+                            filter::is_nsfw_content(text, &labels)
+                        });
+                        let tag_hit = filter::nsfw_tag_index_uris(
+                            &state.db,
+                            &posts
+                                .iter()
+                                .filter_map(|p| p.get("uri").and_then(|u| u.as_str()))
+                                .collect::<Vec<_>>(),
+                        )
+                        .await
+                        .len()
+                            > 0;
+                        if nsfw_pref == NsfwPref::Exclude && (text_hit || tag_hit) {
+                            return Ok(Json(serde_json::json!({
+                                "posts": [],
+                                "unavailable": true,
+                                "reason": "nsfw",
+                            })));
+                        }
+                        return Ok(Json(json));
+                    }
                 }
             }
         }
@@ -3995,7 +4033,28 @@ async fn get_bluesky_post(
     .unwrap_or(None);
 
     match row {
-        Some(r) => Ok(Json(serde_json::json!({ "posts": [ quoted_view_from_row(r) ] }))),
+        Some(r) => {
+            if nsfw_pref == NsfwPref::Exclude {
+                // Exclude: gate the local-row passthrough on the same signals
+                // `apply_nsfw_policy` would see — record text + labels plus the
+                // `appview_post_tags` index (the row's own uri; hashtags may
+                // live only in the tag index, never in `text`).
+                let text = r.6.clone().unwrap_or_default();
+                let labels: Vec<String> = normalize::labels_from_json(&r.9);
+                let text_hit = filter::is_nsfw_content(&text, &labels);
+                let tag_hit = !filter::nsfw_tag_index_uris(&state.db, &[r.0.as_str()])
+                    .await
+                    .is_empty();
+                if text_hit || tag_hit {
+                    return Ok(Json(serde_json::json!({
+                        "posts": [],
+                        "unavailable": true,
+                        "reason": "nsfw",
+                    })));
+                }
+            }
+            Ok(Json(serde_json::json!({ "posts": [ quoted_view_from_row(r) ] })))
+        }
         None => {
             let reason = if uri.starts_with("at://") { "at-unindexed" } else { "ap-unindexed" };
             Ok(Json(serde_json::json!({
@@ -4829,6 +4888,12 @@ pub(crate) struct CommentItem {
     /// stamped for an identified viewer only (never faked).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) my_vote: Option<String>,
+    /// NSFW marking from [`crate::api::feed::filter::apply_comment_nsfw_policy`]:
+    /// `true` when the comment is marked under Blur (frontend blur layer) —
+    /// always `false` under Show, and marked comments are dropped under
+    /// Exclude. Defaults `false` for construction sites that predate it.
+    #[serde(default)]
+    pub(crate) nsfw: bool,
 }
 
 /// Reply rows whose `reply_parent` is `post_id`, normalized to the comment
@@ -4896,6 +4961,7 @@ async fn local_comment_rows(
             upvotes: Some(up),
             downvotes: Some(down),
             my_vote: None,
+            nsfw: false,
         }
     };
     // Level 0: direct replies of the post (the row's reply_parent equals
@@ -5411,6 +5477,7 @@ async fn fetch_bluesky_thread_items(
                 upvotes: None,
                 downvotes: None,
                 my_vote: None,
+                nsfw: false,
             });
         }
     }
@@ -5520,11 +5587,19 @@ async fn post_comments(
         if let Some(uid) = viewer {
             hydrate_comment_follow_state(&state.db, uid, &mut rows).await;
         }
+        // Uniform comment NSFW policy: Exclude drops, Blur keeps + marks
+        // (`nsfw: true`), Show clears (the helper clears stale marks too).
+        let nsfw_pref = fetch_nsfw_pref(&state.db, &headers, &state.config.jwt_secret).await;
+        filter::apply_comment_nsfw_policy(&state.db, &mut rows, nsfw_pref).await;
         return Ok(Json(rows));
     }
     match query.source.as_str() {
         "bluesky" => {
-            let (comments, _) = fetch_bluesky_thread_items(&query.post_id).await?;
+            let (mut comments, _) = fetch_bluesky_thread_items(&query.post_id).await?;
+            // Same uniform policy on the fallback branch (its items carry no
+            // hydration — policy must still apply before return).
+            let nsfw_pref = fetch_nsfw_pref(&state.db, &headers, &state.config.jwt_secret).await;
+            filter::apply_comment_nsfw_policy(&state.db, &mut comments, nsfw_pref).await;
             Ok(Json(comments))
         }
         // Lemmy removed — Sprint 1

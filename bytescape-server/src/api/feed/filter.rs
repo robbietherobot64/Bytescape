@@ -7,8 +7,12 @@
 //! every feed surface, even when they match an interest. [`is_amazon_spam`]
 //! implements the classifier; [`apply_nsfw_policy`] folds the exclusion in
 //! unconditionally (it is viewer-independent), so every NSFW-gated surface
-//! gates Amazon spam too. Gap surfaces without an NSFW gate call
-//! [`is_amazon_spam`] / [`apply_amazon_spam_exclusion`] directly.
+//! gates Amazon spam too. Post-returning handler surfaces go through
+//! [`apply_nsfw_policy_indexed`], which additionally consults the
+//! `appview_post_tags` tag index (hashtags stored only in `tags[]` never
+//! appear in post text) before folding in [`apply_nsfw_policy`]. Comment
+//! surfaces run [`apply_comment_nsfw_policy`] (text + tag index; no Amazon
+//! fold — Amazon link spam is a post-level rule).
 
 use std::collections::{BTreeMap, HashSet};
 use std::sync::LazyLock;
@@ -17,7 +21,7 @@ use axum::http::HeaderMap;
 use regex::Regex;
 use uuid::Uuid;
 
-use super::FeedPost;
+use super::{CommentItem, FeedPost};
 use crate::auth;
 use crate::db::users::NsfwPref;
 
@@ -79,6 +83,10 @@ pub const NSFW_TAGS: &[&str] = &[
     "#sexy", "#nsfwpost", "#nsfwpic", "#afterdark", "#pornhub",
     "#naked", "#nudist",
 ];
+
+/// Leading `#` stripped from [`NSFW_TAGS`] for `appview_post_tags` lookups —
+/// the tag index stores lowercase hashtags without the `#` prefix.
+const NSFW_TAG_STRIP: usize = 1;
 
 pub struct FeedFilters {
     pub muted_dids: HashSet<String>,
@@ -298,6 +306,129 @@ pub fn apply_nsfw_policy(posts: &mut Vec<FeedPost>, pref: NsfwPref) {
             for p in posts.iter_mut() {
                 p.nsfw = false;
             }
+        }
+    }
+}
+
+/// NSFW policy for post-returning handler surfaces, with tag-index coverage.
+///
+/// Text/label detection alone misses posts whose NSFW hashtag lives only in
+/// `tags[]` (Mastodon/Lemmy AP ingest) — those tags never appear in
+/// `content`, so they sail through [`is_nsfw_content`] and the labels-only
+/// SQL pre-filter. This wrapper marks such posts from `appview_post_tags`
+/// before folding in [`apply_nsfw_policy`], keeping Exclude/Blur/Show
+/// uniform across every surface.
+///
+/// A tag-index DB error degrades to text/label detection only (fail-open to
+/// the pre-existing behavior; never fail-closed on a whole feed page).
+pub async fn apply_nsfw_policy_indexed(
+    db: &crate::db::DbPool,
+    posts: &mut Vec<FeedPost>,
+    pref: NsfwPref,
+) {
+    if posts.is_empty() {
+        return;
+    }
+    mark_nsfw_from_tag_index_posts(db, posts).await;
+    apply_nsfw_policy(posts, pref);
+}
+
+/// NSFW policy for comment surfaces: Exclude drops, Blur keeps + marks,
+/// Show clears. No Amazon fold (link spam is a post-level rule). Uses text
+/// detection plus the `appview_post_tags` tag index keyed on each comment's
+/// own URI (`CommentItem` has no parent-post field).
+pub async fn apply_comment_nsfw_policy(
+    db: &crate::db::DbPool,
+    comments: &mut Vec<CommentItem>,
+    pref: NsfwPref,
+) {
+    if comments.is_empty() {
+        return;
+    }
+    mark_nsfw_from_tag_index_comments(db, comments).await;
+    for c in comments.iter_mut() {
+        if !c.nsfw {
+            c.nsfw = is_nsfw_content(&c.content, &[]);
+        }
+    }
+    match pref {
+        NsfwPref::Exclude => comments.retain(|c| !c.nsfw),
+        NsfwPref::Blur => { /* keep marked items for the blur + reveal layer */ }
+        NsfwPref::Show => {
+            for c in comments.iter_mut() {
+                c.nsfw = false;
+            }
+        }
+    }
+}
+
+/// One shared `appview_post_tags` lookup: the subset of `uris` carrying an
+/// NSFW hashtag (stored lowercase, without `#`). Returns the empty set when
+/// `uris` is empty or the lookup fails (fail-open to text/label detection —
+/// never fail-closed on a whole surface).
+pub(crate) async fn nsfw_tag_index_uris(
+    db: &crate::db::DbPool,
+    uris: &[&str],
+) -> std::collections::HashSet<String> {
+    if uris.is_empty() {
+        return std::collections::HashSet::new();
+    }
+    let tags: Vec<&str> = NSFW_TAGS.iter().map(|t| &t[NSFW_TAG_STRIP..]).collect();
+    match sqlx::query_scalar::<_, String>(
+        "SELECT uri FROM appview_post_tags \
+         WHERE uri = ANY($1) AND tag = ANY($2)",
+    )
+    .bind(uris)
+    .bind(&tags)
+    .fetch_all(db)
+    .await
+    {
+        Ok(rows) => rows.into_iter().collect(),
+        Err(e) => {
+            tracing::warn!(error = %e, "nsfw tag-index lookup failed; text check only");
+            std::collections::HashSet::new()
+        }
+    }
+}
+
+/// Mark `p.nsfw` from the tag index for posts text/labels detection missed.
+async fn mark_nsfw_from_tag_index_posts(db: &crate::db::DbPool, posts: &mut [FeedPost]) {
+    let uris: Vec<&str> = posts
+        .iter()
+        .filter(|p| !p.nsfw)
+        .map(|p| p.id.as_str())
+        .collect();
+    if uris.is_empty() {
+        return;
+    }
+    let matched = nsfw_tag_index_uris(db, &uris).await;
+    if matched.is_empty() {
+        return;
+    }
+    for p in posts.iter_mut() {
+        if matched.contains(&p.id) {
+            p.nsfw = true;
+        }
+    }
+}
+
+/// Comment-side twin of [`mark_nsfw_from_tag_index_posts`].
+async fn mark_nsfw_from_tag_index_comments(db: &crate::db::DbPool, comments: &mut [CommentItem]) {
+    let uris: Vec<&str> = comments
+        .iter()
+        .filter(|c| !c.nsfw)
+        .map(|c| c.id.as_str())
+        .collect();
+    if uris.is_empty() {
+        return;
+    }
+    let matched = nsfw_tag_index_uris(db, &uris).await;
+    if matched.is_empty() {
+        return;
+    }
+    for c in comments.iter_mut() {
+        if matched.contains(&c.id) {
+            c.nsfw = true;
         }
     }
 }
@@ -1170,6 +1301,79 @@ mod tests {
         apply_nsfw_policy(&mut shown, NsfwPref::Show);
         assert_eq!(shown.len(), 1, "show keeps the post");
         assert!(!shown[0].nsfw, "show unmarks the post");
+    }
+
+    /// Regression (owner report): a hashtag-NSFW post with no self-label must
+    /// obey the viewer's pref — text detection sees inline hashtags with any
+    /// casing, exactly like the inline-text leak the tag-index work covers.
+    #[test]
+    fn hashtag_ns_fw_post_without_label_follows_pref() {
+        let post = sample_post("check this #NSFW drop");
+
+        let mut excluded = vec![post.clone()];
+        apply_nsfw_policy(&mut excluded, NsfwPref::Exclude);
+        assert!(excluded.is_empty(), "exclude drops the hashtag-NSFW post");
+
+        let mut blurred = vec![post.clone()];
+        apply_nsfw_policy(&mut blurred, NsfwPref::Blur);
+        assert_eq!(blurred.len(), 1, "blur keeps the post");
+        assert!(blurred[0].nsfw, "blur keeps it marked");
+
+        let mut shown = vec![post];
+        apply_nsfw_policy(&mut shown, NsfwPref::Show);
+        assert_eq!(shown.len(), 1, "show keeps the post");
+        assert!(!shown[0].nsfw, "show keeps it unflagged");
+    }
+
+    /// Regression (the actual leak): hashtags that live ONLY in the
+    /// `appview_post_tags` index (AP `tags[]` ingest — never in post text)
+    /// must still be caught by the indexed wrapper. Inserts fixture rows into
+    /// the shared test DB (skipped when `DATABASE_URL` is unset); the table
+    /// has no FK, so a synthetic URI is safe.
+    #[tokio::test]
+    async fn tag_index_only_ns_fw_marked_by_indexed_wrapper() {
+        let pool = match std::env::var("DATABASE_URL") {
+            Ok(url) => sqlx::PgPool::connect(&url).await.expect("db connect"),
+            Err(_) => {
+                eprintln!("DATABASE_URL unset — skipping tag-index regression test");
+                return;
+            }
+        };
+        let uri = format!(
+            "at://did:plc:nsfwtest{}/app.bsky.feed.post/tagidx",
+            uuid::Uuid::new_v4().simple()
+        );
+        sqlx::query("INSERT INTO appview_post_tags (tag, uri) VALUES ('nsfw', $1)")
+            .bind(&uri)
+            .execute(&pool)
+            .await
+            .expect("fixture insert");
+
+        // Clean text, no labels — only the tag index knows this is NSFW.
+        let mut post = sample_post("perfectly innocent text");
+        assert!(!is_nsfw_content(&post.content, &post.labels));
+        post.id = uri.clone();
+
+        let mut excluded = vec![post.clone()];
+        apply_nsfw_policy_indexed(&pool, &mut excluded, NsfwPref::Exclude)
+            .await;
+        assert!(excluded.is_empty(), "exclude drops index-only NSFW post");
+
+        let mut blurred = vec![post.clone()];
+        apply_nsfw_policy_indexed(&pool, &mut blurred, NsfwPref::Blur).await;
+        assert_eq!(blurred.len(), 1, "blur keeps the post");
+        assert!(blurred[0].nsfw, "blur keeps it marked");
+
+        let mut shown = vec![post];
+        apply_nsfw_policy_indexed(&pool, &mut shown, NsfwPref::Show).await;
+        assert_eq!(shown.len(), 1, "show keeps the post");
+        assert!(!shown[0].nsfw, "show keeps it unflagged");
+
+        sqlx::query("DELETE FROM appview_post_tags WHERE uri = $1")
+            .bind(&uri)
+            .execute(&pool)
+            .await
+            .expect("fixture cleanup");
     }
 
     /// Three-state SQL pre-filter: only `exclude` restricts the result set —
