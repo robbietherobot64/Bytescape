@@ -12,27 +12,10 @@ The user-facing test server is `test.bytescape.social`.
 
 ## Invite codes (signup gate)
 
-> **All known codes live in [`docs/invite-codes.md`](invite-codes.md)** —
-> check there first instead of re-querying the API.
+Codes are operator secrets — mint one per host with the admin endpoint below and keep
+them out-of-band (password manager / secure notes); never commit them.
 
 Enter the code in the "invite code" field on the Bluesky signup landing page.
-
-### test.bytescape.social (minted 2026-11-07)
-
-| Code | Uses | Notes |
-|---|---|---|
-| `REDACTED-INVITE-CODE` | 25 | reusable — use this one |
-| `REDACTED-INVITE-CODE` | 5 | unused spare |
-| `REDACTED-INVITE-CODE` | 5 | partially used |
-| `REDACTED-INVITE-CODE` | 5 | partially used |
-| `REDACTED-INVITE-CODE` | 5 | partially used |
-
-### bytescape.social (minted 2026-11-07)
-
-| Code | Uses | Notes |
-|---|---|---|
-| `REDACTED-INVITE-CODE` | 25 | reusable |
-| `REDACTED-INVITE-CODE` | 1 | single-use spare |
 
 ## Mint a new code (per host)
 
@@ -57,7 +40,7 @@ Gotchas:
   point at the deployment's own host.
 - Invite codes live in the deployed server's Postgres (`invite_codes` table,
   migration 042) — not in this repo. Regenerate via the endpoint above; never
-  commit live codes to source control other than this file.
+  commit live codes to source control.
 
 ## Events site (staging) — `events.test.bytescape.social`
 
@@ -73,7 +56,7 @@ root — so it deploys independently of the test web frontend.
 | TLS ask | Covered: `DOMAIN=test.bytescape.social` vouches single-label subdomains at `/caddy/ask` |
 
 **Sign-in on the events site is an SSO hop** to `test.bytescape.social/login`
-(family `?next=` round-trip) — invite codes are still per-host (table above);
+(family `?next=` round-trip) — invite codes are still per-host (see Hosts table above);
 the events site itself mints none.
 
 **Backfill (launch/historical content):** run `ops/backfill-calendar-*` against

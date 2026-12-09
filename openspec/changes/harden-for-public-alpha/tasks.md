@@ -20,7 +20,7 @@
 - [x] 1.5 CORS allowlist from config; remove `CorsLayer::permissive()`.
   Verify: listed origin passes; unlisted origin receives no permissive headers.
 - [ ] 1.6 Secrets hygiene: confirm admin token required and fail-closed on all admin routes; remove
-  live invite codes from `docs/invite-codes.md`; rotate any credential that appeared in a shared
+  live invite codes from the repo docs (published invite-codes file purged); rotate any credential that appeared in a shared
   working tree; add a secret scan.
   Verify: repo scan finds no live code/token; admin routes 401 without `ADMIN_TOKEN`.
   Progress: invite codes redacted from docs (incl. DECISIONS.md this pass); admin token
