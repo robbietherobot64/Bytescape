@@ -38,7 +38,10 @@
 # Usage: issue-deploy.sh <issue-number> [--dry-run] [test]
 #   The optional `test` keyword (or TEST=1 in the environment) selects the
 #   TEST lane: identical sha resolution, consumed checks, and rc contract
-#   (0/1/7), but it deploys via `npm run deploy:test:web` + the test backend
+#   (0/1/7) — but the test build is CUMULATIVE (baseline + every open issue's
+#   fix head + this sha, merged by scripts/test-deploy-union.sh), so one
+#   issue's test deploy never knocks out another issue's already-deployed
+#   fix — and it deploys via `npm run deploy:test:web` + the test backend
 #   swap (/opt/bytescape-test, bytescape-test.service, :8081), records into
 #   the test ledger, and posts the test proof marker. The freeze file is
 #   PROD-only and is NOT consulted in test mode.
@@ -186,7 +189,7 @@ fi
 
 if [ "$DRY" = 1 ]; then
   if [ "$TEST_MODE" = 1 ]; then
-    log "dry test-deploy #$n: would deploy fix commit $sha to the test lane (web via deploy:test:web, then test backend rebuild+swap to $REMOTE_BIN)"
+    log "dry test-deploy #$n: would deploy fix commit $sha to the test lane as a cumulative build (baseline + open-issue fix heads + this sha; web via deploy:test:web, then test backend rebuild+swap to $REMOTE_BIN)"
   else
     log "dry deploy #$n: would prod-deploy fix commit $sha (web via deploy:prod:web, then backend rebuild+swap)"
   fi
@@ -205,7 +208,31 @@ ln -s "$REPO_DIR/node_modules" "$WT/node_modules"
 ln -s "$REPO_DIR/apps/web/node_modules" "$WT/apps/web/node_modules"
 
 if [ "$TEST_MODE" = 1 ]; then
-  log "deploy #$n: web — deploy:test:web at $sha (test lane, mirror of scripts/deploy-web-test.sh)"
+  # Cumulative test build (issue #93): the test lane always ships the UNION
+  # of every open issue's fix head + this fix on top of the baseline, so a new
+  # deploy can never knock out another issue's previously deployed fix. Merge
+  # happens in the deploy worktree above (after the node_modules symlinks);
+  # conflict -> park with an on-issue comment (rc 7), never a knockout.
+  base="$("$REPO_DIR/scripts/test-deploy-union.sh" baseline "$REPO_DIR" || true)"
+  [ -n "$base" ] || { log "deploy fail #$n: no rewrite/v2/main baseline for cumulative test deploy"; exit 7; }
+  union="$("$REPO_DIR/scripts/test-deploy-union.sh" union "$REPO_DIR" "$REPO" "$n" "$sha" || true)"
+  mrc=0
+  cfiles="$("$REPO_DIR/scripts/test-deploy-union.sh" merge "$WT" "$base" "$union" "$sha")" || mrc=$?
+  case "$mrc" in
+    0) : ;;
+    1)
+      log "deploy fail #$n: cumulative test merge conflict on: ${cfiles:-unknown files}"
+      # Deliberately NO $MARKER here: consumed checks match marker+sha, and a
+      # parked conflict comment must never count as a deploy proof.
+      gh api -X POST "repos/$REPO/issues/$n/comments" -f body="Test-lane cumulative merge conflict (issue #$n): building the cumulative test set (fix \`$sha\` against baseline \`$base\`) conflicts on: \`${cfiles:-unknown}\`. No test deploy happened - parked for human resolution (rebase the overlapping fix branch onto rewrite/v2, or land one fix first)." >/dev/null || true
+      exit 7 ;;
+    *)
+      log "deploy fail #$n: cumulative test merge failed (rc=$mrc): ${cfiles:-unknown}"
+      exit 1 ;;
+  esac
+  built="$(git -C "$WT" rev-parse HEAD)"
+  log "deploy #$n: cumulative test build $built - base $base${union:+ fix heads: $union} + issue sha $sha (mirror of scripts/test-deploy-union.sh)"
+  log "deploy #$n: web — deploy:test:web at $built (cumulative build; issue sha $sha, test lane, mirror of scripts/deploy-web-test.sh)"
   ( cd "$WT" && npm run deploy:test:web )
 else
   log "deploy #$n: web — deploy:prod:web at $sha (PROD_DEPLOY=1, confirmation fed on stdin)"
@@ -217,7 +244,7 @@ else
   ( cd "$WT" && printf '%s\n' "$confirm" | PROD_DEPLOY=1 npm run deploy:prod:web )
 fi
 
-log "deploy #$n: backend — cargo build at $sha (shared target dir)"
+log "deploy #$n: backend — cargo build at ${built:-$sha} (shared target dir)"
 ( cd "$WT/bytescape-server" && CARGO_TARGET_DIR="$REPO_DIR/bytescape-server/target" \
     cargo build --release )
 
@@ -260,7 +287,10 @@ fi
 # --- record: ledger FIRST, then proof comment (both = consumed) ------------
 printf '%s %s deployed issue #%s\n' "$sha" "$(date -u +%FT%TZ)" "$n" >>"$LEDGER"
 if [ "$TEST_MODE" = 1 ]; then
-  gh api -X POST "repos/$REPO/issues/$n/comments" -f body="${MARKER}"$'\n\n'"Gate-2 test deploy proof: fix commit \`$sha\` deployed to the TEST lane (issue #$n) — web bundle \`$served\` served from test.bytescape.social, backend rebuilt at \`$sha\` and health-checked (\`$health\`, localhost:8081); probes: \`$probe_login\` / \`$probe_meta\`. Recorded in the test-ledger (test gate; prod remains gated)." >/dev/null
+  # Keep the cumulative build reachable after the worktree is removed (same
+  # object store) and expose "what's live on the test lane" as a ref.
+  git -C "$REPO_DIR" update-ref refs/bytescape/test-deploy "$built"
+  gh api -X POST "repos/$REPO/issues/$n/comments" -f body="${MARKER}"$'\n\n'"Gate-2 test deploy proof: fix commit \`$sha\` deployed to the TEST lane (issue #$n) — cumulative test build \`$built\` = baseline \`$base\` + fix heads${union:+: $union} + this fix (all open issues coexist; no knockouts); web bundle \`$served\` served from test.bytescape.social, backend rebuilt at \`$built\` and health-checked (\`$health\`, localhost:8081); probes: \`$probe_login\` / \`$probe_meta\`. Recorded in the test-ledger (test gate; prod remains gated)." >/dev/null
 else
   gh api -X POST "repos/$REPO/issues/$n/comments" -f body="${DEPLOY_MARKER}"$'\n\n'"Gate-2 prod deploy: fix commit \`$sha\` deployed (issue #$n) — web bundle \`$served\` served from bytescape.social, backend rebuilt at \`$sha\` and health-checked (\`$health\`). Exactly one prod deploy per fix commit; recorded in the deploy ledger." >/dev/null
 fi
