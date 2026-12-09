@@ -39,7 +39,8 @@
 #   The optional `test` keyword (or TEST=1 in the environment) selects the
 #   TEST lane: identical sha resolution, consumed checks, and rc contract
 #   (0/1/7) — but the test build is CUMULATIVE (baseline + every open issue's
-#   fix head + this sha, merged by scripts/test-deploy-union.sh), so one
+#   fix head + every previously deployed closed issue's fix head + this sha,
+#   merged by scripts/test-deploy-union.sh), so one
 #   issue's test deploy never knocks out another issue's already-deployed
 #   fix — and it deploys via `npm run deploy:test:web` + the test backend
 #   swap (/opt/bytescape-test, bytescape-test.service, :8081), records into
@@ -189,7 +190,7 @@ fi
 
 if [ "$DRY" = 1 ]; then
   if [ "$TEST_MODE" = 1 ]; then
-    log "dry test-deploy #$n: would deploy fix commit $sha to the test lane as a cumulative build (baseline + open-issue fix heads + this sha; web via deploy:test:web, then test backend rebuild+swap to $REMOTE_BIN)"
+    log "dry test-deploy #$n: would deploy fix commit $sha to the test lane as a cumulative build (baseline + open + previously-deployed closed fix heads + this sha; web via deploy:test:web, then test backend rebuild+swap to $REMOTE_BIN)"
   else
     log "dry deploy #$n: would prod-deploy fix commit $sha (web via deploy:prod:web, then backend rebuild+swap)"
   fi
@@ -302,7 +303,7 @@ if [ "$TEST_MODE" = 1 ]; then
   # Keep the cumulative build reachable after the worktree is removed (same
   # object store) and expose "what's live on the test lane" as a ref.
   git -C "$REPO_DIR" update-ref refs/bytescape/test-deploy "$built"
-  gh api -X POST "repos/$REPO/issues/$n/comments" -f body="${MARKER}"$'\n\n'"Gate-2 test deploy proof: fix commit \`$sha\` deployed to the TEST lane (issue #$n) — cumulative test build \`$built\` = baseline \`$base\` + fix heads${live_union:+: $live_union} + this fix (all open issues coexist; no knockouts)${skipped:+; NOT live (merge-conflicting fix heads skipped): $skipped}; web bundle \`$served\` served from test.bytescape.social, backend rebuilt at \`$built\` and health-checked (\`$health\`, localhost:8081); probes: \`$probe_login\` / \`$probe_meta\`. Recorded in the test-ledger (test gate; prod remains gated)." >/dev/null
+  gh api -X POST "repos/$REPO/issues/$n/comments" -f body="${MARKER}"$'\n\n'"Gate-2 test deploy proof: fix commit \`$sha\` deployed to the TEST lane (issue #$n) — cumulative test build \`$built\` = baseline \`$base\` + fix heads${live_union:+: $live_union} + this fix (open issues and previously deployed closed fixes coexist; no knockouts)${skipped:+; NOT live (merge-conflicting fix heads skipped): $skipped}; web bundle \`$served\` served from test.bytescape.social, backend rebuilt at \`$built\` and health-checked (\`$health\`, localhost:8081); probes: \`$probe_login\` / \`$probe_meta\`. Recorded in the test-ledger (test gate; prod remains gated)." >/dev/null
 else
   gh api -X POST "repos/$REPO/issues/$n/comments" -f body="${DEPLOY_MARKER}"$'\n\n'"Gate-2 prod deploy: fix commit \`$sha\` deployed (issue #$n) — web bundle \`$served\` served from bytescape.social, backend rebuilt at \`$sha\` and health-checked (\`$health\`). Exactly one prod deploy per fix commit; recorded in the deploy ledger." >/dev/null
 fi

@@ -5,13 +5,18 @@
 # branch head overwrote every other issue's already-deployed fix ("completed
 # issues knock out other issue fixes"). The test lane therefore ships a
 # CUMULATIVE build: the merge baseline, plus every open issue's fix head
-# (oldest first), plus this issue's fix sha — merged in the deploy worktree.
+# plus every CLOSED issue that previously reached a lane (status/deployed or
+# status/fixed — "once live, stays live"; owner 2026-12-09: previous test
+# deploys must not knock previously deployed fixes off test), oldest branch
+# first, plus this issue's fix sha — merged in the deploy worktree.
 #
 # Subcommands (stdout is data; diagnostics go to stderr):
 #   baseline <repo>                          merge baseline sha:
 #                                             rewrite/v2 head, else main, else fail
 #   union <repo> <repo-slug> <skip-n> <sha>  space-joined fix heads of OPEN
-#                                             issues (oldest branch first),
+#                                             issues + CLOSED issues labeled
+#                                             status/deployed or status/fixed
+#                                             (oldest branch first),
 #                                             excluding skip-n@sha (the issue
 #                                             currently deploying; its head is
 #                                             merged separately as the issue sha)
@@ -70,11 +75,18 @@ union)
   skip_sha="${5:-}"
   [ -n "$skip_sha" ] || { echo "test-deploy-union: missing issue sha" >&2; exit 1; }
 
-  # Open issues (PRs excluded; harmless either way since fix/gh-N-* only
-  # exists for pipeline issues). gh failure -> empty list -> caller decides.
-  open_nums="$(gh api "repos/$slug/issues?state=open&per_page=100" --paginate \
-    --jq '.[] | select(has("pull_request") | not) | .number' 2>/dev/null || true)"
-  open_nums="${open_nums//$'\n'/ }"
+  # Membership (owner 2026-12-09): OPEN issues, plus CLOSED issues that
+  # previously reached a lane (status/deployed / status/fixed) — their fix
+  # heads must STAY live on the cumulative build. Never-deployed closed
+  # issues (status/triage, declined) stay excluded. PRs excluded; harmless
+  # either way since fix/gh-N-* only exists for pipeline issues. gh failure
+  # -> empty list -> caller decides.
+  keep_nums="$(gh api "repos/$slug/issues?state=all&per_page=100" --paginate \
+    --jq '.[] | select(has("pull_request") | not)
+      | select(.state == "open"
+        or any(.labels[].name; . == "status/deployed" or . == "status/fixed"))
+      | .number' 2>/dev/null || true)"
+  keep_nums="${keep_nums//$'\n'/ }"
 
   # Newest committer date per issue number (first hit wins: refs are listed
   # newest-first via --sort=-creatordate).
@@ -85,7 +97,7 @@ union)
     inum="${rest%%-*}"
     case "$inum" in '' | *[!0-9]*) continue ;; esac
     inum=$((10#$inum))
-    case " $open_nums " in
+    case " $keep_nums " in
       *" $inum "*) : ;;
       *) continue ;;
     esac
