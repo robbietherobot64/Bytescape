@@ -268,8 +268,11 @@ log "deploy #$n: backend — cargo build at ${built:-$sha} (shared target dir)"
     cargo build --release )
 
 log "deploy #$n: backend swap on $PROD_HOST ($REMOTE_BIN, backup→.new→mv→restart $UNIT)"
+# Backup name computed LOCALLY so the health gate below restores the exact
+# backup this deploy just made (no remote clock/glob ambiguity).
+bak_ts="$(date +%Y%m%d-%H%M%S)"
 ssh -o BatchMode=yes -o ConnectTimeout=15 "$PROD_HOST" \
-  "cp -a $REMOTE_BIN $REMOTE_BIN.bak.\$(date +%Y%m%d-%H%M%S)"
+  "cp -a $REMOTE_BIN $REMOTE_BIN.bak.$bak_ts"
 scp -o BatchMode=yes -o ConnectTimeout=15 \
   "$REPO_DIR/bytescape-server/target/release/bytescape-server" \
   "$PROD_HOST:$REMOTE_BIN.new.$$"
@@ -278,16 +281,47 @@ ssh -o BatchMode=yes -o ConnectTimeout=15 "$PROD_HOST" \
    mv $REMOTE_BIN.new.$$ $REMOTE_BIN && \
    systemctl restart $UNIT"
 
-log "deploy #$n: verify — backend health ($HEALTH_URL on box) + served web bundle"
-health=""
-# First boot after a schema change runs migrations before listening (observed
-# ~88s 2026-12-08); window must outlast that or healthy deploys report red.
-for _ in $(seq 1 45); do
-  health="$(ssh -o BatchMode=yes -o ConnectTimeout=15 "$PROD_HOST" \
-    "curl -fsS $HEALTH_URL" 2>/dev/null)" && break
-  sleep 5
-done
-[ -n "$health" ] || { log "deploy fail #$n: backend health check never passed after restart"; exit 1; }
+log "deploy #$n: verify — backend health gate ($HEALTH_URL on box) + served web bundle"
+# Health gate (owner 2026-12-09, after the DEAD test-server incident: a
+# startup migration ran for minutes without binding the port, the process
+# died, and nothing noticed): poll until the port binds AND /api/health
+# answers — one check covers both, since the health endpoint only responds
+# once the port is listening. Budget is minutes-generous: first boot after a
+# schema change runs migrations BEFORE listening (observed ~88s 2026-12-08;
+# startup migrations can legitimately take minutes): 96 attempts x 5s = 480s
+# of sleep plus ssh time.
+wait_healthy() {
+  local i out
+  for i in $(seq 1 96); do
+    if out="$(ssh -o BatchMode=yes -o ConnectTimeout=15 "$PROD_HOST" \
+      "curl -fsS $HEALTH_URL" 2>/dev/null)" && [ -n "$out" ]; then
+      printf '%s' "$out"
+      return 0
+    fi
+    sleep 5
+  done
+  return 1
+}
+if ! health="$(wait_healthy)"; then
+  # Gate failure: capture the unit's journal for the report, restore the
+  # backup THIS deploy just made, restart, and re-gate (rollback must bring
+  # the previous healthy state back before we report).
+  journal="$(ssh -o BatchMode=yes -o ConnectTimeout=15 "$PROD_HOST" \
+    "journalctl -u $UNIT -n 200 --no-pager" 2>&1 || true)"
+  log "deploy fail #$n: backend health gate timed out ($HEALTH_URL never answered after ~8min) — $UNIT journal tail: $(printf '%s' "$journal" | tr '\n' ';')"
+  log "deploy #$n: rollback — restoring $REMOTE_BIN.bak.$bak_ts, restarting $UNIT"
+  if ! ssh -o BatchMode=yes -o ConnectTimeout=15 "$PROD_HOST" \
+    "cp -a $REMOTE_BIN.bak.$bak_ts $REMOTE_BIN && systemctl restart $UNIT"; then
+    log "deploy fail #$n: rollback restore FAILED (ssh/cp/restart) — $UNIT may be DOWN, needs human"
+    exit 1
+  fi
+  if health="$(wait_healthy)"; then
+    log "deploy fail #$n: rollback OK — previous binary restored, $UNIT healthy again; deploy NOT recorded (rc 1, retry next tick)"
+  else
+    log "deploy fail #$n: ROLLBACK ALSO FAILED — $UNIT still unhealthy after restoring $REMOTE_BIN.bak.$bak_ts; needs human"
+  fi
+  exit 1
+fi
 served="$(curl -fsS "$SERVED_URL" | grep -o 'index-[A-Za-z0-9_-]*\.js' | head -1)"
 [ -n "$served" ] || { log "deploy fail #$n: could not read served bundle hash"; exit 1; }
 log "deploy #$n: health=$health served=$served"

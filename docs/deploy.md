@@ -91,6 +91,14 @@ Prod uses the same pattern against `/opt/bytescape/bytescape-server` and
 `bytescape.service`, and is an explicit owner decision — do not deploy prod
 because a task said "deploy".
 
+Post-restart health gate (owner order 2026-12-09): both lanes' scripted backend
+deploys (`scripts/issue-deploy.sh`) gate after the restart — poll `/api/health`
+until the port binds and it answers (health only answers once the service is
+listening, so each poll proves both; up to ~8 min = 96 × 5s — startup migrations
+run minutes before the port binds) and, on timeout, capture the unit journal,
+restore the pre-swap backup, restart, re-check, then fail rc 1 (dispatch retries
+next tick).
+
 ## Verification after a deploy
 
 - Test backend: `curl -s localhost:8081/api/health` **on the box** (the public
