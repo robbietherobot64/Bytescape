@@ -101,6 +101,20 @@ pub struct MineResponse {
 
 // === Circle and author resolution ===
 
+/// The viewer's NSFW preference, parsed from `users.nsfw_pref` (missing row or
+/// unrecognised value → `Exclude`, same as [`crate::db::users::NsfwPref::from_db`]
+/// on the empty string).
+async fn fetch_nsfw_pref(db: &PgPool, user_id: Uuid) -> crate::db::users::NsfwPref {
+    let show_nsfw: Option<String> =
+        sqlx::query_scalar("SELECT nsfw_pref FROM users WHERE id = $1")
+            .bind(user_id)
+            .fetch_optional(db)
+            .await
+            .ok()
+            .flatten();
+    crate::db::users::NsfwPref::from_db(show_nsfw.as_deref().unwrap_or(""))
+}
+
 /// The viewer's circle: followed + matched users' DIDs.
 async fn circle_dids(db: &PgPool, user_id: Uuid, domain: &str) -> Vec<String> {
     let handles = get_followed_handles(db, user_id, domain).await;
@@ -582,47 +596,52 @@ async fn rail_handler(
     headers: HeaderMap,
 ) -> Result<Json<RailResponse>, AppError> {
     let user_id = extract_user_id(&headers, &state.config.jwt_secret)?;
-    // Federated video moments (Loops / Pixelfed / Mastodon video posts) from
-    // the viewer's interest/hashtag scope — the rail populates from these even
-    // when nobody in the circle posts stories yet.
-    let ctx = crate::api::feed::sources::GroupScopeCtx::resolve(&state.db, Some(user_id)).await;
-    // Over-fetch 3× so the vertical-only filter (issue #12) still leaves a
-    // near-full rail while pre-fix rows without dims drain out of the 48h
-    // window; filter BEFORE profile/reaction work so dropped posts cost
-    // nothing downstream.
-    let mut videos = crate::api::feed::sources::fetch_interest_video_posts(&state.db, &ctx, 36).await;
-    retain_vertical_videos(&mut videos);
-    videos.truncate(12);
-    // Same author-identity resolution as the feed cards (owner: ATProto
-    // authors rendered as @did:plc:… fragments in the rail) — the
-    // appview_did_handle cache + remote resolve fills handles/avatars for
-    // rows whose author_handle was never backfilled.
-    crate::api::feed::sources::fill_missing_profiles(&state.db, &mut videos).await;
-    // Reaction state + counts, same as feed cards — the story viewer's
-    // native heart must reflect the viewer's standing like.
-    crate::api::feed::enrich_with_reactions(&state.db, &mut videos, Some(user_id)).await;
-    // Seen state for the viewed-story queue (seen rings drop their outline
-    // and move to the end of the rail).
-    let video_uris: Vec<String> = videos.iter().map(|p| p.id.clone()).collect();
-    let seen_video_uris: Vec<String> = {
-        let seen = fetch_seen(&state.db, &user_id.to_string(), &video_uris).await;
-        video_uris
-            .into_iter()
-            .filter(|u| seen.contains(u))
-            .collect()
+    // Issue #14 round 2: the videos chain and the circle/stories chain are
+    // independent (the NSFW pref query joins alongside) — run all three
+    // concurrently instead of the old serial await chain.
+    let domain = state.config.domain.clone();
+    let videos_fut = async {
+        // Federated video moments (Loops / Pixelfed / Mastodon video posts) from
+        // the viewer's interest/hashtag scope — the rail populates from these even
+        // when nobody in the circle posts stories yet.
+        let ctx = crate::api::feed::sources::GroupScopeCtx::resolve(&state.db, Some(user_id)).await;
+        // Over-fetch 3× so the vertical-only filter (issue #12) still leaves a
+        // near-full rail while pre-fix rows without dims drain out of the 48h
+        // window; filter BEFORE profile/reaction work so dropped posts cost
+        // nothing downstream.
+        let mut videos = crate::api::feed::sources::fetch_interest_video_posts(&state.db, &ctx, 36).await;
+        retain_vertical_videos(&mut videos);
+        videos.truncate(12);
+        // Same author-identity resolution as the feed cards (owner: ATProto
+        // authors rendered as @did:plc:… fragments in the rail) — the
+        // appview_did_handle cache + remote resolve fills handles/avatars for
+        // rows whose author_handle was never backfilled.
+        crate::api::feed::sources::fill_missing_profiles(&state.db, &mut videos).await;
+        // Reaction state + counts, same as feed cards — the story viewer's
+        // native heart must reflect the viewer's standing like.
+        crate::api::feed::enrich_with_reactions(&state.db, &mut videos, Some(user_id)).await;
+        // Seen state for the viewed-story queue (seen rings drop their outline
+        // and move to the end of the rail).
+        let video_uris: Vec<String> = videos.iter().map(|p| p.id.clone()).collect();
+        let seen_video_uris: Vec<String> = {
+            let seen = fetch_seen(&state.db, &user_id.to_string(), &video_uris).await;
+            video_uris
+                .into_iter()
+                .filter(|u| seen.contains(u))
+                .collect()
+        };
+        (videos, seen_video_uris)
     };
+    let ((videos, seen_video_uris), pref, dids) = tokio::join!(
+        videos_fut,
+        fetch_nsfw_pref(&state.db, user_id),
+        circle_dids(&state.db, user_id, &domain),
+    );
+    let mut videos = videos;
     // The rail is a casual surface: hidden-flagged content stays out unless
     // the viewer explicitly opted in (`show`). Mark first so text-tag NSFW
     // (labels NULL at query time) is caught too; exclude/blur both drop —
     // the rail has no blur layer yet.
-    let show_nsfw: Option<String> =
-        sqlx::query_scalar("SELECT nsfw_pref FROM users WHERE id = $1")
-            .bind(user_id)
-            .fetch_optional(&state.db)
-            .await
-            .ok()
-            .flatten();
-    let pref = crate::db::users::NsfwPref::from_db(show_nsfw.as_deref().unwrap_or(""));
     for v in videos.iter_mut() {
         if !v.nsfw {
             v.nsfw = crate::api::feed::filter::is_nsfw_content(&v.content, &v.labels);
@@ -634,7 +653,6 @@ async fn rail_handler(
     // Amazon spam exclusion — the rail gates NSFW inline, not via
     // apply_nsfw_policy, so it needs its own exclusion call.
     videos.retain(|p| !crate::api::feed::filter::is_amazon_spam(p));
-    let dids = circle_dids(&state.db, user_id, &state.config.domain).await;
     if dids.is_empty() {
         return Ok(Json(RailResponse {
             groups: vec![],
@@ -666,8 +684,14 @@ async fn rail_handler(
             SWEEP_RUNNING.store(false, std::sync::atomic::Ordering::SeqCst);
         });
     }
-    let mut items = fetch_active_stories(&state.db, &dids).await?;
-    let styles = status_styles(&state.db, &dids).await;
+    // Stories items, style source, and author profile lookup are mutually
+    // independent — run them together; only statuses need the style rows.
+    let (stories, styles, authors) = tokio::join!(
+        fetch_active_stories(&state.db, &dids),
+        status_styles(&state.db, &dids),
+        author_info(&state.db, &dids),
+    );
+    let mut items = stories?;
     items.extend(fetch_active_statuses(&state.db, &dids, &styles).await?);
     // Text-tag NSFW gate (#8): same rule as the videos above.
     retain_story_nsfw_pref(pref, &mut items);
@@ -675,7 +699,6 @@ async fn rail_handler(
     // dims before grouping so emptied authors vanish from the rail.
     retain_vertical_story_media(&mut items);
 
-    let authors = author_info(&state.db, &dids).await;
     let uris: Vec<String> = items.iter().map(|i| i.uri.clone()).collect();
     let seen_uris = fetch_seen(&state.db, &user_id.to_string(), &uris).await;
 
@@ -701,29 +724,31 @@ async fn explorer_handler(
     Query(query): Query<ExplorerQuery>,
 ) -> Result<Json<ExplorerResponse>, AppError> {
     let user_id = extract_user_id(&headers, &state.config.jwt_secret)?;
-    let dids = circle_dids(&state.db, user_id, &state.config.domain).await;
+    let domain = state.config.domain.clone();
+    // Circle scope and viewer pref are independent — resolve both together,
+    // then run the stories/style/author legs in parallel like the rail
+    // (issue #14 round 2).
+    let (dids, pref) = tokio::join!(
+        circle_dids(&state.db, user_id, &domain),
+        fetch_nsfw_pref(&state.db, user_id),
+    );
     if dids.is_empty() {
         return Ok(Json(ExplorerResponse { groups: vec![], total: 0 }));
     }
-    let mut items = fetch_active_stories(&state.db, &dids).await?;
-    let styles = status_styles(&state.db, &dids).await;
+    let (stories, styles, authors) = tokio::join!(
+        fetch_active_stories(&state.db, &dids),
+        status_styles(&state.db, &dids),
+        author_info(&state.db, &dids),
+    );
+    let mut items = stories?;
     items.extend(fetch_active_statuses(&state.db, &dids, &styles).await?);
-    // Text-tag NSFW gate (#8): the explorer is a casual surface, so load the
+    // Text-tag NSFW gate (#8): the explorer is a casual surface, so apply the
     // viewer's pref exactly like the rail and drop exclude/blur items before
     // grouping/total are computed.
-    let show_nsfw: Option<String> =
-        sqlx::query_scalar("SELECT nsfw_pref FROM users WHERE id = $1")
-            .bind(user_id)
-            .fetch_optional(&state.db)
-            .await
-            .ok()
-            .flatten();
-    let pref = crate::db::users::NsfwPref::from_db(show_nsfw.as_deref().unwrap_or(""));
     retain_story_nsfw_pref(pref, &mut items);
     // Vertical-only rule (#12): the explorer is a casual surface like the
     // rail — same story-media filter before grouping/total are computed.
     retain_vertical_story_media(&mut items);
-    let authors = author_info(&state.db, &dids).await;
     let uris: Vec<String> = items.iter().map(|i| i.uri.clone()).collect();
     let seen_uris = fetch_seen(&state.db, &user_id.to_string(), &uris).await;
 
