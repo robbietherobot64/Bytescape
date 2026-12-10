@@ -6881,6 +6881,13 @@ button.action-btn {
 .story-ring-avatar { width: 56px; height: 56px; border-radius: 50%; object-fit: cover; border: 2px solid var(--accent); padding: 2px; background: var(--bg-primary); }
 .story-ring-seen .story-ring-avatar { border-color: var(--border-dim); }
 .story-ring-avatar-fallback { display: flex; align-items: center; justify-content: center; font-family: var(--font-mono); font-size: 18px; color: var(--accent); }
+/* Issue #92: stories loading — the bytescape logo pops into each placeholder
+   ring one by one and the cycle repeats until stories load. */
+.story-ring-avatar-logo { display: block; opacity: 0; transform: scale(0.5); transition: opacity 0.25s ease, transform 0.25s ease; }
+.story-ring-avatar-logo.is-on { opacity: 1; transform: scale(1); }
+@media (prefers-reduced-motion: reduce) {
+  .story-ring-avatar-logo { opacity: 1; transform: none; transition: none; }
+}
 .story-ring-add { border-style: dashed; display: flex; align-items: center; justify-content: center; font-size: 22px; color: var(--accent); }
 /* "Your story" tile: the compose "+" is a badge overlaid on the avatar's
    bottom-right edge — never an in-flow second row (an unstyled + row made
