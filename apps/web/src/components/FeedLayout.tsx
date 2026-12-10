@@ -153,6 +153,12 @@ export default function FeedLayout({ onNavigate, onLogout, onInterests, activeTa
   const [posts, setPosts] = useState<FeedPost[]>([]);
   const [subscriptions, setSubscriptions] = useState<Subscription[]>([]);
   const [loading, setLoading] = useState(true);
+  // Server-authoritative interest ids for the terminal loader's copy — set at
+  // every loadSavedInterests() acquisition so the loading lines name exactly
+  // the interests the in-flight feed request uses, never a stale localStorage
+  // cache (owner issue #92 round 3). undefined = pre-first-answer; the loader
+  // falls back to FeedColumn's cache until the server replies.
+  const [interestSources, setInterestSources] = useState<string[] | undefined>(undefined);
   const [error, setError] = useState('');
   const [feedMode, setFeedMode] = useState<'aggregated' | 'discover' | 'interests' | 'combined' | 'sources' | 'rss'>('aggregated');
   const [rssSubscriptions, setRssSubscriptions] = useState<RssSubscription[]>([]);
@@ -613,6 +619,7 @@ export default function FeedLayout({ onNavigate, onLogout, onInterests, activeTa
         // the keyset cursor alone paginates past already-shown posts.
         const savedIds = await loadSavedInterests();
         if (gen !== feedGenRef.current) return;
+        setInterestSources(savedIds);
         const latestCursor = cursorRef.current;
         feedApi.combined(savedIds, latestCursor, undefined, sortMode, undefined, sourceCategories, contentTypes.join(',') || undefined, sourceMix, platformFilter, windowPref.preset, windowPref.from, windowPref.to).then(result => {
           if (gen !== feedGenRef.current) return;
@@ -635,6 +642,7 @@ export default function FeedLayout({ onNavigate, onLogout, onInterests, activeTa
           ).join(',');
           const savedIds = await loadSavedInterests();
           if (gen !== feedGenRef.current) return;
+          setInterestSources(savedIds);
           const result = await feedApi.combined(savedIds, cursor, undefined, sortMode, author, sourceCategories, contentTypes.join(',') || undefined, sourceMix, platformFilter, windowPref.preset, windowPref.from, windowPref.to);
           if (gen !== feedGenRef.current) return;
           const plan = mergeBatch(result.items, { mode: 'page' });
@@ -659,6 +667,7 @@ export default function FeedLayout({ onNavigate, onLogout, onInterests, activeTa
       } else {
         const savedIds = await loadSavedInterests();
         if (gen !== feedGenRef.current) return;
+        setInterestSources(savedIds);
         // The cursor carries the full keyset boundary — paginate past
         // already-shown posts server-side on every page.
         const result = await feedApi.combined(savedIds, cursor, undefined, sortMode, undefined, sourceCategories, contentTypes.join(',') || undefined, sourceMix, platformFilter, windowPref.preset, windowPref.from, windowPref.to);
@@ -760,6 +769,7 @@ export default function FeedLayout({ onNavigate, onLogout, onInterests, activeTa
         ).join(',');
         try {
           const savedIds = await loadSavedInterests();
+          setInterestSources(savedIds);
           const seed = await feedApi.combined(savedIds, undefined, 'seed', sortMode, author, sourceCategories, contentTypes.join(',') || undefined, sourceMix, platformFilter, windowPref.preset, windowPref.from, windowPref.to);
           if (gen !== feedGenRef.current) return;
           setPosts(seed.items);
@@ -814,6 +824,7 @@ export default function FeedLayout({ onNavigate, onLogout, onInterests, activeTa
     // No filters — two-phase combined feed from interests
     const savedIds = await loadSavedInterests();
     if (gen !== feedGenRef.current) return;
+    setInterestSources(savedIds);
     const hasSidebarSources = subscriptions.length > 0 || rssSubscriptions.length > 0;
 
     if (savedIds.length === 0 && hasSidebarSources) {
@@ -1594,6 +1605,7 @@ export default function FeedLayout({ onNavigate, onLogout, onInterests, activeTa
       ) : (
         <FeedColumn
           posts={tabPosts}
+          interestSources={interestSources}
           loading={tabLoading}
           error={error}
           feedMode={feedMode}

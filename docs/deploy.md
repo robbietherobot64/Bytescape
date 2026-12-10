@@ -58,7 +58,10 @@ Both web deploy scripts copy, per file (never a whole-tree raw `rsync`):
 3. **Root statics** (multi-writer revert hazard — they are produced by other
    writers than the app build, so every deploy re-syncs them instead of
    letting a stale frontend redeploy silently revert them):
-   - `report.html` ← `deploy/report.html`
+   - `report.html` ← `deploy/report.html` — gated first by
+     `scripts/check-report-html.sh`, which parses the page's inline
+     `<script>` blocks (issue #91: an unclosed IIFE shipped, the submit
+     handler never registered, and the form silently did nothing)
    - `home.html` ← `homepage/site/index.html` (the maze homepage mirror)
    - `REVISION` — regenerated at deploy time (`git=<head>` + `bundle=<entry
      asset>`; no repo copy exists, it is a deploy marker)
