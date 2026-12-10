@@ -1,0 +1,19 @@
+name: Deploy Tailscale (Userspace)
+
+on:
+  workflow_dispatch:   # This is the only trigger — no push, no PR
+
+jobs:
+  deploy:
+    # This targets your desktop's self-hosted runner by label
+    runs-on: [self-hosted, linux, x64] 
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Deploy Tailscale
+        env:
+          TS_AUTHKEY: ${{ secrets.TS_AUTHKEY }}
+        run: |
+          # Your deployment script goes here
+          echo "Deploying Tailscale on the self-hosted runner..."
