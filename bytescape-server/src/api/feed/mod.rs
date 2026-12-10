@@ -4668,8 +4668,7 @@ async fn appview_search_uncached(
         .filter(|row| {
             let text = &row.3;
             if let Some(t) = text {
-                let lower = t.to_lowercase();
-                !filter::NSFW_TAGS.iter().any(|tag| lower.contains(tag))
+                !filter::text_has_nsfw_hashtag(t)
             } else {
                 false
             }

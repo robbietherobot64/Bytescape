@@ -88,6 +88,53 @@ pub const NSFW_TAGS: &[&str] = &[
 /// the tag index stores lowercase hashtags without the `#` prefix.
 const NSFW_TAG_STRIP: usize = 1;
 
+/// [`NSFW_TAGS`] stems where a tag *ending* in the stem is also NSFW (issue
+/// #8 owner rule: "Anything with 'kink' or 'fetish' is considered nsfw") —
+/// suffix compounds like `daddykink`/`footfetish` match. Other stems stay
+/// prefix-only: `pansexual`/`sussex`/`scum` suffix `sexual`/`sex`/`cum` but
+/// are not NSFW. Known trade-off: `skink` suffixes `kink` and is flagged.
+const NSFW_SUFFIX_STEMS: &[&str] = &["kink", "fetish"];
+
+/// Hashtag token: `#` followed by word characters (Unicode-aware `\w`).
+static HASHTAG_RE: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"#\w+").expect("valid hashtag regex"));
+
+/// NSFW match for a single hashtag token (text form `#tag` or index form
+/// `tag`, any casing). The token matches when it **starts with** the stem
+/// (token minus leading `#`) of any [`NSFW_TAGS`] entry — exact and prefix
+/// hashtags, the pre-#8 behavior (`#kink`, `#kinky`, `#nsfwart`, `#cumshot`)
+/// — or when it **ends with** one of the [`NSFW_SUFFIX_STEMS`] (`kink`,
+/// `fetish`): the owner rule from issue #8, "Anything with 'kink' or
+/// 'fetish' is considered nsfw", catching suffix compounds (`#daddykink`,
+/// `#footfetish`, `#fetishes`) that exact matching leaked.
+///
+/// Suffix matching is deliberately not extended to the other stems —
+/// `pansexual` ends with `sexual`, `sussex` with `sex`, `scum` with `cum`,
+/// but none are NSFW. Documented trade-off of the two-stem suffix rule:
+/// `#skink` (lizard tag) also suffixes `kink` and is flagged.
+///
+/// Both the post-text gate and the `appview_post_tags` index lookup use this
+/// one predicate, so the two paths can't drift apart again.
+pub fn is_nsfw_tag(tag: &str) -> bool {
+    let lower = tag.to_lowercase();
+    let token = lower.trim_start_matches('#');
+    if token.is_empty() {
+        return false;
+    }
+    NSFW_TAGS.iter().any(|nst| {
+        let stem = &nst[NSFW_TAG_STRIP..];
+        token.starts_with(stem) || (NSFW_SUFFIX_STEMS.contains(&stem) && token.ends_with(stem))
+    })
+}
+
+/// True when `text` contains any hashtag token that [`is_nsfw_tag`] flags.
+pub fn text_has_nsfw_hashtag(text: &str) -> bool {
+    let lower = text.to_lowercase();
+    HASHTAG_RE
+        .find_iter(&lower)
+        .any(|m| is_nsfw_tag(m.as_str()))
+}
+
 pub struct FeedFilters {
     pub muted_dids: HashSet<String>,
     pub muted_handles: HashSet<String>,
@@ -143,10 +190,9 @@ impl FeedFilters {
                 }
             }
         }
-        // Check text for NSFW hashtags (case-insensitive substring match)
+        // Check text for NSFW hashtag tokens (see `is_nsfw_tag` edge rule)
         if let Some(t) = text {
-            let lower = t.to_lowercase();
-            if NSFW_TAGS.iter().any(|tag| lower.contains(tag)) {
+            if text_has_nsfw_hashtag(t) {
                 return true;
             }
         }
@@ -373,17 +419,24 @@ pub(crate) async fn nsfw_tag_index_uris(
     if uris.is_empty() {
         return std::collections::HashSet::new();
     }
-    let tags: Vec<&str> = NSFW_TAGS.iter().map(|t| &t[NSFW_TAG_STRIP..]).collect();
-    match sqlx::query_scalar::<_, String>(
-        "SELECT uri FROM appview_post_tags \
-         WHERE uri = ANY($1) AND tag = ANY($2)",
+    // Fetch every tag row for the candidate URIs and apply the same
+    // `is_nsfw_tag` predicate the text gate uses. Exact `tag = ANY(...)` in
+    // SQL can't express the compound-stem edge rule (issue #8: `daddykink`,
+    // `footfetish` leaked past an exact list), and duplicating the rule in
+    // SQL would let the two paths drift. Row volume stays bounded by the
+    // tags of one feed/comment batch.
+    match sqlx::query_as::<_, (String, String)>(
+        "SELECT uri, tag FROM appview_post_tags WHERE uri = ANY($1)",
     )
     .bind(uris)
-    .bind(&tags)
     .fetch_all(db)
     .await
     {
-        Ok(rows) => rows.into_iter().collect(),
+        Ok(rows) => rows
+            .into_iter()
+            .filter(|(_, tag)| is_nsfw_tag(tag))
+            .map(|(uri, _)| uri)
+            .collect(),
         Err(e) => {
             tracing::warn!(error = %e, "nsfw tag-index lookup failed; text check only");
             std::collections::HashSet::new()
@@ -635,8 +688,7 @@ pub fn is_nsfw_content(text: &str, labels: &[String]) -> bool {
     if labels.iter().any(|l| NSFW_LABELS.contains(&l.to_lowercase().as_str())) {
         return true;
     }
-    let content_lower = text.to_lowercase();
-    NSFW_TAGS.iter().any(|tag| content_lower.contains(tag))
+    text_has_nsfw_hashtag(text)
 }
 
 // ---------------------------------------------------------------------------
@@ -1266,6 +1318,43 @@ mod tests {
         ));
     }
 
+    /// Regression (issue #8, owner 2026-12-09): "Current hashtags making it
+    /// into the feed that shouldn't: #daddykink, #footfetish, etc. Anything
+    /// with 'kink' or 'fetish' is considered nsfw." Suffix compounds of the
+    /// `kink`/`fetish` stems match, plus the pre-existing prefix behavior;
+    /// exact matching leaked them.
+    #[test]
+    fn compound_hashtags_mark_content() {
+        assert!(is_nsfw_content("photo dump #daddykink", &[]), "suffix compound");
+        assert!(is_nsfw_content("new #FootFetish drop", &[]), "case-insensitive suffix compound");
+        assert!(is_nsfw_content("cosplay #gayfetish", &[]), "prefix compound");
+        assert!(is_nsfw_content("#fetishes of the deep", &[]), "plural suffix");
+        // Documented trade-off of the two-stem suffix rule (see is_nsfw_tag).
+        assert!(is_nsfw_tag("skink"), "lizard tag suffixes 'kink' — known FP");
+        // The viewer pref path must see it too, not just is_nsfw_content.
+        let mut excluded = vec![sample_post("check #daddykink")];
+        apply_nsfw_policy(&mut excluded, NsfwPref::Exclude);
+        assert!(excluded.is_empty(), "exclude drops the compound-hashtag post");
+    }
+
+    /// Prefix-only stems must not fire on mid-token substrings (`#documentary`
+    /// vs `cum`) or on suffixes of other stems (`#pansexual` ends with
+    /// `sexual`, `#sussex` with `sex`, `#scum` with `cum`) — none were NSFW
+    /// under the old rule either.
+    #[test]
+    fn mid_token_substrings_stay_clean() {
+        assert!(!is_nsfw_content("watching a #documentary today", &[]));
+        assert!(!is_nsfw_content("proud #pansexual", &[]));
+        assert!(!is_nsfw_content("#sussex and #scum stay clean", &[]));
+        assert!(!is_nsfw_tag("documentary"));
+        assert!(!is_nsfw_tag("pansexual"));
+        // Exact and edge matches still hold in index form (no `#`).
+        assert!(is_nsfw_tag("daddykink"));
+        assert!(is_nsfw_tag("footfetish"));
+        assert!(is_nsfw_tag("nsfw"));
+        assert!(is_nsfw_tag("#KINK"));
+    }
+
     /// The SQL pre-filter must cover the whole NSFW label set — the old
     /// hand-copied clause list omitted nudity/graphic-media/adult/!hide.
     #[test]
@@ -1371,6 +1460,49 @@ mod tests {
 
         sqlx::query("DELETE FROM appview_post_tags WHERE uri = $1")
             .bind(&uri)
+            .execute(&pool)
+            .await
+            .expect("fixture cleanup");
+    }
+
+    /// Regression (issue #8): compound stems live in the tag index — at
+    /// report time prod held `daddykink` (16 rows) and `footfetish` (43) —
+    /// and the old exact `tag = ANY($2)` list missed every one. The index
+    /// path now applies the same edge rule as the text path, while a plain
+    /// non-NSFW tag (`documentary`) must stay visible under exclude.
+    #[tokio::test]
+    async fn tag_index_compound_stem_gated_plain_tag_kept() {
+        let pool = match std::env::var("DATABASE_URL") {
+            Ok(url) => sqlx::PgPool::connect(&url).await.expect("db connect"),
+            Err(_) => {
+                eprintln!("DATABASE_URL unset — skipping tag-index regression test");
+                return;
+            }
+        };
+        let suffix = uuid::Uuid::new_v4().simple().to_string();
+        let nsfw_uri = format!("at://did:plc:nsfwtest{suffix}/app.bsky.feed.post/compound");
+        let plain_uri = format!("at://did:plc:nsfwtest{suffix}/app.bsky.feed.post/plain");
+        sqlx::query(
+            "INSERT INTO appview_post_tags (tag, uri) VALUES ('daddykink', $1), ('documentary', $2)",
+        )
+        .bind(&nsfw_uri)
+        .bind(&plain_uri)
+        .execute(&pool)
+        .await
+        .expect("fixture insert");
+
+        let mut nsfw_post = sample_post("perfectly innocent text");
+        nsfw_post.id = nsfw_uri.clone();
+        let mut plain_post = sample_post("perfectly innocent text");
+        plain_post.id = plain_uri.clone();
+        let mut posts = vec![nsfw_post, plain_post];
+
+        apply_nsfw_policy_indexed(&pool, &mut posts, NsfwPref::Exclude).await;
+        assert_eq!(posts.len(), 1, "compound-stem tag must drop its post");
+        assert_eq!(posts[0].id, plain_uri, "non-NSFW tag must stay visible");
+
+        sqlx::query("DELETE FROM appview_post_tags WHERE uri = ANY($1)")
+            .bind(vec![nsfw_uri, plain_uri])
             .execute(&pool)
             .await
             .expect("fixture cleanup");
