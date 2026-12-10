@@ -749,6 +749,14 @@ async fn get_feed(
             r.embeds.as_ref(),
         )
     });
+
+    // Global NSFW exclusion (owner decision: Option 1 GLOBAL EXCLUDE). AT/xrpc
+    // clients carry no Bytescape viewer preference, so no per-viewer pref is
+    // consulted here — the policy is unconditionally Exclude on this surface.
+    // Covers all three detection paths: labels, inline hashtag text, then the
+    // appview_post_tags index for hashtags stored only outside the post text.
+    global_exclude_nsfw(&state.db, &mut rows).await;
+
     let feed: Vec<Value> = rows.iter().map(|r| json!({ "post": post_view(r) })).collect();
     let cursor = if rows.len() as i64 == limit {
         Some(encode_cursor((offset + limit) as usize))
@@ -760,6 +768,34 @@ async fn get_feed(
         "feed": feed,
         "cursor": cursor,
     })))
+}
+
+/// Global NSFW exclusion for the xrpc feedgen surface (owner decision: always
+/// `NsfwPref::Exclude` — AT clients have no viewer pref, so filter-off=show
+/// does not apply here). Rows come straight from SQL, so detection runs on the
+/// raw row exactly as the `FeedPost` gate does: labels + hashtag text via
+/// `is_nsfw_content`, then the `appview_post_tags` tag index for hashtags
+/// living only outside the post text. Fail-open on the tag-index lookup
+/// (text/label detection still applies).
+pub(crate) async fn global_exclude_nsfw(db: &sqlx::PgPool, rows: &mut Vec<AppviewRow>) {
+    if rows.is_empty() {
+        return;
+    }
+    rows.retain(|r| {
+        !crate::api::feed::filter::is_nsfw_content(
+            r.text.as_deref().unwrap_or(""),
+            &crate::api::feed::normalize::labels_from_json(&r.labels),
+        )
+    });
+    if rows.is_empty() {
+        return;
+    }
+    let uris: Vec<&str> = rows.iter().map(|r| r.uri.as_str()).collect();
+    let tagged = crate::api::feed::filter::nsfw_tag_index_uris(db, &uris).await;
+    if tagged.is_empty() {
+        return;
+    }
+    rows.retain(|r| !tagged.contains(&r.uri));
 }
 
 // ── Generated feed registry: combos + publication ─────────────────────────
@@ -1288,6 +1324,82 @@ mod tests {
         assert!(!seen(&uris[0]), "idiom post must not join the camping feed");
         assert!(seen(&uris[1]), "genuine post must join the camping feed");
         assert!(seen(&uris[2]), "#camp post must join via its literal tag row");
+    }
+
+    /// Global Exclude on the xrpc feedgen surface (owner decision: AT clients
+    /// carry no viewer pref, so getFeed always excludes): the NSFW-labeled row
+    /// and the tag-index-only #nsfw row are absent from the response feed
+    /// while the normal row survives. Rows are what `get_feed` maps 1:1 into
+    /// `feed[]` via `post_view`, so absence here is absence in the response.
+    #[tokio::test]
+    async fn global_exclude_drops_nsfw_rows_from_xrpc_feed() {
+        let Some(pool) = crate::ap::testutil::connect_pool().await else { return };
+        let u = crate::ap::testutil::unique();
+        let mk = |i: usize, text: &str, labels: Option<Value>| AppviewRow {
+            uri: format!("at://did:plc:gfx{u}/app.bsky.feed.post/{i}"),
+            cid: format!("cid_{u}_{i}"),
+            author_did: format!("did:plc:gfx{u}"),
+            author_handle: None,
+            author_avatar: None,
+            author_display_name: None,
+            text: Some(text.to_string()),
+            created_at: Some(chrono::Utc::now()),
+            embeds: None,
+            labels,
+            like_count: None,
+            repost_count: None,
+            reply_count: None,
+        };
+        // Tag-index-only class: no #nsfw anywhere in the text — the hashtag
+        // lives solely in appview_post_tags (the leak this gate closes).
+        let tagged = mk(0, "photoset from the woods", None);
+        // Explicit label, no text marker.
+        let labeled = mk(1, "mature short story excerpt", Some(json!(["NSFW"])));
+        // Inline text-marker class.
+        let in_text = mk(2, "drawing #nsfw study", None);
+        // Normal post.
+        let normal = mk(3, "trail report: the lake loop is open", None);
+        let tagged_uri = tagged.uri.clone();
+        let labeled_uri = labeled.uri.clone();
+        let in_text_uri = in_text.uri.clone();
+        let normal_uri = normal.uri.clone();
+
+        sqlx::query(
+            "INSERT INTO appview_post_tags (uri, tag, created_at) VALUES ($1, 'nsfw', now())",
+        )
+        .bind(&tagged_uri)
+        .execute(&pool)
+        .await
+        .expect("insert nsfw tag row");
+
+        let mut rows = vec![tagged, labeled, in_text, normal];
+        super::global_exclude_nsfw(&pool, &mut rows).await;
+        // Same mapping get_feed applies when building the xrpc response.
+        let feed: Vec<Value> = rows.iter().map(|r| json!({ "post": post_view(r) })).collect();
+        let body = serde_json::to_string(&feed).expect("serialize feed");
+        assert!(
+            !body.contains(&tagged_uri),
+            "tag-index-only #nsfw post must be absent from the xrpc feed"
+        );
+        assert!(
+            !body.contains(&labeled_uri),
+            "NSFW-labeled post must be absent from the xrpc feed"
+        );
+        assert!(
+            !body.contains(&in_text_uri),
+            "inline #nsfw text post must be absent from the xrpc feed"
+        );
+        assert!(
+            body.contains(&normal_uri),
+            "normal post must be present in the xrpc feed"
+        );
+
+        // Deterministic reruns: drop the fixture tag row (uri is unique per
+        // run, but keep the table clean for sibling tests).
+        let _ = sqlx::query("DELETE FROM appview_post_tags WHERE uri = $1")
+            .bind(&tagged_uri)
+            .execute(&pool)
+            .await;
     }
 
     #[test]

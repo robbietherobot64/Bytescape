@@ -205,6 +205,15 @@ impl SortMode {
         }
         let cutoff = now - chrono::Duration::hours(POPULAR_WINDOW_HOURS);
         posts.retain(|p| {
+            // Own imported history is exempt from the freshness floor: the
+            // viewer's linked archive must stay visible regardless of age
+            // (visibility contract from fix(import) d4b1496f — the same
+            // own-or-import predicate the feed's own-post retain uses).
+            if p.is_own == Some(true)
+                && p.matched_sources.iter().any(|m| m.kind == "import")
+            {
+                return true;
+            }
             chrono::DateTime::parse_from_rfc3339(&p.created_at)
                 .map(|t| t.with_timezone(&chrono::Utc) > cutoff)
                 .unwrap_or(false)
@@ -363,6 +372,31 @@ mod tests {
                 .contains(&format!("interval '{} hours'", POPULAR_WINDOW_HOURS)),
             "SQL time_filter window == in-memory floor window (both {} h)",
             POPULAR_WINDOW_HOURS
+        );
+    }
+
+    /// fix(import): the viewer's own imported archive keeps its visibility
+    /// contract under Popular — a 30-day-old own Mastodon history row must
+    /// survive the popularity freshness floor, while non-own rows still drop.
+    #[test]
+    fn popular_floor_exempts_own_imported_history() {
+        let now = chrono::Utc::now();
+        let hours_ago = |h: i64| (now - chrono::Duration::hours(h)).to_rfc3339();
+        let mut stale_own = post("own-import", "mastodon", &hours_ago(30 * 24), 0);
+        stale_own.is_own = Some(true);
+        stale_own.matched_sources.push(crate::api::feed::SourceMatch {
+            label: "Imported history".to_string(),
+            kind: "import".to_string(),
+            rank: 1,
+        });
+        let stale_network = post("stale-network", "bluesky", &hours_ago(25), 99);
+
+        let mut posts = vec![stale_own, stale_network];
+        SortMode::Popular.apply_time_window_memory(&mut posts, now);
+        assert_eq!(
+            ids(&posts),
+            vec!["own-import"],
+            "own imported history survives the floor; network rows keep the 24h cutoff"
         );
     }
 }

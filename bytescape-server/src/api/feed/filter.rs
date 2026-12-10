@@ -1898,6 +1898,33 @@ mod tests {
         }
     }
 
+    /// Requirement (b): text-tagged NSFW (no self-label) is hidden under
+    /// Exclude and returned unflagged under Show.
+    #[test]
+    fn nsfw_policy_exclude_drops_text_tagged_post_show_keeps_unflagged() {
+        let mut posts = vec![
+            sample_post("check this #NSFW drop"),
+            sample_post("plain post"),
+        ];
+        apply_nsfw_policy(&mut posts, NsfwPref::Exclude);
+        assert_eq!(posts.len(), 1, "Exclude hides text-tagged NSFW");
+        assert!(posts[0].content.contains("plain"));
+
+        let mut posts = vec![sample_post("check this #NSFW drop")];
+        apply_nsfw_policy(&mut posts, NsfwPref::Show);
+        assert_eq!(posts.len(), 1, "Show never blocks");
+        assert!(!posts[0].nsfw, "Show clears the flag");
+    }
+
+    /// Requirement (c): Blur keeps the post but leaves it marked.
+    #[test]
+    fn nsfw_policy_blur_keeps_text_tagged_post_marked() {
+        let mut posts = vec![sample_post("check this #NSFW drop")];
+        apply_nsfw_policy(&mut posts, NsfwPref::Blur);
+        assert_eq!(posts.len(), 1, "Blur keeps the post");
+        assert!(posts[0].nsfw, "Blur leaves it marked");
+    }
+
     #[test]
     fn raw_variant_blocks_with_preview_and_spares_unverified_text() {
         let embeds = serde_json::json!([
