@@ -77,7 +77,6 @@ jobs:
             --hostname="desktop-relay" \
             --advertise-tags="tag:desktop-relay" \
             --ssh \
-            --ephemeral \
             --reset
 
       - name: Verify node is up
