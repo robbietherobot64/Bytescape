@@ -14,7 +14,8 @@ jobs:
         env:
           TS_AUTHKEY: ${{ secrets.TS_AUTHKEY }}
         run: |
-          if [ -z "$TS_AUTHKEY" ]; then
+          set -euo pipefail
+          if [ -z "${TS_AUTHKEY:-}" ]; then
             echo "::error::TS_AUTHKEY secret is empty or unset"
             exit 1
           fi
@@ -59,7 +60,11 @@ jobs:
             [ -S "$TS_DIR/tailscaled.sock" ] && break
             sleep 1
           done
-          [ -S "$TS_DIR/tailscaled.sock" ] || { echo "::error::tailscaled socket not created"; exit 1; }
+          if [ ! -S "$TS_DIR/tailscaled.sock" ]; then
+            echo "::error::tailscaled socket not created"
+            tail -n 50 "$TS_DIR/tailscaled.log" || true
+            exit 1
+          fi
 
       - name: Join tailnet
         env:
@@ -86,18 +91,18 @@ jobs:
         run: |
           set -euo pipefail
           START="$HOME/tailscale/start.sh"
-          cat > "$START" <<'EOF'
-#!/usr/bin/env bash
-set -euo pipefail
-TS_DIR="$HOME/tailscale"
-pgrep -f 'tailscaled --state' >/dev/null && exit 0
-nohup "$TS_DIR/tailscaled" \
-  --state="$TS_DIR/tailscaled.state" \
-  --socket="$TS_DIR/tailscaled.sock" \
-  --tun=userspace-networking \
-  --port=41641 \
-  >> "$TS_DIR/tailscaled.log" 2>&1 &
-EOF
+          {
+            printf '%s\n' '#!/usr/bin/env bash'
+            printf '%s\n' 'set -euo pipefail'
+            printf '%s\n' 'TS_DIR="$HOME/tailscale"'
+            printf '%s\n' "pgrep -f 'tailscaled --state' >/dev/null && exit 0"
+            printf '%s\n' 'nohup "$TS_DIR/tailscaled" \'
+            printf '%s\n' '  --state="$TS_DIR/tailscaled.state" \'
+            printf '%s\n' '  --socket="$TS_DIR/tailscaled.sock" \'
+            printf '%s\n' '  --tun=userspace-networking \'
+            printf '%s\n' '  --port=41641 \'
+            printf '%s\n' '  >> "$TS_DIR/tailscaled.log" 2>&1 &'
+          } > "$START"
           chmod 700 "$START"
           ( crontab -l 2>/dev/null | grep -v 'tailscale/start.sh' ; \
             echo "@reboot $START" ) | crontab -
