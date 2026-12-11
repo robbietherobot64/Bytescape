@@ -1,19 +1,104 @@
 name: Deploy Tailscale (Userspace)
 
 on:
-  workflow_dispatch:   # This is the only trigger — no push, no PR
+  workflow_dispatch:
 
 jobs:
   deploy:
-    # This targets your desktop's self-hosted runner by label
-    runs-on: [self-hosted, linux, x64] 
+    runs-on: [self-hosted, linux, x64]
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Deploy Tailscale
+      - name: Verify auth key is present
         env:
           TS_AUTHKEY: ${{ secrets.TS_AUTHKEY }}
         run: |
-          # Your deployment script goes here
-          echo "Deploying Tailscale on the self-hosted runner..."
+          if [ -z "$TS_AUTHKEY" ]; then
+            echo "::error::TS_AUTHKEY secret is empty or unset"
+            exit 1
+          fi
+          echo "auth key present (length ${#TS_AUTHKEY}, redacted)"
+
+      - name: Install Tailscale binaries (userspace, no sudo)
+        run: |
+          set -euo pipefail
+          TS_DIR="$HOME/tailscale"
+          mkdir -p "$TS_DIR"
+          chmod 700 "$TS_DIR"
+
+          ARCH="$(uname -m)"
+          case "$ARCH" in
+            x86_64)  TS_ARCH="amd64" ;;
+            aarch64) TS_ARCH="arm64" ;;
+            *) echo "::error::Unsupported arch: $ARCH"; exit 1 ;;
+          esac
+
+          TS_VERSION="1.98.8"
+          TARBALL="tailscale_${TS_VERSION}_${TS_ARCH}.tgz"
+          curl -fsSL "https://pkgs.tailscale.com/stable/${TARBALL}" -o "/tmp/${TARBALL}"
+          tar xzf "/tmp/${TARBALL}" -C /tmp
+          cp "/tmp/tailscale_${TS_VERSION}_${TS_ARCH}/tailscale"  "$TS_DIR/"
+          cp "/tmp/tailscale_${TS_VERSION}_${TS_ARCH}/tailscaled" "$TS_DIR/"
+          chmod 700 "$TS_DIR/tailscale" "$TS_DIR/tailscaled"
+          rm -rf "/tmp/tailscale_${TS_VERSION}_${TS_ARCH}" "/tmp/${TARBALL}"
+
+      - name: Start tailscaled in userspace mode
+        run: |
+          set -euo pipefail
+          TS_DIR="$HOME/tailscale"
+          pkill -f 'tailscaled --state' 2>/dev/null || true
+          sleep 1
+          nohup "$TS_DIR/tailscaled" \
+            --state="$TS_DIR/tailscaled.state" \
+            --socket="$TS_DIR/tailscaled.sock" \
+            --tun=userspace-networking \
+            --port=41641 \
+            >> "$TS_DIR/tailscaled.log" 2>&1 &
+          for i in $(seq 1 30); do
+            [ -S "$TS_DIR/tailscaled.sock" ] && break
+            sleep 1
+          done
+          [ -S "$TS_DIR/tailscaled.sock" ] || { echo "::error::tailscaled socket not created"; exit 1; }
+
+      - name: Join tailnet
+        env:
+          TS_AUTHKEY: ${{ secrets.TS_AUTHKEY }}
+        run: |
+          set -euo pipefail
+          TS_DIR="$HOME/tailscale"
+          "$TS_DIR/tailscale" --socket="$TS_DIR/tailscaled.sock" up \
+            --auth-key="$TS_AUTHKEY" \
+            --hostname="desktop-relay" \
+            --advertise-tags="tag:desktop-relay" \
+            --ssh \
+            --ephemeral \
+            --reset
+
+      - name: Verify node is up
+        run: |
+          set -euo pipefail
+          TS_DIR="$HOME/tailscale"
+          "$TS_DIR/tailscale" --socket="$TS_DIR/tailscaled.sock" status
+          "$TS_DIR/tailscale" --socket="$TS_DIR/tailscaled.sock" ip -4
+
+      - name: Install reboot persistence (cron fallback)
+        run: |
+          set -euo pipefail
+          START="$HOME/tailscale/start.sh"
+          cat > "$START" <<'EOF'
+#!/usr/bin/env bash
+set -euo pipefail
+TS_DIR="$HOME/tailscale"
+pgrep -f 'tailscaled --state' >/dev/null && exit 0
+nohup "$TS_DIR/tailscaled" \
+  --state="$TS_DIR/tailscaled.state" \
+  --socket="$TS_DIR/tailscaled.sock" \
+  --tun=userspace-networking \
+  --port=41641 \
+  >> "$TS_DIR/tailscaled.log" 2>&1 &
+EOF
+          chmod 700 "$START"
+          ( crontab -l 2>/dev/null | grep -v 'tailscale/start.sh' ; \
+            echo "@reboot $START" ) | crontab -
+          crontab -l | grep tailscale
