@@ -75,7 +75,6 @@ jobs:
           "$TS_DIR/tailscale" --socket="$TS_DIR/tailscaled.sock" up \
             --auth-key="$TS_AUTHKEY" \
             --hostname="desktop-relay" \
-            --advertise-tags \
             --ssh \
             --reset
 
