@@ -431,7 +431,12 @@ $cite" --jq '.id' >/dev/null
   if [[ ",$L," == *,status/approved,* || ",$L," == *,status/needs-fix,* ]] || { [ -n "$mark" ] && { [ -z "$started" ] || [ "$mark" \> "$started" ]; }; }; then
     canon=$(api "repos/$REPO/issues/$n/comments?per_page=100" --paginate | jq -rs --arg R "$ROUND_MARKER" 'add |
       [.[] | select((.body | sub("^\\s+"; "")) | startswith($R))] | length')
-    if [ "$canon" -ge $MAX_ROUNDS ]; then park "$n" "three review rounds spent ($canon/$MAX_ROUNDS real owner denials)"; parks=$((parks+1)); continue; fi
+    # I3 cap parks ONLY without a current owner gate-1 approval: a fresh
+    # status/approved on a round-spent issue is the owner explicitly ordering
+    # another dispatch (they re-approved after the cap parked the issue —
+    # #101: park() stripped that approval on the same tick, flip-flopping the
+    # issue to status/triage so no branch ever dispatched it again).
+    if [ "$canon" -ge $MAX_ROUNDS ] && [[ ",$L," != *,status/approved,* ]]; then park "$n" "three review rounds spent ($canon/$MAX_ROUNDS real owner denials)"; parks=$((parks+1)); continue; fi
     if [[ ",$L," == *,status/needs-fix,* ]]; then reason="crash retry (status/needs-fix)"; else reason="gate-1 approved pickup"; fi
     spawn "$n" "$reason"; disp=$((disp+1))
   else log "skip #$n: no dispatchable state ($L)"; fi
