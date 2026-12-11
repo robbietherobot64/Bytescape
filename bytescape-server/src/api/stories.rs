@@ -506,15 +506,40 @@ async fn fetch_seen(db: &PgPool, viewer: &str, uris: &[String]) -> std::collecti
 // === Handlers ===
 
 /// Text-tag NSFW gate for stories (issue #8): `exclude`/`blur` both drop —
-/// these surfaces have no blur layer — while `show` keeps. The predicate is
-/// the same [`crate::api::feed::filter::is_nsfw_content`] the videos gate
-/// uses; schema and stored labels are untouched.
-fn retain_story_nsfw_pref(pref: crate::db::users::NsfwPref, items: &mut Vec<StoryItem>) {
+/// these surfaces have no blur layer — while `show` keeps. Two signals:
+/// `tagged` (URIs whose hashtag carries an NSFW tag, via the
+/// [`crate::api::feed::filter::nsfw_tag_index_uris`] index — hashtags never
+/// appear in `StoryItem.text`) plus the same
+/// [`crate::api::feed::filter::is_nsfw_content`] text predicate the videos
+/// gate uses; schema and stored labels are untouched.
+fn retain_story_nsfw_pref(
+    pref: crate::db::users::NsfwPref,
+    tagged: &std::collections::HashSet<String>,
+    items: &mut Vec<StoryItem>,
+) {
     if pref != crate::db::users::NsfwPref::Show {
         items.retain(|i| {
-            !crate::api::feed::filter::is_nsfw_content(i.text.as_deref().unwrap_or(""), &[])
+            !tagged.contains(&i.uri)
+                && !crate::api::feed::filter::is_nsfw_content(i.text.as_deref().unwrap_or(""), &[])
         });
     }
+}
+
+/// Async gate for handlers: consults the tag index once per request, then
+/// runs the sync [`retain_story_nsfw_pref`] core. Skips the lookup entirely
+/// under `show` or for an empty batch; a failed lookup fail-opens to the
+/// text check (never fail-closed on a whole surface).
+async fn retain_story_nsfw_pref_indexed(
+    db: &PgPool,
+    pref: crate::db::users::NsfwPref,
+    items: &mut Vec<StoryItem>,
+) {
+    if pref == crate::db::users::NsfwPref::Show || items.is_empty() {
+        return;
+    }
+    let uris: Vec<&str> = items.iter().map(|i| i.uri.as_str()).collect();
+    let tagged = crate::api::feed::filter::nsfw_tag_index_uris(db, &uris).await;
+    retain_story_nsfw_pref(pref, &tagged, items);
 }
 
 /// Vertical-only Stories rule (issue #12): Stories shows portrait content
@@ -629,6 +654,15 @@ async fn rail_handler(
         }
     }
     if pref != crate::db::users::NsfwPref::Show {
+        // Tag-index mark (#8): hashtag-only NSFW posts have clean text/labels,
+        // so consult the index before the retain — same fail-open helper.
+        let video_uris: Vec<&str> = videos.iter().map(|p| p.id.as_str()).collect();
+        let tagged = crate::api::feed::filter::nsfw_tag_index_uris(&state.db, &video_uris).await;
+        for p in videos.iter_mut() {
+            if tagged.contains(&p.id) {
+                p.nsfw = true;
+            }
+        }
         videos.retain(|p| !p.nsfw);
     }
     // Amazon spam exclusion — the rail gates NSFW inline, not via
@@ -669,8 +703,9 @@ async fn rail_handler(
     let mut items = fetch_active_stories(&state.db, &dids).await?;
     let styles = status_styles(&state.db, &dids).await;
     items.extend(fetch_active_statuses(&state.db, &dids, &styles).await?);
-    // Text-tag NSFW gate (#8): same rule as the videos above.
-    retain_story_nsfw_pref(pref, &mut items);
+    // Text-tag NSFW gate (#8): same rule as the videos above, plus the tag
+    // index — hashtags never appear in story text.
+    retain_story_nsfw_pref_indexed(&state.db, pref, &mut items).await;
     // Vertical-only rule (#12): drop story media with known non-vertical
     // dims before grouping so emptied authors vanish from the rail.
     retain_vertical_story_media(&mut items);
@@ -719,7 +754,7 @@ async fn explorer_handler(
             .ok()
             .flatten();
     let pref = crate::db::users::NsfwPref::from_db(show_nsfw.as_deref().unwrap_or(""));
-    retain_story_nsfw_pref(pref, &mut items);
+    retain_story_nsfw_pref_indexed(&state.db, pref, &mut items).await;
     // Vertical-only rule (#12): the explorer is a casual surface like the
     // rail — same story-media filter before grouping/total are computed.
     retain_vertical_story_media(&mut items);
@@ -832,7 +867,7 @@ async fn story_item_handler(
     headers: HeaderMap,
     Query(q): Query<StoryItemQuery>,
 ) -> Result<Json<StoryItem>, AppError> {
-    let _user_id = extract_user_id(&headers, &state.config.jwt_secret)?;
+    let user_id = extract_user_id(&headers, &state.config.jwt_secret)?;
     let rows: Vec<StoryRow> = sqlx::query_as::<_, StoryRow>(&format!(
         "SELECT {STORY_COLUMNS} FROM appview_stories
          WHERE uri = $1 AND NOT archived
@@ -842,11 +877,36 @@ async fn story_item_handler(
     .bind(&q.uri)
     .fetch_all(&state.db)
     .await?;
-    rows.into_iter()
+    let mut item = rows
+        .into_iter()
         .map(story_row_to_item)
         .next()
-        .map(Json)
-        .ok_or_else(|| AppError::NotFound("story not found".into()))
+        .ok_or_else(|| AppError::NotFound("story not found".into()))?;
+    // NSFW gate (#8): this endpoint served the raw story with no gate at
+    // all. Same exclude/blur drop as the list surfaces (no blur layer here),
+    // covering both text and the hashtag tag index. Fail-open mirrors the
+    // rail: a failed pref lookup keeps the story.
+    let show_nsfw: Option<String> =
+        sqlx::query_scalar("SELECT nsfw_pref FROM users WHERE id = $1")
+            .bind(user_id)
+            .fetch_optional(&state.db)
+            .await
+            .ok()
+            .flatten();
+    let pref = crate::db::users::NsfwPref::from_db(show_nsfw.as_deref().unwrap_or(""));
+    if pref != crate::db::users::NsfwPref::Show {
+        let text_hit = crate::api::feed::filter::is_nsfw_content(
+            item.text.as_deref().unwrap_or(""),
+            &[],
+        );
+        let tag_hit = !crate::api::feed::filter::nsfw_tag_index_uris(&state.db, &[q.uri.as_str()])
+            .await
+            .is_empty();
+        if text_hit || tag_hit {
+            return Err(AppError::NotFound("story not found".into()));
+        }
+    }
+    Ok(Json(item))
 }
 
 // === Write side: PDS records + self-index ===
@@ -1987,15 +2047,27 @@ mod tests {
         };
 
         let mut exclude = mk();
-        retain_story_nsfw_pref(crate::db::users::NsfwPref::Exclude, &mut exclude);
+        retain_story_nsfw_pref(
+            crate::db::users::NsfwPref::Exclude,
+            &std::collections::HashSet::new(),
+            &mut exclude,
+        );
         assert!(exclude.is_empty());
 
         let mut blur = mk();
-        retain_story_nsfw_pref(crate::db::users::NsfwPref::Blur, &mut blur);
+        retain_story_nsfw_pref(
+            crate::db::users::NsfwPref::Blur,
+            &std::collections::HashSet::new(),
+            &mut blur,
+        );
         assert!(blur.is_empty());
 
         let mut show = mk();
-        retain_story_nsfw_pref(crate::db::users::NsfwPref::Show, &mut show);
+        retain_story_nsfw_pref(
+            crate::db::users::NsfwPref::Show,
+            &std::collections::HashSet::new(),
+            &mut show,
+        );
         assert_eq!(show.len(), 1);
 
         // Clean text survives every pref.
@@ -2006,7 +2078,56 @@ mod tests {
             "2026-11-01T00:00:00+00:00",
             Some("my cat #pets"),
         )];
-        retain_story_nsfw_pref(crate::db::users::NsfwPref::Exclude, &mut clean);
+        retain_story_nsfw_pref(
+            crate::db::users::NsfwPref::Exclude,
+            &std::collections::HashSet::new(),
+            &mut clean,
+        );
+        assert_eq!(clean.len(), 1);
+    }
+
+    #[test]
+    fn nsfw_tag_index_gate_drops_tagged_story() {
+        // Issue #8: hashtag-only NSFW posts have clean text — the tag index
+        // is the second signal. Tagged URIs drop under exclude/blur (no blur
+        // layer), stay under show, and untagged clean stories survive.
+        let tagged_story = || {
+            vec![item(
+                "story",
+                "did:plc:a",
+                "at://did:plc:a/com.bytescape.story/kink-post",
+                "2026-11-01T00:00:00+00:00",
+                Some("look at this"),
+            )]
+        };
+        let tagged: std::collections::HashSet<String> =
+            ["at://did:plc:a/com.bytescape.story/kink-post"]
+                .into_iter()
+                .map(String::from)
+                .collect();
+
+        let mut exclude = tagged_story();
+        retain_story_nsfw_pref(crate::db::users::NsfwPref::Exclude, &tagged, &mut exclude);
+        assert!(exclude.is_empty());
+
+        let mut blur = tagged_story();
+        retain_story_nsfw_pref(crate::db::users::NsfwPref::Blur, &tagged, &mut blur);
+        assert!(blur.is_empty());
+
+        let mut show = tagged_story();
+        retain_story_nsfw_pref(crate::db::users::NsfwPref::Show, &tagged, &mut show);
+        assert_eq!(show.len(), 1);
+
+        // An untagged, clean-text story survives the exclude pref even when
+        // other URIs are in the tagged set.
+        let mut clean = vec![item(
+            "story",
+            "did:plc:a",
+            "at://did:plc:a/com.bytescape.story/clean-post",
+            "2026-11-01T00:00:00+00:00",
+            Some("my cat #pets"),
+        )];
+        retain_story_nsfw_pref(crate::db::users::NsfwPref::Exclude, &tagged, &mut clean);
         assert_eq!(clean.len(), 1);
     }
 
