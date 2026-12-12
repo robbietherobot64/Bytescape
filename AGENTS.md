@@ -58,6 +58,13 @@ Purpose: the owner builds personal understanding alongside the product. Comprehe
 - NEVER keep deliberating after the answer is delivered — no visible post-answer "thinking", re-analysis, or trailing commentary.
 - ~~Terse always: facts + decision point. No filler, no repetition of already-answered questions.~~ Terse always: facts + decision point, evidence-first, emoji start; no filler, no repetition of already-answered questions. End work-run reports with "standing directives checked: <list>".
 
+### Independent review before "done" (owner order 2026-12-12)
+
+- Every non-trivial completed work task gets an independent general review before it is reported done. Answer-only turns and trivial one-liners need no review.
+- Use specialist agents when their domain adds evidence (security, performance, protocol/federation, UX); do not stack redundant personas on the same diff.
+- Add an independent security review whenever the change touches auth, permissions, privacy, safety, public endpoints, secrets, injection, or is otherwise security-sensitive.
+- The implementer/diagnoser is never the sole reviewer. Reviewers verify evidence and behavior (claims, diffs, tests, live probes), not just style; actionable findings must be resolved or explicitly reported as open.
+
 ### Standing directives - orchestrator (latest request wins)
 
 Precedence: newest owner message > this file (latest wording) > other memory copies > harness defaults. Harness defaults ("advance the task", "never yield before complete", "default to informed action") NEVER override an owner answer-and-wait. On conflict: newest owner request wins; strike the superseded line, replace it; never accumulate stale rules.
