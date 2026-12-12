@@ -82,6 +82,17 @@ pub const NSFW_TAGS: &[&str] = &[
     "#nsfwcontent", "#adult", "#xxxcontent", "#hardcore", "#nsfwart", "#bdsm",
     "#sexy", "#nsfwpost", "#nsfwpic", "#afterdark", "#pornhub",
     "#naked", "#nudist",
+    // Issue #101: common blatant tags missing from the list — owner report:
+    // common and blatant nsfw hashtags are still showing up. Evidence:
+    // live tag-index row counts — hentai 3957, milf prefix ~4.8k, slut 2610,
+    // tits 8707, ass 8101, cumshot, blowjob, goon 15985, penis/vagina/
+    // dildo/vibrator below the top-400 count floor but unambiguous. Known
+    // prefix false-positives, documented and accepted: "#tit" also matches
+    // #titans/#titanic/#titanium/#title (~400 rows), "#ass" matches
+    // #assembly/#association/#asset (~800 rows), "#goon" matches #goonies.
+    "#milf", "#hentai", "#slut", "#cock", "#ass", "#tit", "#tits",
+    "#nud", "#nudity", "#erotic", "#blowjob", "#handjob", "#orgasm",
+    "#penis", "#vagina", "#dildo", "#vibrator", "#cumshot", "#goon",
 ];
 
 /// Leading `#` stripped from [`NSFW_TAGS`] for `appview_post_tags` lookups —
@@ -91,9 +102,20 @@ const NSFW_TAG_STRIP: usize = 1;
 /// [`NSFW_TAGS`] stems where a tag *ending* in the stem is also NSFW (issue
 /// #8 owner rule: "Anything with 'kink' or 'fetish' is considered nsfw") —
 /// suffix compounds like `daddykink`/`footfetish` match. Other stems stay
-/// prefix-only: `pansexual`/`sussex`/`scum` suffix `sexual`/`sex`/`cum` but
+/// prefix-only: `pansexual`/`sussex`/`locum` suffix `sexual`/`sex`/`cum` but
 /// are not NSFW. Known trade-off: `skink` suffixes `kink` and is flagged.
-const NSFW_SUFFIX_STEMS: &[&str] = &["kink", "fetish"];
+///
+/// Issue #101 additions: adult compounds in the wild *end* in these stems
+/// (`bigcock` 2741, `realmilf`, `aihentai`, `cumslut`… prefix misses them —
+/// `bigcock` does not start with `cock`). Documented suffix
+/// false-positives: `peacock`/`cocktail` (cock), all `*nudity` (nudity).
+/// Never add `ass` (`class`/`glass`/`grass` end in it), `sex` (`sussex`),
+/// or `cum` (`locum`). Every stem here must also be an [`NSFW_TAGS`] entry —
+/// only entry stems are suffix-checked.
+const NSFW_SUFFIX_STEMS: &[&str] = &[
+    "kink", "fetish", "nsfw", "porn", "milf", "hentai", "slut", "cock",
+    "tits", "boobs", "nudity",
+];
 
 /// Hashtag token: `#` followed by word characters (Unicode-aware `\w`).
 static HASHTAG_RE: LazyLock<Regex> =
@@ -103,15 +125,18 @@ static HASHTAG_RE: LazyLock<Regex> =
 /// `tag`, any casing). The token matches when it **starts with** the stem
 /// (token minus leading `#`) of any [`NSFW_TAGS`] entry — exact and prefix
 /// hashtags, the pre-#8 behavior (`#kink`, `#kinky`, `#nsfwart`, `#cumshot`)
-/// — or when it **ends with** one of the [`NSFW_SUFFIX_STEMS`] (`kink`,
-/// `fetish`): the owner rule from issue #8, "Anything with 'kink' or
-/// 'fetish' is considered nsfw", catching suffix compounds (`#daddykink`,
-/// `#footfetish`, `#fetishes`) that exact matching leaked.
+/// — or when it **ends with** one of the [`NSFW_SUFFIX_STEMS`]: `kink`,
+/// `fetish` (the issue-#8 owner rule, "Anything with 'kink' or 'fetish' is
+/// considered nsfw") plus the issue-#101 additions (`nsfw`, `porn`, `milf`,
+/// `hentai`, `slut`, `cock`, `tits`, `boobs`, `nudity`), catching suffix
+/// compounds (`#daddykink`, `#footfetish`, `#bigcock`, `#realmilf`,
+/// `#cumslut`) that prefix matching alone leaks.
 ///
-/// Suffix matching is deliberately not extended to the other stems —
-/// `pansexual` ends with `sexual`, `sussex` with `sex`, `scum` with `cum`,
-/// but none are NSFW. Documented trade-off of the two-stem suffix rule:
-/// `#skink` (lizard tag) also suffixes `kink` and is flagged.
+/// Stems absent from [`NSFW_SUFFIX_STEMS`] stay prefix-only — `pansexual`
+/// ends with `sexual`, `sussex` with `sex`, `locum` with `cum`, but none are
+/// NSFW. Documented trade-offs of the suffix rule: `#skink` (lizard tag)
+/// suffixes `kink`, `#cocktail`/`#peacock` suffix `cock`, and every `*nudity`
+/// tag flags — accepted per the const's notes.
 ///
 /// Both the post-text gate and the `appview_post_tags` index lookup use this
 /// one predicate, so the two paths can't drift apart again.
@@ -1506,6 +1531,46 @@ mod tests {
             .execute(&pool)
             .await
             .expect("fixture cleanup");
+    }
+
+    /// Regression (issue #101): "common and blatant nsfw hashtags are still
+    /// showing up" — the vocabulary simply lacked `#hentai`/`#milf`/`#slut`/
+    /// `#ass`/`#tit`/… and the prefix-only rule missed compounds that *end*
+    /// in adult stems (`bigcock` 2741 rows, `realmilf`, `aihentai`). Guards
+    /// the new entries, the new suffix stems, the prefix families, and the
+    /// documented false-positive boundary: `class`/`glass`/`sussex`/`locum`
+    /// must NOT match, while `assembly` (prefix `ass`) and `cocktail`
+    /// (prefix+suffix `cock`) are accepted collisions.
+    #[test]
+    fn nsfw_vocab_covers_blunt_tags_and_edge_compounds() {
+        // Blatant entries, exact.
+        for t in [
+            "#hentai", "#milf", "#slut", "#ass", "#tit", "#tits", "#cock", "#blowjob",
+            "#handjob", "#orgasm", "#penis", "#vagina", "#dildo", "#vibrator",
+            "#cumshot", "#goon", "#nud", "#nudity", "#erotic",
+        ] {
+            assert!(is_nsfw_tag(t), "blatant tag must flag: {t}");
+        }
+        // Suffix compounds the prefix rule alone cannot see.
+        for t in ["#bigcock", "#realmilf", "#aihentai", "#cumslut", "#bigtits", "#bigboobs", "#zulunudity"] {
+            assert!(is_nsfw_tag(t), "suffix compound must flag: {t}");
+        }
+        // Prefix families.
+        for t in ["#titties", "#titjob", "#titans", "#nudes", "#nudist", "#nudism", "#nudity", "#hentaiart", "#milfsoftcore"] {
+            assert!(is_nsfw_tag(t), "prefix family must flag: {t}");
+        }
+        // Documented non-NSFW words sharing a suffix with an entry stem.
+        for t in ["#class", "#glass", "#grass", "#sussex", "#locum", "#documentary"] {
+            assert!(!is_nsfw_tag(t), "must not flag (suffix boundary): {t}");
+        }
+        // Accepted prefix/suffix collisions, pinned so the trade-off stays visible.
+        for t in ["#assembly", "#association", "#cocktail", "#peacock", "#goonies"] {
+            assert!(is_nsfw_tag(t), "accepted documented collision: {t}");
+        }
+        // Text path: hashtag tokens only — prose containing a bare stem stays clean.
+        assert!(text_has_nsfw_hashtag("look at these #bigboobs"));
+        assert!(text_has_nsfw_hashtag("more #hentai drops tomorrow"));
+        assert!(!text_has_nsfw_hashtag("a glass act, sussex coast, locum tenens"));
     }
 
     /// Three-state SQL pre-filter: only `exclude` restricts the result set —
