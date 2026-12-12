@@ -3,16 +3,25 @@ import { useEffect, useState } from 'react';
 /**
  * Terminal-style loading scroll shown while the personalized feed is being
  * computed. Instead of leaking unpersonalized posts, we animate a monospaced
- * log of what is being loaded — the user's interests/sources mixed with light
- * system jargon — so there is never a silent "random posts" window.
+ * log naming the REAL stages of the in-flight request — saved interests, the
+ * seed/page fetch against /api/feed/combined, dedup + rank — so there is
+ * never a silent "random posts" window and the copy is never generic jargon
+ * (owner issue #92 round 2).
  *
  * End state (owner QA 2026-11-17): if the reveal animation outlasts the data,
  * the log HOLDS on a "loading…" line with a blinking block cursor. It must
  * never finish on a readiness claim the data hasn't earned, and never go
  * blank/dead-air while the fetch is still in flight.
  */
-export default function TerminalLoader({ sources }: { sources: string[] }) {
-  const lines = buildLines(sources);
+export default function TerminalLoader({
+  sources,
+  phase = 'seed',
+}: {
+  sources: string[];
+  /** 'seed' = initial feed fetch; 'page' = load-more cursor page fetch. */
+  phase?: 'seed' | 'page';
+}) {
+  const lines = buildLines(sources, phase);
   const [visible, setVisible] = useState(1);
 
   useEffect(() => {
@@ -49,19 +58,32 @@ export default function TerminalLoader({ sources }: { sources: string[] }) {
 
 type Line = { text: string; kind: 'sys' | 'item' };
 
-function buildLines(sources: string[]): Line[] {
-  const jargon = [
-    'resolving atproto handles',
-    'hydrating pds index',
-    'merging firehose deltas',
-    'reconciling graph follows',
-    'querying appview cursor',
-    'normalizing provenance tags',
-    'deduplicating record cids',
-  ];
+export function buildLines(sources: string[], phase: 'seed' | 'page'): Line[] {
   const src = sources.filter(Boolean).slice(0, 6);
-  const lines: Line[] = [{ text: 'bytescape feed :: assembling personalized stream', kind: 'sys' }];
-  src.forEach(s => lines.push({ text: `loading ${s}`, kind: 'item' }));
-  jargon.forEach(j => lines.push({ text: j, kind: 'sys' }));
+  const lines: Line[] = [];
+
+  if (phase === 'seed') {
+    // The initial load's real pipeline, in flight order: interests are read
+    // from /api/profile/me first, then the seed fetch runs against
+    // /api/feed/combined?phase=seed, and the response is deduped + ranked
+    // into the visible feed.
+    lines.push({ text: 'bytescape feed :: assembling personalized stream', kind: 'sys' });
+    if (src.length > 0) {
+      lines.push({ text: 'GET /api/profile/me :: saved interests', kind: 'item' });
+      src.forEach(s => lines.push({ text: `interest: ${s}`, kind: 'item' }));
+    }
+    lines.push({ text: 'GET /api/feed/combined?phase=seed', kind: 'sys' });
+    lines.push({ text: 'fetching from followed networks + interest sources', kind: 'sys' });
+    lines.push({ text: 'deduplicating into ranked feed', kind: 'sys' });
+  } else {
+    // Load-more: a keyset-cursor page fetch against the same endpoint,
+    // then the fetched page is deduped into the visible feed.
+    lines.push({ text: 'bytescape feed :: fetching next page', kind: 'sys' });
+    if (src.length > 0) {
+      src.forEach(s => lines.push({ text: `interest: ${s}`, kind: 'item' }));
+    }
+    lines.push({ text: 'GET /api/feed/combined?cursor=next-page', kind: 'sys' });
+    lines.push({ text: 'deduplicating page into feed', kind: 'sys' });
+  }
   return lines;
 }
