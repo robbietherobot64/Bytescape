@@ -322,7 +322,7 @@ pub static TOPICS: &[TopicDef] = &[
     // ── Style & Self-Expression (expanded 2026-10-31) ──
     TopicDef { rkey: "beauty", name: "Beauty", description: "Beauty, makeup, and skincare culture", tags: &["beauty", "makeup", "beautytips", "mua"], keywords: &["makeup", "beauty"] },
     TopicDef { rkey: "skincare", name: "Skincare", description: "Skincare routines and skin science", tags: &["skincare", "skincareroutine", "skincareaddiction"], keywords: &["skincare", "skin care"] },
-    TopicDef { rkey: "tattoos", name: "Tattoos", description: "Tattoos, artists, and tattoo culture", tags: &["tattoos", "tattoo", "tattooart", "ink"], keywords: &["tattoo", "tattoos"] },
+    TopicDef { rkey: "tattoos", name: "Tattoos", description: "Tattoos, artists, and tattoo culture", tags: &["tattoos", "tattoo", "tattooart"], keywords: &["tattoo", "tattoos"] },
 ];
 
 /// Find a topic by generator record rkey.

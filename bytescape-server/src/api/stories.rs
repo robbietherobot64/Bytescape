@@ -505,30 +505,79 @@ async fn fetch_seen(db: &PgPool, viewer: &str, uris: &[String]) -> std::collecti
 
 // === Handlers ===
 
-/// Text-tag NSFW gate for stories (issue #8): `exclude`/`blur` both drop —
-/// these surfaces have no blur layer — while `show` keeps. Two signals:
-/// `tagged` (URIs whose hashtag carries an NSFW tag, via the
-/// [`crate::api::feed::filter::nsfw_tag_index_uris`] index — hashtags never
-/// appear in `StoryItem.text`) plus the same
-/// [`crate::api::feed::filter::is_nsfw_content`] text predicate the videos
-/// gate uses; schema and stored labels are untouched.
+/// Outcome of the record-label lookup for the story gate.
+enum StoryLabels {
+    /// Labels by URI; URIs absent from the map have no stored label.
+    Known(std::collections::HashMap<String, Vec<String>>),
+    /// The lookup itself failed. The store cannot be read, so no story can
+    /// be proven unlabelled: the gate drops every story (fail closed).
+    Unavailable,
+}
+
+/// Stored labels for story/status URIs from the record-label store
+/// (`appview_record_labels`, written by the label consumer). `appview_posts`
+/// holds only `app.bsky.feed.post` rows, so a story record's own labels
+/// never had anywhere to land before; this reads exactly that record's
+/// labels and nothing borrowed.
+async fn story_label_map(db: &PgPool, items: &[StoryItem]) -> StoryLabels {
+    let uris: Vec<String> = items.iter().map(|i| i.uri.clone()).collect();
+    let rows: Result<Vec<(String, Option<serde_json::Value>)>, sqlx::Error> =
+        sqlx::query_as("SELECT uri, labels FROM appview_record_labels WHERE uri = ANY($1)")
+            .bind(&uris)
+            .fetch_all(db)
+            .await;
+    let Ok(rows) = rows else {
+        tracing::warn!("story label lookup failed; dropping all stories");
+        return StoryLabels::Unavailable;
+    };
+    let map = rows
+        .into_iter()
+        .filter_map(|(uri, labels)| {
+            let vals: Vec<String> = labels
+                .and_then(|v| {
+                    v.as_array().map(|a| {
+                        a.iter().filter_map(|v| v.as_str().map(str::to_string)).collect()
+                    })
+                })
+                .unwrap_or_default();
+            (!vals.is_empty()).then_some((uri, vals))
+        })
+        .collect();
+    StoryLabels::Known(map)
+}
+
+/// Sync gate core. `labels_ok = false` (label store unreadable) drops every
+/// story unless the preference is `show`.
 fn retain_story_nsfw_pref(
     pref: crate::db::users::NsfwPref,
     tagged: &std::collections::HashSet<String>,
+    labels: &std::collections::HashMap<String, Vec<String>>,
+    labels_ok: bool,
     items: &mut Vec<StoryItem>,
 ) {
-    if pref != crate::db::users::NsfwPref::Show {
-        items.retain(|i| {
-            !tagged.contains(&i.uri)
-                && !crate::api::feed::filter::is_nsfw_content(i.text.as_deref().unwrap_or(""), &[])
-        });
+    if pref == crate::db::users::NsfwPref::Show {
+        return;
     }
+    if !labels_ok {
+        items.clear();
+        return;
+    }
+    items.retain(|i| {
+        !tagged.contains(&i.uri)
+            && !crate::api::feed::filter::is_nsfw_content(
+                i.text.as_deref().unwrap_or(""),
+                labels.get(&i.uri).map(Vec::as_slice).unwrap_or(&[]),
+            )
+    });
 }
 
 /// Async gate for handlers: consults the tag index once per request, then
-/// runs the sync [`retain_story_nsfw_pref`] core. Skips the lookup entirely
-/// under `show` or for an empty batch; a failed lookup fail-opens to the
-/// text check (never fail-closed on a whole surface).
+/// runs the sync [`retain_story_nsfw_pref`] core. Skips the lookups entirely
+/// under `show` or for an empty batch. A failed label-store read drops the
+/// whole rail for this request (a story cannot be proven unlabelled without
+/// the store). This fires only on a database error: absent rows are unknown
+/// labels, which pass. The tag index keeps its shared fail-open contract;
+/// labels and text still gate.
 async fn retain_story_nsfw_pref_indexed(
     db: &PgPool,
     pref: crate::db::users::NsfwPref,
@@ -539,7 +588,11 @@ async fn retain_story_nsfw_pref_indexed(
     }
     let uris: Vec<&str> = items.iter().map(|i| i.uri.as_str()).collect();
     let tagged = crate::api::feed::filter::nsfw_tag_index_uris(db, &uris).await;
-    retain_story_nsfw_pref(pref, &tagged, items);
+    let (labels, labels_ok) = match story_label_map(db, items).await {
+        StoryLabels::Known(m) => (m, true),
+        StoryLabels::Unavailable => (std::collections::HashMap::new(), false),
+    };
+    retain_story_nsfw_pref(pref, &tagged, &labels, labels_ok, items);
 }
 
 /// Vertical-only Stories rule (issue #12): Stories shows portrait content
@@ -821,6 +874,17 @@ async fn mine_handler(
         return Ok(Json(MineResponse { items: vec![] }));
     }
     let mut items = fetch_all_stories(&state.db, &dids).await?;
+    let pref = crate::db::users::NsfwPref::from_db(
+        sqlx::query_scalar::<_, String>("SELECT nsfw_pref FROM users WHERE id = $1")
+            .bind(user_id)
+            .fetch_optional(&state.db)
+            .await
+            .ok()
+            .flatten()
+            .as_deref()
+            .unwrap_or(""),
+    );
+    retain_story_nsfw_pref_indexed(&state.db, pref, &mut items).await;
     for item in &mut items {
         item.state = Some(story_state(item).into());
     }
@@ -2050,6 +2114,8 @@ mod tests {
         retain_story_nsfw_pref(
             crate::db::users::NsfwPref::Exclude,
             &std::collections::HashSet::new(),
+            &std::collections::HashMap::new(),
+            true,
             &mut exclude,
         );
         assert!(exclude.is_empty());
@@ -2058,6 +2124,8 @@ mod tests {
         retain_story_nsfw_pref(
             crate::db::users::NsfwPref::Blur,
             &std::collections::HashSet::new(),
+            &std::collections::HashMap::new(),
+            true,
             &mut blur,
         );
         assert!(blur.is_empty());
@@ -2066,6 +2134,8 @@ mod tests {
         retain_story_nsfw_pref(
             crate::db::users::NsfwPref::Show,
             &std::collections::HashSet::new(),
+            &std::collections::HashMap::new(),
+            true,
             &mut show,
         );
         assert_eq!(show.len(), 1);
@@ -2081,6 +2151,8 @@ mod tests {
         retain_story_nsfw_pref(
             crate::db::users::NsfwPref::Exclude,
             &std::collections::HashSet::new(),
+            &std::collections::HashMap::new(),
+            true,
             &mut clean,
         );
         assert_eq!(clean.len(), 1);
@@ -2107,15 +2179,16 @@ mod tests {
                 .collect();
 
         let mut exclude = tagged_story();
-        retain_story_nsfw_pref(crate::db::users::NsfwPref::Exclude, &tagged, &mut exclude);
+        let labels = std::collections::HashMap::new();
+        retain_story_nsfw_pref(crate::db::users::NsfwPref::Exclude, &tagged, &labels, true, &mut exclude);
         assert!(exclude.is_empty());
 
         let mut blur = tagged_story();
-        retain_story_nsfw_pref(crate::db::users::NsfwPref::Blur, &tagged, &mut blur);
+        retain_story_nsfw_pref(crate::db::users::NsfwPref::Blur, &tagged, &labels, true, &mut blur);
         assert!(blur.is_empty());
 
         let mut show = tagged_story();
-        retain_story_nsfw_pref(crate::db::users::NsfwPref::Show, &tagged, &mut show);
+        retain_story_nsfw_pref(crate::db::users::NsfwPref::Show, &tagged, &labels, true, &mut show);
         assert_eq!(show.len(), 1);
 
         // An untagged, clean-text story survives the exclude pref even when
@@ -2127,8 +2200,78 @@ mod tests {
             "2026-11-01T00:00:00+00:00",
             Some("my cat #pets"),
         )];
-        retain_story_nsfw_pref(crate::db::users::NsfwPref::Exclude, &tagged, &mut clean);
+        retain_story_nsfw_pref(crate::db::users::NsfwPref::Exclude, &tagged, &labels, true, &mut clean);
         assert_eq!(clean.len(), 1);
+    }
+
+    /// Fail closed (block by default): when the label store cannot be read,
+    /// a clean-text, untagged story is still dropped under exclude and blur,
+    /// and kept under show.
+    #[test]
+    fn nsfw_gate_fails_closed_when_labels_unavailable() {
+        let mk = || {
+            vec![
+                item("story", "did:plc:a", "u1", "2026-11-01T00:00:00+00:00", Some("my cat")),
+                item("story", "did:plc:b", "u2", "2026-11-01T00:00:00+00:00", None),
+            ]
+        };
+        let empty_tags = std::collections::HashSet::new();
+        let empty_labels = std::collections::HashMap::new();
+
+        let mut exclude = mk();
+        retain_story_nsfw_pref(
+            crate::db::users::NsfwPref::Exclude,
+            &empty_tags,
+            &empty_labels,
+            false,
+            &mut exclude,
+        );
+        assert!(exclude.is_empty(), "exclude must drop every story when labels are unreadable");
+
+        let mut blur = mk();
+        retain_story_nsfw_pref(
+            crate::db::users::NsfwPref::Blur,
+            &empty_tags,
+            &empty_labels,
+            false,
+            &mut blur,
+        );
+        assert!(blur.is_empty(), "blur must drop every story when labels are unreadable");
+
+        let mut show = mk();
+        retain_story_nsfw_pref(
+            crate::db::users::NsfwPref::Show,
+            &empty_tags,
+            &empty_labels,
+            false,
+            &mut show,
+        );
+        assert_eq!(show.len(), 2, "show never filters");
+
+        // Control: the same stories survive when the store is readable.
+        let mut known = mk();
+        retain_story_nsfw_pref(
+            crate::db::users::NsfwPref::Exclude,
+            &empty_tags,
+            &empty_labels,
+            true,
+            &mut known,
+        );
+        assert_eq!(known.len(), 2);
+
+        // A stored NSFW label on one URI drops just that story.
+        let mut labelled = mk();
+        let mut labels = std::collections::HashMap::new();
+        labels.insert("u1".to_string(), vec!["porn".to_string()]);
+        retain_story_nsfw_pref(
+            crate::db::users::NsfwPref::Exclude,
+            &empty_tags,
+            &labels,
+            true,
+            &mut labelled,
+        );
+        assert_eq!(labelled.len(), 1);
+        assert_eq!(labelled[0].uri, "u2");
     }
 
     #[test]

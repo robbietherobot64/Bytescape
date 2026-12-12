@@ -40,6 +40,7 @@ const FLUSH_AT: usize = 500;
 const FLUSH_EVERY: std::time::Duration = std::time::Duration::from_secs(1);
 
 /// A label event buffered for the next batch flush.
+#[derive(Clone)]
 struct PendingLabel {
     uri: String,
     val: String,
@@ -246,7 +247,71 @@ async fn flush(pool: &PgPool, buffer: &[PendingLabel]) -> Result<(), String> {
         .await
         .map_err(|e| format!("negative flush failed: {e}"))?;
     }
+    // Subjects that are not post rows (story/status records) land in the
+    // record-label store; the two statements above already handled posts.
+    let record: Vec<PendingLabel> = buffer
+        .iter()
+        .filter(|p| !p.uri.contains("/app.bsky.feed.post/"))
+        .cloned()
+        .collect();
+    let pos: Vec<PendingLabel> = record.iter().filter(|p| !p.neg).cloned().collect();
+    let neg: Vec<PendingLabel> = record.iter().filter(|p| p.neg).cloned().collect();
+    flush_record_labels(pool, &pos, &neg).await?;
 
+    Ok(())
+}
+
+/// Land labels for subjects that are not `app.bsky.feed.post` rows in
+/// `appview_record_labels` — same union/negate semantics as the post flush.
+async fn flush_record_labels(
+    pool: &PgPool,
+    pos: &[PendingLabel],
+    neg: &[PendingLabel],
+) -> Result<(), String> {
+    if pos.is_empty() && neg.is_empty() {
+        return Ok(());
+    }
+    if !pos.is_empty() {
+    let uris: Vec<String> = pos.iter().map(|p| p.uri.clone()).collect();
+    let vals: Vec<String> = pos.iter().map(|p| p.val.clone()).collect();
+    sqlx::query(
+        "INSERT INTO appview_record_labels (uri, labels, updated_at) \
+         SELECT uri, jsonb_agg(DISTINCT to_jsonb(val)), now() \
+         FROM unnest($1::text[], $2::text[]) AS i(uri, val) \
+         GROUP BY uri \
+         ON CONFLICT (uri) DO UPDATE SET \
+             labels = ( \
+                 SELECT COALESCE(jsonb_agg(DISTINCT e.v), '[]'::jsonb) \
+                 FROM jsonb_array_elements(appview_record_labels.labels || EXCLUDED.labels) AS e(v) \
+             ), \
+             updated_at = now()",
+    )
+    .bind(&uris)
+    .bind(&vals)
+    .execute(pool)
+    .await
+    .map_err(|e| format!("record positive flush failed: {e}"))?;
+    }
+    if !neg.is_empty() {
+        let uris: Vec<String> = neg.iter().map(|p| p.uri.clone()).collect();
+        let vals: Vec<String> = neg.iter().map(|p| p.val.clone()).collect();
+        sqlx::query(
+            "UPDATE appview_record_labels \
+             SET labels = COALESCE( \
+                 (SELECT jsonb_agg(e.v) FROM jsonb_array_elements(labels) AS e(v) \
+                  WHERE NOT EXISTS ( \
+                     SELECT 1 FROM unnest($1::text[], $2::text[]) AS i(uri, val) \
+                     WHERE i.uri = appview_record_labels.uri AND e.v = to_jsonb(i.val) \
+                  )), '[]'::jsonb), \
+                 updated_at = now() \
+             WHERE uri = ANY($1)",
+        )
+        .bind(&uris)
+        .bind(&vals)
+        .execute(pool)
+        .await
+        .map_err(|e| format!("record negative flush failed: {}", e))?;
+    }
     Ok(())
 }
 
@@ -290,9 +355,11 @@ fn parse_label_frame(data: &[u8]) -> ParsedFrame {
     for entry in labels {
         let Some(uri) = cbor_text(entry, "uri") else { continue };
         let Some(lv) = cbor_text(entry, "val") else { continue };
-        // appview_posts only holds post rows; account/profile/list labels
-        // have nowhere to land (and account labels are out of scope).
-        if !uri.contains("/app.bsky.feed.post/") || lv.is_empty() {
+        // Post subjects land in appview_posts; every other record
+        // (story/status records — read by the stories NSFW gate) lands in
+        // appview_record_labels. Account/profile/list labels have no reader
+        // and are out of scope.
+        if lv.is_empty() || !uri.starts_with("at://") || uri.contains("/app.bsky.actor.profile/") || uri.contains("/app.bsky.graph.list/") {
             continue;
         }
         out.push(PendingLabel {
@@ -374,13 +441,15 @@ mod tests {
     #[test]
     fn parses_labels_frame_and_filters_non_post_subjects() {
         let post = "at://did:plc:abc/app.bsky.feed.post/rkey";
-        let profile = "at://did:plc:abc/app.bsky.actor/profile/self";
+        let profile = "at://did:plc:abc/app.bsky.actor.profile/self";
+        let status = "at://did:plc:xyz/app.bsky.feed.post/status1";
         let body = {
             let mut m = std::collections::BTreeMap::new();
             m.insert(CborValue::Text("seq".into()), CborValue::Integer(42));
             m.insert(CborValue::Text("labels".into()), CborValue::Array(vec![
                 label_entry(post, "porn", false),
                 label_entry(profile, "!hide", false),
+                label_entry(status, "porn", false),
                 label_entry(post, "porn", true),
             ]));
             CborValue::Map(m)
@@ -388,10 +457,12 @@ mod tests {
         match parse_label_frame(&frame(&body)) {
             ParsedFrame::Labels { seq, labels } => {
                 assert_eq!(seq, 42);
-                assert_eq!(labels.len(), 2, "profile subject must be filtered out");
+                assert_eq!(labels.len(), 3, "profile subject must be filtered out; post records are kept");
                 assert_eq!(labels[0].uri, post);
                 assert!(!labels[0].neg);
-                assert!(labels[1].neg, "negation flag survives parsing");
+                assert_eq!(labels[1].uri, status);
+                assert_eq!(labels[2].uri, post);
+                assert!(labels[2].neg, "negation flag survives parsing");
             }
             _ => panic!("frame must parse as Labels"),
         }
@@ -524,5 +595,86 @@ mod tests {
                 .await
                 .expect("cleanup");
         }
+    }
+
+    /// Non-post subjects (story/status records) land in the record-label
+    /// store with the same union/negate semantics, and never touch
+    /// appview_posts.
+    #[tokio::test]
+    async fn flush_routes_story_labels_to_record_store() {
+        let Some(pool) = connect_pool().await else { return };
+        let u = crate::ap::testutil::unique();
+        let did = format!("did:plc:lblr{u}");
+        let story_uri = format!("at://{did}/com.bytescape.story/{u}");
+        let status_uri = format!("at://{did}/app.bsky.actor.status/self");
+        let post_uri = format!("at://{did}/app.bsky.feed.post/rec{u}");
+
+        flush(
+            &pool,
+            &[
+                PendingLabel { uri: story_uri.clone(), val: "sexual".into(), neg: false },
+                PendingLabel { uri: story_uri.clone(), val: "porn".into(), neg: false },
+                PendingLabel { uri: status_uri.clone(), val: "porn".into(), neg: false },
+            ],
+        )
+        .await
+        .expect("record positive flush");
+
+        async fn read(pool: &PgPool, uri: &str) -> Vec<String> {
+            let v: serde_json::Value =
+                sqlx::query_scalar("SELECT labels FROM appview_record_labels WHERE uri = $1")
+                    .bind(uri)
+                    .fetch_one(pool)
+                    .await
+                    .unwrap();
+            let mut a: Vec<String> = v
+                .as_array()
+                .unwrap()
+                .iter()
+                .filter_map(|v| v.as_str().map(String::from))
+                .collect();
+            a.sort();
+            a
+        }
+        assert_eq!(read(&pool, &story_uri).await, vec!["porn".to_string(), "sexual".to_string()]);
+        assert_eq!(read(&pool, &status_uri).await, vec!["porn".to_string()]);
+
+        // A second positive unions with what is stored rather than
+        // replacing it.
+        flush(
+            &pool,
+            &[PendingLabel { uri: story_uri.clone(), val: "nudity".into(), neg: false }],
+        )
+        .await
+        .expect("record merge flush");
+        assert_eq!(
+            read(&pool, &story_uri).await,
+            vec!["nudity".to_string(), "porn".to_string(), "sexual".to_string()]
+        );
+
+        // Negation removes just that value; a stored post row is untouched.
+        flush(
+            &pool,
+            &[PendingLabel { uri: story_uri.clone(), val: "porn".into(), neg: true }],
+        )
+        .await
+        .expect("record negative flush");
+        assert_eq!(
+            read(&pool, &story_uri).await,
+            vec!["nudity".to_string(), "sexual".to_string()]
+        );
+
+        let posts: i64 = sqlx::query_scalar("SELECT count(*) FROM appview_posts WHERE uri = $1")
+            .bind(&post_uri)
+            .fetch_one(&pool)
+            .await
+            .unwrap();
+        assert_eq!(posts, 0, "record labels must not create post rows");
+
+        sqlx::query("DELETE FROM appview_record_labels WHERE uri = ANY($1)")
+            .bind(&vec![story_uri.clone(), status_uri.clone()])
+            .execute(&pool)
+            .await
+            .expect("cleanup");
     }
 }

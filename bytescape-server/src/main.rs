@@ -122,6 +122,11 @@ async fn main() {
         eprintln!("[AppView] Starting relay firehose consumer...");
         appview::consumer::start_consumer(db.clone());
         appview::handle_resolver::start_handle_resolver(db.clone());
+        // Label firehose: firehose commits carry no labels, so without this the
+        // only label source is the sweep's getPosts round (hours behind) and
+        // NSFW Exclude viewers see unlabeled posts in the gap (issues #8/#101).
+        // Non-blocking: it retries with backoff and never gates startup.
+        appview::label_consumer::start_label_consumer(db.clone());
     } else {
         eprintln!("[AppView] Relay firehose consumer disabled (set APPVIEW_CONSUMER=true to enable)");
     }

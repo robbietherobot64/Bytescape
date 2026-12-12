@@ -93,6 +93,11 @@ pub const NSFW_TAGS: &[&str] = &[
     "#milf", "#hentai", "#slut", "#cock", "#ass", "#tit", "#tits",
     "#nud", "#nudity", "#erotic", "#blowjob", "#handjob", "#orgasm",
     "#penis", "#vagina", "#dildo", "#vibrator", "#cumshot", "#goon",
+    // Owner-observed leaks (NSFW root-cause report §E) not matched above:
+    // neither a prefix nor a listed suffix stem reaches them.
+    "#r34", "#striptease", "#spicysky", "#thicc", "#ecchi", "#lingerie",
+    "#cuckold", "#webslut", "#cocktribute", "#zeigegeil", "#exibitionist",
+    "#nudemale",
 ];
 
 /// Leading `#` stripped from [`NSFW_TAGS`] for `appview_post_tags` lookups —
@@ -1598,21 +1603,26 @@ mod tests {
     /// Repro guard for "NSFW shows in the hashtag feed with exclude on"
     /// (2026-11-20, post 3n2qkyeyroojl via #tattoo): the stored row carried
     /// no labels and its hashtags matched no NSFW_TAGS entry, so the policy
-    /// passed it under every pref — the gap was data (Bluesky's external
-    /// `porn` label is never ingested), not a pref bypass. The moment a
-    /// label reaches the row, exclude must drop it while blur/show serve it
-    /// marked/unmarked.
+    /// passed it under every pref. Closed on 2026-12-12: `#lingerie` (in its
+    /// text) joined the vocabulary, so the text path now catches the post
+    /// without any label. A post whose hashtags match nothing is still
+    /// served under every pref until a label arrives — that data gap is a
+    /// documented trade-off (not hiding unknown-label rows), not a bypass.
     #[test]
-    fn unlabeled_repro_post_passes_all_prefs_until_a_label_arrives() {
+    fn repro_post_is_caught_by_text_and_unlabeled_unknowns_still_pass() {
         let text = "Window light hitting my ink in all the right places. \
              #bigass #tattoo #stockings #lingerie #curvy #brunette #thick #pawg #solo #amateur";
-        assert!(
-            !is_nsfw_content(text, &[]),
-            "no stored label and no NSFW_TAGS match — case-(iii) data gap"
-        );
-
-        for pref in [NsfwPref::Exclude, NsfwPref::Blur, NsfwPref::Show] {
+        assert!(is_nsfw_content(text, &[]), "#lingerie is in the vocabulary");
+        for (pref, kept) in [(NsfwPref::Exclude, 0), (NsfwPref::Blur, 1), (NsfwPref::Show, 1)] {
             let mut posts = vec![sample_post(text)];
+            apply_nsfw_policy(&mut posts, pref);
+            assert_eq!(posts.len(), kept, "text match under {pref:?}");
+        }
+
+        let unknown = "Window light #tattoo #stockings #curvy #brunette #solo";
+        assert!(!is_nsfw_content(unknown, &[]), "no label, no vocabulary match");
+        for pref in [NsfwPref::Exclude, NsfwPref::Blur, NsfwPref::Show] {
+            let mut posts = vec![sample_post(unknown)];
             apply_nsfw_policy(&mut posts, pref);
             assert_eq!(posts.len(), 1, "unlabeled row passes {pref:?}");
         }
