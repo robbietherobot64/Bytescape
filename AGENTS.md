@@ -51,13 +51,16 @@ Purpose: the owner builds personal understanding alongside the product. Comprehe
 
 Scope: every completed work task on/after 2026-12-12 — implementation, diagnosis, research, review, and docs work, one-line fixes included — gets an independent general review before it is reported done. Answer-only turns are not work tasks and need no review.
 
-- **Independence:** the reviewer did not perform or steer the implementation, runs in a separate session from the original task statement plus the raw evidence/diff, and reaches its own verdict. The implementer/diagnoser is never the sole reviewer.
-- **Security review is additional,** not an alternative, for auth, permissions, privacy, safety, public endpoints, secrets, injection, or other security-sensitive changes (including diagnosis/research touching them). Unsure whether a change is security-sensitive → request security review. Avoid only duplicate personas within the same review function; specialists (security, performance, protocol/federation, UX) are used where their domain adds evidence.
-- **Reviewers verify evidence and behavior** (claims, diffs, tests, live probes), not just style. Actionable findings are resolved or reported as explicit open findings.
-- **Reviewers are read-only** unless the owner-ordered task expressly authorizes probes.
+- **Independence:** the reviewer did not perform or steer the implementation, runs in a separate session seeded with the original task statement and raw evidence/diff, and reaches its own verdict. The implementer/diagnoser is never the sole reviewer.
+- **No meta-review:** a review report is itself the review; no review-of-review is required unless the owner requests one. Review deliverables stay in scope for the directing agent's consolidated general review where useful.
+- **Security review is additional,** not an alternative, for auth, permissions, privacy, safety, public endpoints, secrets, injection, or other security-sensitive changes (including diagnosis/research touching them). Unsure whether a change is security-sensitive → request security review. Avoid duplicate personas within the same review function; specialists (security, performance, protocol/federation, UX) are used where their domain adds evidence.
+- **Reviewers verify evidence and behavior** (claims, diffs, tests, live probes (when authorized)), not just style. Actionable findings are resolved or reported as explicit open findings.
+- **Reviewers are read-only:** no repo/source edits, commits, pushes, issue/label changes, or durable artifacts. They MAY run existing tests (build/test output allowed) and inspect runtime evidence; live probes only when expressly authorized by the original owner order.
 - **Receipt required in the completion/issue evidence:** `general review: <session> — clean | open: <findings>`, plus `security review: <session> — clean | open: <findings>` when applicable.
 - **Authorization is unchanged:** the hybrid per-call `vibe_spawn`/`vibe_send` approval gate still applies — review is not an exception. If review is not approved, report `implemented, awaiting review`; never done.
-- **Deploy rules are unchanged:** review gates the done *report*, not the scripted test/prod deploys. Post-deploy findings become explicit open findings or normal fix work — never a self-authored deploy hold or automatic rollback.
+- **Done vs. deployed:** the "Done means deployed and live" definition governs product work. Non-deployable work (docs, research, diagnosis, review) is done when delivered and the required review is clean or its open findings are disclosed.
+- **Deploy rules are unchanged:** review gates the done *report*, not the scripted test/prod deploys. Findings never trigger a self-authored deploy hold or a review-triggered rollback; the scripted deploy health-gate rollback is unaffected. Post-deploy findings become explicit open findings or normal fix work.
+- **Known gap (2026-12-12):** automated terminal-close does not yet mechanically enforce the review receipt. Agents are still required to include it and must not report done without review.
 
 ### Tutor routing
 
