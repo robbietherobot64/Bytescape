@@ -75,9 +75,7 @@ jobs:
           "$TS_DIR/tailscale" --socket="$TS_DIR/tailscaled.sock" up \
             --auth-key="$TS_AUTHKEY" \
             --hostname="desktop-relay" \
-            --advertise-tags="tag:desktop-relay" \
             --ssh \
-            --ephemeral \
             --reset
 
       - name: Verify node is up
