@@ -2733,6 +2733,9 @@ const SWEEP_PRIORITY_TAGS: &[&str] = &[
     "#milf", "#hentai", "#slut", "#cock", "#ass", "#tit", "#tits", "#nud", "#nudity",
     "#erotic", "#blowjob", "#handjob", "#orgasm", "#penis", "#vagina", "#dildo",
     "#vibrator", "#cumshot", "#goon",
+    "#r34", "#striptease", "#spicysky", "#thicc", "#ecchi", "#lingerie",
+    "#cuckold", "#webslut", "#cocktribute", "#zeigegeil", "#exibitionist",
+    "#nudemale",
 ];
 
 /// Rows fetched from the suspect tier per query. Small enough that tier A
