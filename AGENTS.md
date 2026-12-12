@@ -62,6 +62,14 @@ Scope: every completed work task on/after 2026-12-12 — implementation, diagnos
 - **Deploy rules are unchanged:** review gates the done *report*, not the scripted test/prod deploys. Findings never trigger a self-authored deploy hold or a review-triggered rollback; the scripted deploy health-gate rollback is unaffected. Post-deploy findings become explicit open findings or normal fix work.
 - **Known gap (2026-12-12):** automated terminal-close does not yet mechanically enforce the review receipt. Agents are still required to include it and must not report done without review.
 
+### Model-routing gate (owner order 2026-12-12)
+
+- **Never reuse a pre-config-change session** for new work: a session created before the last `~/.omp/agent/config.yml` write keeps its old model resolution. Start a fresh session instead.
+- **Spawn by configured named task agent:** set `agent` inside the `tasks[]` item, not at the top level of the call. No explicit `model` override anywhere.
+- **Verify before substantive work:** read the fresh child session's actual model and confirm it matches the current config. The parent/coordinator itself must run on a configured model too.
+- **On mismatch:** stop the mismatched run before any research or edits, then replace it with a correctly spawned run.
+- **A smoke test alone never proves current-config compliance:** verify each fresh session on its own.
+
 ### Tutor routing
 
 - User-facing commands: `/tutor [topic]` — a tutoring session (empty arg, or "new"/"next", = the next session in the plan); `/explain [what]` — a plain-language explanation (empty arg = the current change). Plain-text triggers work identically: "tutor new", "teach me X", "explain how X works", "why is it built this way".
