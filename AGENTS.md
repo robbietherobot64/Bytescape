@@ -47,6 +47,18 @@ Purpose: the owner builds personal understanding alongside the product. Comprehe
 3. **Checkpoint = comprehension gate** — the change ends with an explain-back: the
    user explains the change in their own words. Artifact sign-off alone is never sign-off.
 
+### Independent review before "done" (owner order 2026-12-12)
+
+Scope: every completed work task on/after 2026-12-12 — implementation, diagnosis, research, review, and docs work, one-line fixes included — gets an independent general review before it is reported done. Answer-only turns are not work tasks and need no review.
+
+- **Independence:** the reviewer did not perform or steer the implementation, runs in a separate session from the original task statement plus the raw evidence/diff, and reaches its own verdict. The implementer/diagnoser is never the sole reviewer.
+- **Security review is additional,** not an alternative, for auth, permissions, privacy, safety, public endpoints, secrets, injection, or other security-sensitive changes (including diagnosis/research touching them). Unsure whether a change is security-sensitive → request security review. Avoid only duplicate personas within the same review function; specialists (security, performance, protocol/federation, UX) are used where their domain adds evidence.
+- **Reviewers verify evidence and behavior** (claims, diffs, tests, live probes), not just style. Actionable findings are resolved or reported as explicit open findings.
+- **Reviewers are read-only** unless the owner-ordered task expressly authorizes probes.
+- **Receipt required in the completion/issue evidence:** `general review: <session> — clean | open: <findings>`, plus `security review: <session> — clean | open: <findings>` when applicable.
+- **Authorization is unchanged:** the hybrid per-call `vibe_spawn`/`vibe_send` approval gate still applies — review is not an exception. If review is not approved, report `implemented, awaiting review`; never done.
+- **Deploy rules are unchanged:** review gates the done *report*, not the scripted test/prod deploys. Post-deploy findings become explicit open findings or normal fix work — never a self-authored deploy hold or automatic rollback.
+
 ### Tutor routing
 
 - User-facing commands: `/tutor [topic]` — a tutoring session (empty arg, or "new"/"next", = the next session in the plan); `/explain [what]` — a plain-language explanation (empty arg = the current change). Plain-text triggers work identically: "tutor new", "teach me X", "explain how X works", "why is it built this way".
@@ -57,13 +69,6 @@ Purpose: the owner builds personal understanding alongside the product. Comprehe
 - Deliver the answer; the final line must state exactly what awaits the owner (approval / denial / decision needed), then stop.
 - NEVER keep deliberating after the answer is delivered — no visible post-answer "thinking", re-analysis, or trailing commentary.
 - ~~Terse always: facts + decision point. No filler, no repetition of already-answered questions.~~ Terse always: facts + decision point, evidence-first, emoji start; no filler, no repetition of already-answered questions. End work-run reports with "standing directives checked: <list>".
-
-### Independent review before "done" (owner order 2026-12-12)
-
-- Every non-trivial completed work task gets an independent general review before it is reported done. Answer-only turns and trivial one-liners need no review.
-- Use specialist agents when their domain adds evidence (security, performance, protocol/federation, UX); do not stack redundant personas on the same diff.
-- Add an independent security review whenever the change touches auth, permissions, privacy, safety, public endpoints, secrets, injection, or is otherwise security-sensitive.
-- The implementer/diagnoser is never the sole reviewer. Reviewers verify evidence and behavior (claims, diffs, tests, live probes), not just style; actionable findings must be resolved or explicitly reported as open.
 
 ### Standing directives - orchestrator (latest request wins)
 
