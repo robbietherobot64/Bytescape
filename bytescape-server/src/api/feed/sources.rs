@@ -2736,6 +2736,8 @@ const SWEEP_PRIORITY_TAGS: &[&str] = &[
     "#r34", "#striptease", "#spicysky", "#thicc", "#ecchi", "#lingerie",
     "#cuckold", "#webslut", "#cocktribute", "#zeigegeil", "#exibitionist",
     "#nudemale",
+    // Root-cause report §D post 3 leak terms — keep the sweep mirror exact.
+    "#upskirt", "#spank",
 ];
 
 /// Rows fetched from the suspect tier per query. Small enough that tier A
