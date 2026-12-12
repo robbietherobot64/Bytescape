@@ -53,6 +53,7 @@ REVISION_FILE="$(mktemp)"
 trap 'rm -f "$META_JSON" "$REVISION_FILE"' EXIT
 printf 'git=%s\nbundle=%s\n' "$(git rev-parse HEAD)" \
   "$(grep -o 'index-[A-Za-z0-9_-]*\.js' apps/web/dist/index.html | head -1)" > "$REVISION_FILE"
+scripts/check-report-html.sh
 rsync -az --chmod=D755,F644 deploy/report.html "${REMOTE}report.html"
 rsync -az --chmod=D755,F644 homepage/site/index.html "${REMOTE}home.html"
 rsync -az --chmod=D755,F644 "$REVISION_FILE" "${REMOTE}REVISION"
