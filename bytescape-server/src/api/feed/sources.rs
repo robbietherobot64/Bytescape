@@ -2725,6 +2725,11 @@ const SWEEP_PRIORITY_TAGS: &[&str] = &[
     "#rule34", "#onlyfans", "#gay", "#sex", "#erotica", "#mature", "#explicit", "#horny",
     "#fetish", "#kink", "#nsfwcontent", "#adult", "#xxxcontent", "#hardcore", "#nsfwart",
     "#bdsm", "#sexy", "#nsfwpost", "#nsfwpic", "#afterdark", "#pornhub", "#naked", "#nudist",
+    // Issue #101: mirror the NSFW_TAGS additions so the sweep keeps
+    // prioritizing blatant-tag rows (e.g. #hentai, #milf) for label backfill.
+    "#milf", "#hentai", "#slut", "#cock", "#ass", "#tit", "#tits", "#nud", "#nudity",
+    "#erotic", "#blowjob", "#handjob", "#orgasm", "#penis", "#vagina", "#dildo",
+    "#vibrator", "#cumshot", "#goon",
 ];
 
 /// Rows fetched from the suspect tier per query. Small enough that tier A
