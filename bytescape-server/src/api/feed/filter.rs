@@ -75,13 +75,45 @@ pub fn sql_labels_filter(labels_column: &str, pref: NsfwPref) -> String {
 
 /// NSFW hashtag patterns (checked against post text).
 pub const NSFW_TAGS: &[&str] = &[
-    "#nsfw", "#porn", "#adultcontent", "#sexual", "#nude", "#lewd", "#18plus", "#xxx",
-    "#boobs", "#nipples", "#pussy", "#dick", "#anal", "#cum", "#gayporn", "#furrynsfw",
-    "#rule34", "#onlyfans",
-    "#gay", "#sex", "#erotica", "#mature", "#explicit", "#horny", "#fetish", "#kink",
-    "#nsfwcontent", "#adult", "#xxxcontent", "#hardcore", "#nsfwart", "#bdsm",
-    "#sexy", "#nsfwpost", "#nsfwpic", "#afterdark", "#pornhub",
-    "#naked", "#nudist",
+    "#nsfw",
+    "#porn",
+    "#adultcontent",
+    "#sexual",
+    "#nude",
+    "#lewd",
+    "#18plus",
+    "#xxx",
+    "#boobs",
+    "#nipples",
+    "#pussy",
+    "#dick",
+    "#anal",
+    "#cum",
+    "#gayporn",
+    "#furrynsfw",
+    "#rule34",
+    "#onlyfans",
+    "#gay",
+    "#sex",
+    "#erotica",
+    "#mature",
+    "#explicit",
+    "#horny",
+    "#fetish",
+    "#kink",
+    "#nsfwcontent",
+    "#adult",
+    "#xxxcontent",
+    "#hardcore",
+    "#nsfwart",
+    "#bdsm",
+    "#sexy",
+    "#nsfwpost",
+    "#nsfwpic",
+    "#afterdark",
+    "#pornhub",
+    "#naked",
+    "#nudist",
     // Issue #101: common blatant tags missing from the list — owner report:
     // common and blatant nsfw hashtags are still showing up. Evidence:
     // live tag-index row counts — hentai 3957, milf prefix ~4.8k, slut 2610,
@@ -90,19 +122,51 @@ pub const NSFW_TAGS: &[&str] = &[
     // prefix false-positives, documented and accepted: "#tit" also matches
     // #titans/#titanic/#titanium/#title (~400 rows), "#ass" matches
     // #assembly/#association/#asset (~800 rows), "#goon" matches #goonies.
-    "#milf", "#hentai", "#slut", "#cock", "#ass", "#tit", "#tits",
-    "#nud", "#nudity", "#erotic", "#blowjob", "#handjob", "#orgasm",
-    "#penis", "#vagina", "#dildo", "#vibrator", "#cumshot", "#goon",
+    "#milf",
+    "#hentai",
+    "#slut",
+    "#cock",
+    "#ass",
+    "#tit",
+    "#tits",
+    "#nud",
+    "#nudity",
+    "#erotic",
+    "#blowjob",
+    "#handjob",
+    "#orgasm",
+    "#penis",
+    "#vagina",
+    "#dildo",
+    "#vibrator",
+    "#cumshot",
+    "#goon",
+    // Owner report 2026-12-13 (test build 82741dd6): an unlabelled
+    // body-paint video reached the feed through `#tattoo`. Owner rule:
+    // `#bodypaint` is likely an NSFW post, so a post carrying it is
+    // blocked; `#bodyart`, `#advent`, `#tattoo`, `#black`, `#inked` are
+    // not. Prefix match also reaches `#bodypainting` (the stored tag).
+    "#bodypaint",
     // Owner-observed leaks (NSFW root-cause report §E) not matched above:
     // neither a prefix nor a listed suffix stem reaches them.
-    "#r34", "#striptease", "#spicysky", "#thicc", "#ecchi", "#lingerie",
-    "#cuckold", "#webslut", "#cocktribute", "#zeigegeil", "#exibitionist",
+    "#r34",
+    "#striptease",
+    "#spicysky",
+    "#thicc",
+    "#ecchi",
+    "#lingerie",
+    "#cuckold",
+    "#webslut",
+    "#cocktribute",
+    "#zeigegeil",
+    "#exibitionist",
     "#nudemale",
     // Proven leak (root-cause report §D post 3): no upstream label ever
     // arrives — text/tag gate is the only catch. "#upskirt"/"#spank" reach
     // `#SexToys #Striptease #Upskirt #Spanking` (`#spank` prefix-matches
     // `#spanking`; `#sextoys` already caught by the `#sex` prefix).
-    "#upskirt", "#spank",
+    "#upskirt",
+    "#spank",
 ];
 
 /// Leading `#` stripped from [`NSFW_TAGS`] for `appview_post_tags` lookups —
@@ -123,8 +187,7 @@ const NSFW_TAG_STRIP: usize = 1;
 /// or `cum` (`locum`). Every stem here must also be an [`NSFW_TAGS`] entry —
 /// only entry stems are suffix-checked.
 const NSFW_SUFFIX_STEMS: &[&str] = &[
-    "kink", "fetish", "nsfw", "porn", "milf", "hentai", "slut", "cock",
-    "tits", "boobs", "nudity",
+    "kink", "fetish", "nsfw", "porn", "milf", "hentai", "slut", "cock", "tits", "boobs", "nudity",
 ];
 
 /// Hashtag token: `#` followed by word characters (Unicode-aware `\w`).
@@ -156,18 +219,215 @@ pub fn is_nsfw_tag(tag: &str) -> bool {
     if token.is_empty() {
         return false;
     }
+    // Adult-site name hashtags (`#xcams`) come from the same domain list
+    // as the link check, so the tag index and the text gate share it.
+    if adult_site_hashtag(token) {
+        return true;
+    }
     NSFW_TAGS.iter().any(|nst| {
         let stem = &nst[NSFW_TAG_STRIP..];
         token.starts_with(stem) || (NSFW_SUFFIX_STEMS.contains(&stem) && token.ends_with(stem))
     })
 }
-
 /// True when `text` contains any hashtag token that [`is_nsfw_tag`] flags.
 pub fn text_has_nsfw_hashtag(text: &str) -> bool {
-    let lower = text.to_lowercase();
-    HASHTAG_RE
-        .find_iter(&lower)
-        .any(|m| is_nsfw_tag(m.as_str()))
+    lower_has_nsfw_hashtag(&text.to_lowercase())
+}
+
+fn lower_has_nsfw_hashtag(lower: &str) -> bool {
+    HASHTAG_RE.find_iter(lower).any(|m| is_nsfw_tag(m.as_str()))
+}
+
+/// Adult sites: a link to any of these registered domains, or a hashtag
+/// naming one (`#xcams`), is NSFW evidence (owner rule, 2026-12-13: "links
+/// to adult websites, and hashtags naming them, should be blocked").
+///
+/// Every entry must be a registered domain shown to appear in stored posts.
+/// The test-DB survey of 2026-12-13 (link hosts in stored posts, count >= 30,
+/// name unambiguously adult) is the source of the list; the count is the
+/// number of stored posts linking it. To extend it, survey first, then add:
+/// a guess blocks clean posts under Exclude. Keep the list to registered
+/// domains only (no `www.`), lower-case, with a unique first label.
+pub const ADULT_SITE_DOMAINS: &[&str] = &[
+    "chaturbate.com",      // 1729
+    "ftmporn.top",         // 1497
+    "bigtits.top",         // 1474
+    "manporn.top",         // 1454
+    "rawporn.top",         // 1438
+    "bigporn.top",         // 1416
+    "malefeetporn.com",    // 1368
+    "roughporn.top",       // 1316
+    "sheporn.top",         // 911
+    "adultvideo.info",     // 1090 across its subdomains
+    "onlyfans.com",        // 442
+    "gayporno.top",        // 373
+    "slutty.city",         // 310 via cdn.slutty.city
+    "pornanime.club",      // 273
+    "girldick.gay",        // 158
+    "gaysex.cloud",        // 104
+    "xporn.red",           // 94
+    "e-hentai.org",        // 87
+    "hookupers.fun",       // 70
+    "easyporn.top",        // 68
+    "gayporntube.com",     // 68
+    "momporns.top",        // 68
+    "pornohub.top",        // 64
+    "pornotoy.top",        // 61
+    "pornosilo.top",       // 60
+    "fansly.com",          // 59
+    "sexclips.top",        // 58
+    "eroticartxx.com",     // 57
+    "mporno.top",          // 55
+    "allpornotube.top",    // 49
+    "pornodick.top",       // 48
+    "free-hentai.com",     // 47
+    "amateurpornos.top",   // 41
+    "alfaporno.top",       // 41
+    "3dporndude.com",      // 39
+    "girlcock.club",       // 38 via media.girlcock.club
+    "pornokoks.top",       // 30
+    "realpornblogger.com", // 30
+    "xcams.com",           // 4 (owner's example: "Dew Model Alert" promos)
+];
+
+/// Fediverse instances whose domain name contains an adult word (owner rule,
+/// 2026-12-13: "include any fediverse instance whose domain name contains
+/// 'nsfw' or a related adult word"). Surveyed like [`ADULT_SITE_DOMAINS`]
+/// (test DB, stored posts linking the instance) and matched the same way by
+/// [`host_is_adult_site`]: exact registered domain or a subdomain of it.
+///
+/// A hashtag names an instance by the label that carries the adult word
+/// ([`ADULT_INSTANCE_WORDS`]): `#fedinsfw`, `#kinky`, `#baucum`, `#porn`.
+/// The other labels are not hashtags (`mastodon.baucum.me` does not make
+/// `#mastodon` NSFW).
+pub const ADULT_FEDIVERSE_INSTANCES: &[&str] = &[
+    "fedinsfw.app",                  // 59 (+8 via media.fedinsfw.app); "nsfw"
+    "kinky.social",                  // 17; "kinky" (owner-named; no nodeinfo)
+    "mastodon.baucum.me",            // 48; "cum"
+    "nsfw.social",                   // 1; "nsfw"
+    "lemmy.porn",                    // 3; "porn"
+    "social.fetish.click",           // 263; "fetish"
+    "social.illegalpornography.com", // 5; "porn"
+    "social.teb.sex.pl",             // 23; "sex"
+    "the.bisexuals.town",            // 4; "sex" (in "bisexuals")
+];
+
+/// Adult words that put a fediverse instance on [`ADULT_FEDIVERSE_INSTANCES`]
+/// and name it in a hashtag. A generic software label that happens to hold
+/// one (`mastodon`) is not a hashtag for the instance.
+static ADULT_INSTANCE_WORDS: &[&str] = &["nsfw", "kinky", "cum", "porn", "fetish", "sex"];
+
+/// Instance labels that name software, not the instance: never a hashtag.
+static GENERIC_INSTANCE_LABELS: &[&str] = &[
+    "mastodon", "misskey", "pleroma", "calckey", "sharkey", "lemmy", "piefed",
+];
+
+/// Registered-domain match: `host` is the listed domain itself or one of
+/// its subdomains. A lookalike never matches — `notxcams.com` does not end
+/// in `.xcams.com`, and `xcams.example.com` / `xcams.com.evil.net` are not
+/// `xcams.com` nor a subdomain of it.
+pub fn host_is_adult_site(host: &str) -> bool {
+    let host = host.trim_end_matches('.').to_ascii_lowercase();
+    ADULT_SITE_DOMAINS
+        .iter()
+        .chain(ADULT_FEDIVERSE_INSTANCES)
+        .any(|d| host == *d || host.strip_suffix(d).is_some_and(|rest| rest.ends_with('.')))
+}
+
+/// `link` is a URL (with or without a scheme, bare `www.xcams.com/x`
+/// included) whose host is an adult site. Any path matches.
+pub fn link_is_adult_site(link: &str) -> bool {
+    let trimmed = link.trim_end_matches([',', '.', ';', ':', '!', '?', ')', ']', '}', '\'', '"']);
+    if trimmed.is_empty() {
+        return false;
+    }
+    let candidate = if trimmed.contains("://") {
+        trimmed.to_string()
+    } else {
+        format!("http://{trimmed}")
+    };
+    url::Url::parse(&candidate)
+        .ok()
+        .and_then(|u| u.host_str().map(host_is_adult_site))
+        .unwrap_or(false)
+}
+
+/// Domain-shaped token in free text: `https://host/path`, `www.host/path`
+/// or a bare `host/path`. Only hosts on [`ADULT_SITE_DOMAINS`] ever count,
+/// so an innocent token (`www.patreon.com/x`, `e.g.`) is harmless.
+static LINK_TOKEN_RE: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(
+        r#"(?i)\b(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}(?::[0-9]+)?(?:/[^\s<>"'\]]*)?"#,
+    )
+    .expect("valid link token regex")
+});
+
+/// True when `text` carries a link to an adult site (owner rule: the link
+/// is evidence even when the post has no adult hashtag and no label).
+pub fn text_has_adult_link(text: &str) -> bool {
+    lower_has_adult_link(&text.to_lowercase())
+}
+
+fn lower_has_adult_link(lower: &str) -> bool {
+    // Fast reject: a listed domain must appear verbatim somewhere.
+    if !ADULT_SITE_DOMAINS
+        .iter()
+        .chain(ADULT_FEDIVERSE_INSTANCES)
+        .any(|d| lower.contains(d))
+    {
+        return false;
+    }
+    LINK_TOKEN_RE
+        .find_iter(lower)
+        .any(|m| link_is_adult_site(m.as_str()))
+}
+
+/// True when the stored embed JSON of a raw row (any shape) carries an
+/// adult-site link — a link card `url`/`uri`, or a bare domain in a
+/// title/description/alt. Raw-row surfaces that never build a
+/// [`FeedPost`] (XRPC, quoted-post passthrough) use this; [`FeedPost`]
+/// surfaces go through [`post_has_adult_link`].
+pub fn embeds_json_have_adult_link(embeds: Option<&serde_json::Value>) -> bool {
+    fn walk(v: &serde_json::Value) -> bool {
+        match v {
+            serde_json::Value::String(s) => text_has_adult_link(s),
+            serde_json::Value::Array(a) => a.iter().any(walk),
+            serde_json::Value::Object(m) => m.values().any(walk),
+            _ => false,
+        }
+    }
+    embeds.is_some_and(walk)
+}
+
+/// True when `post` links to an adult site: a bare URL in its text, or an
+/// embed (link card or media) whose URL is on the list.
+pub fn post_has_adult_link(post: &FeedPost) -> bool {
+    text_has_adult_link(&post.content) || post.embeds.iter().any(|e| link_is_adult_site(&e.url))
+}
+
+/// True when `tag` (text form `#xcams` or index form `xcams`) is the name of
+/// an adult site on [`ADULT_SITE_DOMAINS`] — the domain's first label — or
+/// of an instance on [`ADULT_FEDIVERSE_INSTANCES`] — the label carrying the
+/// adult word.
+pub fn adult_site_hashtag(tag: &str) -> bool {
+    let token = tag.trim_start_matches('#').to_lowercase();
+    if ADULT_SITE_DOMAINS
+        .iter()
+        .any(|d| d.split('.').next() == Some(token.as_str()))
+    {
+        return true;
+    }
+    ADULT_FEDIVERSE_INSTANCES.iter().any(|d| {
+        d.split('.')
+            .any(|label| label == token && instance_label_is_adult(label))
+    })
+}
+
+/// The label of a fediverse instance that names it in a hashtag: carries an
+/// adult word and is not a generic software label.
+fn instance_label_is_adult(label: &str) -> bool {
+    ADULT_INSTANCE_WORDS.iter().any(|w| label.contains(w))
+        && !GENERIC_INSTANCE_LABELS.contains(&label)
 }
 
 pub struct FeedFilters {
@@ -187,12 +447,13 @@ impl FeedFilters {
 
         if let Ok(user_id) = extract_user_id(headers, secret) {
             // Load muted DIDs
-            let dids: Vec<String> =
-                sqlx::query_scalar("SELECT muted_did FROM muted_accounts WHERE user_id = $1 AND muted_did IS NOT NULL")
-                    .bind(user_id)
-                    .fetch_all(db)
-                    .await
-                    .unwrap_or_default();
+            let dids: Vec<String> = sqlx::query_scalar(
+                "SELECT muted_did FROM muted_accounts WHERE user_id = $1 AND muted_did IS NOT NULL",
+            )
+            .bind(user_id)
+            .fetch_all(db)
+            .await
+            .unwrap_or_default();
             muted_dids.extend(dids);
 
             // Load muted handles
@@ -344,10 +605,12 @@ pub async fn get_interest_tags(
     // bug.
     let mut tags = Vec::new();
     if let Ok(user_id) = extract_user_id(headers, secret) {
-        if let Ok(rows) =
-            crate::db::subscriptions::SubscriptionRow::find_by_user(db, user_id).await
+        if let Ok(rows) = crate::db::subscriptions::SubscriptionRow::find_by_user(db, user_id).await
         {
-            for row in rows.iter().filter(|r| r.enabled && r.category == "hashtags") {
+            for row in rows
+                .iter()
+                .filter(|r| r.enabled && r.category == "hashtags")
+            {
                 let tag = row
                     .source_id
                     .trim_start_matches("mastodon:")
@@ -376,7 +639,7 @@ pub fn apply_nsfw_policy(posts: &mut Vec<FeedPost>, pref: NsfwPref) {
     // and can never survive an interest match on any NSFW-gated surface.
     posts.retain(|p| !is_amazon_spam(p));
     for p in posts.iter_mut() {
-        if !p.nsfw && is_nsfw_content(&p.content, &p.labels) {
+        if !p.nsfw && (is_nsfw_content(&p.content, &p.labels) || post_has_adult_link(p)) {
             p.nsfw = true;
         }
     }
@@ -600,13 +863,7 @@ pub fn apply_source_mix(posts: &mut Vec<FeedPost>, mix: Option<&str>) {
 }
 
 /// Stable client-facing platform bucket keys for the Platforms filter.
-pub const PLATFORM_BUCKETS: [&str; 5] = [
-    "bytescape",
-    "bluesky",
-    "mastodon",
-    "lemmy",
-    "pixelfed",
-];
+pub const PLATFORM_BUCKETS: [&str; 5] = ["bytescape", "bluesky", "mastodon", "lemmy", "pixelfed"];
 
 /// Map a `FeedPost.source` value onto a platform bucket.
 ///
@@ -645,10 +902,14 @@ pub fn bucket_counts<I>(rows: I) -> BTreeMap<String, i64>
 where
     I: IntoIterator<Item = (String, i64)>,
 {
-    let mut counts: BTreeMap<String, i64> =
-        PLATFORM_BUCKETS.iter().map(|b| (b.to_string(), 0)).collect();
+    let mut counts: BTreeMap<String, i64> = PLATFORM_BUCKETS
+        .iter()
+        .map(|b| (b.to_string(), 0))
+        .collect();
     for (source, count) in rows {
-        *counts.entry(platform_bucket(&source).to_string()).or_insert(0) += count;
+        *counts
+            .entry(platform_bucket(&source).to_string())
+            .or_insert(0) += count;
     }
     counts
 }
@@ -784,10 +1045,14 @@ pub fn apply_time_window(posts: &mut Vec<FeedPost>, window: Option<&TimeWindow>)
 /// then text signals. Labels cover image-only posts that carry no text markers
 /// (the gap that put explicit media in feeds).
 pub fn is_nsfw_content(text: &str, labels: &[String]) -> bool {
-    if labels.iter().any(|l| NSFW_LABELS.contains(&l.to_lowercase().as_str())) {
+    if labels
+        .iter()
+        .any(|l| NSFW_LABELS.contains(&l.to_lowercase().as_str()))
+    {
         return true;
     }
-    text_has_nsfw_hashtag(text)
+    let lower = text.to_lowercase();
+    lower_has_nsfw_hashtag(&lower) || lower_has_adult_link(&lower)
 }
 
 // ---------------------------------------------------------------------------
@@ -834,8 +1099,12 @@ fn is_amazon_link(raw: &str) -> bool {
     } else {
         format!("http://{raw}")
     };
-    let Ok(u) = url::Url::parse(&candidate) else { return false };
-    let Some(host) = u.host_str() else { return false };
+    let Ok(u) = url::Url::parse(&candidate) else {
+        return false;
+    };
+    let Some(host) = u.host_str() else {
+        return false;
+    };
     let host = host.to_lowercase();
     // Shortlink: any path counts (the redirect resolves to a product page).
     if host == "amzn.to" || host.ends_with(".amzn.to") {
@@ -1110,7 +1379,9 @@ pub fn deduplicate(posts: Vec<FeedPost>) -> Vec<FeedPost> {
         let mut merged = false;
         for alias in &aliases {
             if let Some((kept_norm, i)) = seen_alias.get(alias) {
-                if *kept_norm == normalized && within_two_minutes(&kept[*i].created_at, &p.created_at) {
+                if *kept_norm == normalized
+                    && within_two_minutes(&kept[*i].created_at, &p.created_at)
+                {
                     merge_matched_sources(&mut kept[*i], &mut p);
                     merged = true;
                     break;
@@ -1239,7 +1510,13 @@ mod tests {
 
     // --- Cross-protocol dedup (#15) -------------------------------------
 
-    fn mk_post(id: &str, handle: &str, external: Option<&str>, content: &str, created: &str) -> FeedPost {
+    fn mk_post(
+        id: &str,
+        handle: &str,
+        external: Option<&str>,
+        content: &str,
+        created: &str,
+    ) -> FeedPost {
         let mut p = sample_post(content);
         p.id = id.to_string();
         p.author.handle = handle.to_string();
@@ -1386,7 +1663,10 @@ mod tests {
         );
         // Actor-URL last segment, only when dotted.
         assert_eq!(
-            author_aliases("@alice", Some("https://example.com/users/alice.bsky.social")),
+            author_aliases(
+                "@alice",
+                Some("https://example.com/users/alice.bsky.social")
+            ),
             vec!["alice.bsky.social".to_string()]
         );
         assert!(author_aliases("@alice", Some("https://example.com/users/alice")).is_empty());
@@ -1424,16 +1704,34 @@ mod tests {
     /// exact matching leaked them.
     #[test]
     fn compound_hashtags_mark_content() {
-        assert!(is_nsfw_content("photo dump #daddykink", &[]), "suffix compound");
-        assert!(is_nsfw_content("new #FootFetish drop", &[]), "case-insensitive suffix compound");
-        assert!(is_nsfw_content("cosplay #gayfetish", &[]), "prefix compound");
-        assert!(is_nsfw_content("#fetishes of the deep", &[]), "plural suffix");
+        assert!(
+            is_nsfw_content("photo dump #daddykink", &[]),
+            "suffix compound"
+        );
+        assert!(
+            is_nsfw_content("new #FootFetish drop", &[]),
+            "case-insensitive suffix compound"
+        );
+        assert!(
+            is_nsfw_content("cosplay #gayfetish", &[]),
+            "prefix compound"
+        );
+        assert!(
+            is_nsfw_content("#fetishes of the deep", &[]),
+            "plural suffix"
+        );
         // Documented trade-off of the two-stem suffix rule (see is_nsfw_tag).
-        assert!(is_nsfw_tag("skink"), "lizard tag suffixes 'kink' — known FP");
+        assert!(
+            is_nsfw_tag("skink"),
+            "lizard tag suffixes 'kink' — known FP"
+        );
         // The viewer pref path must see it too, not just is_nsfw_content.
         let mut excluded = vec![sample_post("check #daddykink")];
         apply_nsfw_policy(&mut excluded, NsfwPref::Exclude);
-        assert!(excluded.is_empty(), "exclude drops the compound-hashtag post");
+        assert!(
+            excluded.is_empty(),
+            "exclude drops the compound-hashtag post"
+        );
     }
 
     /// Proven leak (root-cause report §D post 3, 2026-12-12): this exact
@@ -1445,7 +1743,10 @@ mod tests {
     #[test]
     fn proven_unlabeled_leak_post_is_gated() {
         let text = "webcamdreams.com/SexyGirl1____ #SexToys #Striptease #Upskirt #Spanking";
-        assert!(is_nsfw_content(text, &[]), "§D post 3 must be caught by tags alone");
+        assert!(
+            is_nsfw_content(text, &[]),
+            "§D post 3 must be caught by tags alone"
+        );
         assert!(text_has_nsfw_hashtag(text));
         assert!(is_nsfw_tag("upskirt"));
         assert!(is_nsfw_tag("spanking"), "#spank prefix-matches #spanking");
@@ -1562,8 +1863,7 @@ mod tests {
         post.id = uri.clone();
 
         let mut excluded = vec![post.clone()];
-        apply_nsfw_policy_indexed(&pool, &mut excluded, NsfwPref::Exclude)
-            .await;
+        apply_nsfw_policy_indexed(&pool, &mut excluded, NsfwPref::Exclude).await;
         assert!(excluded.is_empty(), "exclude drops index-only NSFW post");
 
         let mut blurred = vec![post.clone()];
@@ -1638,34 +1938,345 @@ mod tests {
     fn nsfw_vocab_covers_blunt_tags_and_edge_compounds() {
         // Blatant entries, exact.
         for t in [
-            "#hentai", "#milf", "#slut", "#ass", "#tit", "#tits", "#cock", "#blowjob",
-            "#handjob", "#orgasm", "#penis", "#vagina", "#dildo", "#vibrator",
-            "#cumshot", "#goon", "#nud", "#nudity", "#erotic",
+            "#hentai",
+            "#milf",
+            "#slut",
+            "#ass",
+            "#tit",
+            "#tits",
+            "#cock",
+            "#blowjob",
+            "#handjob",
+            "#orgasm",
+            "#penis",
+            "#vagina",
+            "#dildo",
+            "#vibrator",
+            "#cumshot",
+            "#goon",
+            "#nud",
+            "#nudity",
+            "#erotic",
         ] {
             assert!(is_nsfw_tag(t), "blatant tag must flag: {t}");
         }
         // Suffix compounds the prefix rule alone cannot see.
-        for t in ["#bigcock", "#realmilf", "#aihentai", "#cumslut", "#bigtits", "#bigboobs", "#zulunudity"] {
+        for t in [
+            "#bigcock",
+            "#realmilf",
+            "#aihentai",
+            "#cumslut",
+            "#bigtits",
+            "#bigboobs",
+            "#zulunudity",
+        ] {
             assert!(is_nsfw_tag(t), "suffix compound must flag: {t}");
         }
         // Prefix families.
-        for t in ["#titties", "#titjob", "#titans", "#nudes", "#nudist", "#nudism", "#nudity", "#hentaiart", "#milfsoftcore"] {
+        for t in [
+            "#titties",
+            "#titjob",
+            "#titans",
+            "#nudes",
+            "#nudist",
+            "#nudism",
+            "#nudity",
+            "#hentaiart",
+            "#milfsoftcore",
+        ] {
             assert!(is_nsfw_tag(t), "prefix family must flag: {t}");
         }
         // Documented non-NSFW words sharing a suffix with an entry stem.
-        for t in ["#class", "#glass", "#grass", "#sussex", "#locum", "#documentary"] {
+        for t in [
+            "#class",
+            "#glass",
+            "#grass",
+            "#sussex",
+            "#locum",
+            "#documentary",
+        ] {
             assert!(!is_nsfw_tag(t), "must not flag (suffix boundary): {t}");
         }
         // Accepted prefix/suffix collisions, pinned so the trade-off stays visible.
-        for t in ["#assembly", "#association", "#cocktail", "#peacock", "#goonies"] {
+        for t in [
+            "#assembly",
+            "#association",
+            "#cocktail",
+            "#peacock",
+            "#goonies",
+        ] {
             assert!(is_nsfw_tag(t), "accepted documented collision: {t}");
         }
         // Text path: hashtag tokens only — prose containing a bare stem stays clean.
         assert!(text_has_nsfw_hashtag("look at these #bigboobs"));
         assert!(text_has_nsfw_hashtag("more #hentai drops tomorrow"));
-        assert!(!text_has_nsfw_hashtag("a glass act, sussex coast, locum tenens"));
+        assert!(!text_has_nsfw_hashtag(
+            "a glass act, sussex coast, locum tenens"
+        ));
     }
 
+    /// Owner report (2026-12-13): a naked-man body-paint video reached the
+    /// feed through `#tattoo` under Exclude. Stored row (Bluesky post
+    /// `3n4k4o4mmhk2m`, no labels): text carries `#bodypainting #bodyart
+    /// #AdventCalendar #advent #tattoo #black #inked`. Owner rule: `#bodypaint`
+    /// is itself NSFW evidence; `#bodyart`, `#advent`, `#tattoo`, `#black`,
+    /// `#inked` are not.
+    #[test]
+    fn bodypaint_tag_is_nsfw_and_tattoo_neighbours_are_not() {
+        let owner_text = "WELCOME TO DAY 13 of the new Neil Curtis #Advent #Calendar 2026! \
+             If you want to see more bodypainting projects on a daily basis, please become a \
+             member of my www.patreon.com/neilcurtis page! PLEASE REPOST! #bodypainting \
+             #bodyart #AdventCalendar #advent #tattoo #black #inked";
+        assert!(
+            is_nsfw_tag("#bodypaint"),
+            "#bodypaint must be in the vocabulary"
+        );
+        assert!(is_nsfw_tag("#BodyPainting"), "prefix match, any case");
+        assert!(
+            is_nsfw_content(owner_text, &[]),
+            "the owner's day-13 post must be caught without any label"
+        );
+        for pref in [NsfwPref::Exclude, NsfwPref::Blur, NsfwPref::Show] {
+            let mut posts = vec![sample_post(owner_text)];
+            apply_nsfw_policy(&mut posts, pref);
+            match pref {
+                NsfwPref::Exclude => assert!(posts.is_empty(), "exclude drops it"),
+                NsfwPref::Blur => assert!(posts[0].nsfw, "blur keeps it marked"),
+                NsfwPref::Show => assert!(!posts[0].nsfw, "show clears the mark"),
+            }
+        }
+
+        // The weak/clean neighbours stay clean on their own.
+        let clean = "#bodyart #AdventCalendar #advent #tattoo #black #inked";
+        assert!(
+            !is_nsfw_content(clean, &[]),
+            "owner: #bodyart is a weak signal"
+        );
+        for t in [
+            "#tattoo", "#tattoos", "#bodyart", "#advent", "#black", "#inked",
+        ] {
+            assert!(!is_nsfw_tag(t), "must not flag: {t}");
+        }
+    }
+
+    /// Owner report (2026-12-13): `xcams` promo posts ("Dew Model Alert",
+    /// name/age, `www.xcams.com/chat/...`) reached the feed under Exclude with
+    /// an empty `labels` array. Owner rule: adult-site links and adult-site
+    /// hashtags are NSFW evidence.
+    #[test]
+    fn adult_site_link_in_embed_is_nsfw() {
+        let mut post = sample_post("");
+        post.embeds = vec![EmbedInfo {
+            kind: "link".to_string(),
+            url: "https://www.xcams.com/chat/AllieTaylor".to_string(),
+            title: None,
+            description: None,
+            thumbnail: None,
+        }];
+        assert!(
+            !is_nsfw_content(&post.content, &post.labels),
+            "text alone stays clean; only the embed carries the evidence"
+        );
+        assert!(post_has_adult_link(&post), "embed link must count");
+
+        let mut posts = vec![post.clone()];
+        apply_nsfw_policy(&mut posts, NsfwPref::Exclude);
+        assert!(posts.is_empty(), "exclude drops an adult-link embed");
+        let mut posts = vec![post.clone()];
+        apply_nsfw_policy(&mut posts, NsfwPref::Blur);
+        assert!(posts[0].nsfw, "blur marks the adult-link embed");
+        let mut posts = vec![post];
+        apply_nsfw_policy(&mut posts, NsfwPref::Show);
+        assert_eq!(posts.len(), 1, "show returns it");
+        assert!(!posts[0].nsfw, "show returns it unmarked");
+    }
+
+    /// Same adult domain as bare text — the exact stored shape of the owner's
+    /// post: no `#xcams` needed for the link to count.
+    #[test]
+    fn adult_site_link_as_bare_text_is_nsfw() {
+        let text = "🔥 Dew Model Alert! 🔥 Name: AllieTaylor Age: 21  👇 Don't miss her! \
+             www.xcams.com/chat/AllieTa...  #new #livenow #redhead";
+        assert!(
+            is_nsfw_content(text, &[]),
+            "bare adult URL in text must flag"
+        );
+        let mut posts = vec![sample_post(text)];
+        apply_nsfw_policy(&mut posts, NsfwPref::Exclude);
+        assert!(posts.is_empty(), "exclude drops the bare-URL post");
+        let mut posts = vec![sample_post(text)];
+        apply_nsfw_policy(&mut posts, NsfwPref::Blur);
+        assert!(posts[0].nsfw, "blur marks it");
+    }
+
+    /// Adult-site hashtag, derived from the same domain list.
+    #[test]
+    fn adult_site_hashtag_is_nsfw() {
+        let text = "🟢 IvyFraser's camera is on, the rest is up to you. #xcams #livenow #brunette #tattoos";
+        assert!(adult_site_hashtag("xcams"), "bare index form");
+        assert!(is_nsfw_tag("#xcams"), "tag path shares the predicate");
+        assert!(is_nsfw_content(text, &[]), "hashtag alone must flag");
+        let mut posts = vec![sample_post(text)];
+        apply_nsfw_policy(&mut posts, NsfwPref::Exclude);
+        assert!(posts.is_empty(), "exclude drops it");
+    }
+
+    /// Registered-domain matching: subdomains and any path match, lookalikes
+    /// and other domains do not.
+    #[test]
+    fn adult_site_matching_is_domain_exact() {
+        // Subdomains and any path of a listed site match.
+        for host in ["xcams.com", "www.xcams.com", "eu.xcams.com"] {
+            assert!(host_is_adult_site(host), "must match: {host}");
+        }
+        assert!(!host_is_adult_site("notxcams.com"), "lookalike prefix");
+        assert!(!host_is_adult_site("xcams.example.com"), "lookalike suffix");
+        assert!(!host_is_adult_site("xcams.com.evil.net"), "lookalike tail");
+        assert!(!host_is_adult_site("patreon.com"));
+        assert!(!host_is_adult_site("example.com"));
+
+        let lookalike = "https://notxcams.com/x and https://xcams.example.com/y \
+             and https://xcams.com.evil.net/z #tattoo #tattoos";
+        assert!(!is_nsfw_content(lookalike, &[]), "lookalikes must not flag");
+        let mut posts = vec![sample_post(lookalike)];
+        apply_nsfw_policy(&mut posts, NsfwPref::Exclude);
+        assert_eq!(posts.len(), 1, "clean lookalike post survives exclude");
+    }
+
+    /// The survey-seeded list stays well-formed: lowercase registered
+    /// domains, no `www.`, and a first label shared by no other entry (the
+    /// hashtag derivation depends on it).
+    #[test]
+    fn adult_site_list_is_well_formed() {
+        let mut first_labels = Vec::new();
+        for d in ADULT_SITE_DOMAINS {
+            assert_eq!(*d, d.to_lowercase(), "lower-case: {d}");
+            assert!(!d.starts_with("www."), "registered domain only: {d}");
+            assert!(d.contains('.') && !d.contains('/'), "domain, not URL: {d}");
+            first_labels.push(d.split('.').next().unwrap_or_default());
+        }
+        first_labels.sort_unstable();
+        let before = first_labels.len();
+        first_labels.dedup();
+        assert_eq!(first_labels.len(), before, "first labels are unique");
+    }
+
+    /// Hashtags naming a surveyed adult site are NSFW evidence by
+    /// themselves, and ordinary sites are not adult sites.
+    #[test]
+    fn surveyed_adult_site_link_and_hashtag_are_nsfw() {
+        assert!(is_nsfw_tag("#onlyfans"));
+        assert!(is_nsfw_tag("#chaturbate"));
+        assert!(is_nsfw_tag("#ftmporn"));
+        assert!(is_nsfw_content(
+            "Behind the scenes: https://fansly.com/creator #tattoo",
+            &[]
+        ));
+        assert!(is_nsfw_content(
+            "new video https://www.adultvideo.info/x #livenow",
+            &[]
+        ));
+        assert!(!is_nsfw_content(
+            "Petition https://petitions.parliament.uk/x #democracy",
+            &[]
+        ));
+        assert!(
+            !is_nsfw_content("https://www.lasexta.com/noticias #news", &[]),
+            "news site that only looks adult"
+        );
+        assert!(!host_is_adult_site("onlyfans.example.com"));
+    }
+
+    /// A fediverse instance from the adult-instance list is blocked by a bare
+    /// link and by a hashtag naming it; an instance with a neutral name is
+    /// not an adult site, and a generic software label is never the hashtag.
+    #[test]
+    fn adult_fediverse_instance_link_and_hashtag_are_nsfw() {
+        assert!(host_is_adult_site("fedinsfw.app"));
+        assert!(
+            host_is_adult_site("media.fedinsfw.app"),
+            "subdomain of a listed instance"
+        );
+        assert!(
+            is_nsfw_content("see https://fedinsfw.app/post/1 #fedi", &[]),
+            "bare link"
+        );
+        assert!(is_nsfw_content("moved to kinky.social/@artist #art", &[]));
+        assert!(is_nsfw_tag("#fedinsfw"), "hashtag naming the instance");
+        assert!(is_nsfw_tag("kinky"), "index form (no #)");
+        assert!(
+            is_nsfw_content("new account #kinky #art", &[]),
+            "hashtag alone, no link"
+        );
+
+        // Neutral names: not adult sites, links to them are clean.
+        assert!(!host_is_adult_site("mastodon.social"));
+        assert!(!host_is_adult_site("fediverse.app"));
+        assert!(!is_nsfw_content(
+            "see https://mastodon.social/@artist #fedi #art",
+            &[]
+        ));
+        assert!(
+            !is_nsfw_content("see https://fedinsfw.example.com/x #art", &[]),
+            "lookalike host"
+        );
+        // The software label of a listed instance is not its hashtag.
+        assert!(!is_nsfw_tag("#mastodon"), "generic software label");
+        assert!(!is_nsfw_tag("#social"), "generic subdomain label");
+    }
+
+    /// A post that only names an adult site in prose, with no link and no
+    /// hashtag, keeps its existing classification: the rule is about links.
+    #[test]
+    fn adult_site_name_without_link_is_not_evidence() {
+        assert!(!is_nsfw_content(
+            "I closed my onlyfans account, moving on #tattoo",
+            &[]
+        ));
+    }
+
+    /// Raw-row surfaces (feedgen, XRPC, quoted-post passthrough) only hold
+    /// the stored embed JSON, never a parsed [`FeedPost`]. A link card on
+    /// an adult site must flag there too.
+    #[test]
+    fn adult_site_link_in_raw_embed_json_is_nsfw() {
+        let link_card = serde_json::json!([{
+            "type": "app.bsky.embed.external#view",
+            "external": { "uri": "https://www.xcams.com/chat/x", "title": "t" },
+        }]);
+        assert!(
+            embeds_json_have_adult_link(Some(&link_card)),
+            "external uri"
+        );
+
+        let alt_only =
+            serde_json::json!([{ "alt": "see xcams.com/x now", "images": [{ "alt": "plain" }] }]);
+        assert!(
+            embeds_json_have_adult_link(Some(&alt_only)),
+            "bare domain in alt text"
+        );
+
+        let lookalike = serde_json::json!([{ "external": { "uri": "https://notxcams.com/a" }, "alt": "see xcams.example.com" }]);
+        assert!(
+            !embeds_json_have_adult_link(Some(&lookalike)),
+            "lookalikes never match"
+        );
+        let plain = serde_json::json!([{ "type": "app.bsky.embed.images#view", "alt": "a cat" }]);
+        assert!(!embeds_json_have_adult_link(Some(&plain)), "clean embed");
+        assert!(!embeds_json_have_adult_link(None), "no embeds");
+    }
+
+    /// `#bodypainting` is the stored tag of the owner's body-paint video; the
+    /// vocabulary prefix reaches it and the tag index shares the predicate.
+    #[test]
+    fn bodypainting_stored_tag_is_nsfw() {
+        assert!(is_nsfw_tag("#bodypainting"));
+        assert!(is_nsfw_content("#bodypainting #tattoo", &[]));
+        assert!(!is_nsfw_tag("#tattoo"));
+        let mut posts = vec![sample_post("#bodypainting #tattoo")];
+        apply_nsfw_policy(&mut posts, NsfwPref::Exclude);
+        assert!(posts.is_empty(), "exclude drops it");
+    }
     /// Three-state SQL pre-filter: only `exclude` restricts the result set —
     /// `blur`/`show` must fetch labeled rows so the in-memory policy can mark
     /// or unmark them. The exclude predicate keeps NULL-label rows (unlabeled
@@ -1701,14 +2312,21 @@ mod tests {
         let text = "Window light hitting my ink in all the right places. \
              #bigass #tattoo #stockings #lingerie #curvy #brunette #thick #pawg #solo #amateur";
         assert!(is_nsfw_content(text, &[]), "#lingerie is in the vocabulary");
-        for (pref, kept) in [(NsfwPref::Exclude, 0), (NsfwPref::Blur, 1), (NsfwPref::Show, 1)] {
+        for (pref, kept) in [
+            (NsfwPref::Exclude, 0),
+            (NsfwPref::Blur, 1),
+            (NsfwPref::Show, 1),
+        ] {
             let mut posts = vec![sample_post(text)];
             apply_nsfw_policy(&mut posts, pref);
             assert_eq!(posts.len(), kept, "text match under {pref:?}");
         }
 
         let unknown = "Window light #tattoo #stockings #curvy #brunette #solo";
-        assert!(!is_nsfw_content(unknown, &[]), "no label, no vocabulary match");
+        assert!(
+            !is_nsfw_content(unknown, &[]),
+            "no label, no vocabulary match"
+        );
         for pref in [NsfwPref::Exclude, NsfwPref::Blur, NsfwPref::Show] {
             let mut posts = vec![sample_post(unknown)];
             apply_nsfw_policy(&mut posts, pref);
@@ -1842,7 +2460,12 @@ mod tests {
         // Local bucket folds native + imported/RSS labels.
         let mut local = base();
         apply_platform_filter(&mut local, Some("bytescape"));
-        assert_eq!(local.len(), 2, "{:?}", local.iter().map(|p| &p.source).collect::<Vec<_>>());
+        assert_eq!(
+            local.len(),
+            2,
+            "{:?}",
+            local.iter().map(|p| &p.source).collect::<Vec<_>>()
+        );
 
         // Absent / all / unknown params leave the feed untouched.
         for param in [None, Some("all"), Some("ALL"), Some("nonsense")] {
@@ -1892,9 +2515,18 @@ mod tests {
 
         let global = platform_counts_sql(&labels, None, None);
         assert!(global.contains("GROUP BY 1"), "{global}");
-        assert!(global.contains(&labels), "labels predicate missing: {global}");
-        assert!(!global.contains("appview_post_tags"), "no tag scope: {global}");
-        assert!(!global.contains("author_handle"), "no author scope: {global}");
+        assert!(
+            global.contains(&labels),
+            "labels predicate missing: {global}"
+        );
+        assert!(
+            !global.contains("appview_post_tags"),
+            "no tag scope: {global}"
+        );
+        assert!(
+            !global.contains("author_handle"),
+            "no author scope: {global}"
+        );
 
         let tagged = platform_counts_sql(&labels, Some(1), None);
         assert!(
@@ -1922,7 +2554,11 @@ mod tests {
             .with_timezone(&chrono::Utc);
         for (preset, hours) in WINDOW_PRESETS {
             let w = parse_window(Some(preset), None, None, now).expect(preset);
-            assert_eq!(w.start, Some(now - chrono::Duration::hours(hours)), "{preset}");
+            assert_eq!(
+                w.start,
+                Some(now - chrono::Duration::hours(hours)),
+                "{preset}"
+            );
             assert_eq!(w.end, None, "{preset}");
         }
         for neutral in [None, Some(""), Some("all"), Some("ALL"), Some("nonsense")] {
@@ -1985,11 +2621,17 @@ mod tests {
         assert_eq!(twelve.len(), 1);
 
         let mut week = posts.clone();
-        apply_time_window(&mut week, parse_window(Some("1w"), None, None, now).as_ref());
+        apply_time_window(
+            &mut week,
+            parse_window(Some("1w"), None, None, now).as_ref(),
+        );
         assert_eq!(week.len(), 3, "1w keeps the 11h, 13h and 100h posts");
 
         let mut day = posts.clone();
-        apply_time_window(&mut day, parse_window(Some("24h"), None, None, now).as_ref());
+        apply_time_window(
+            &mut day,
+            parse_window(Some("24h"), None, None, now).as_ref(),
+        );
         assert_eq!(day.len(), 2, "24h keeps the 11h and 13h posts");
 
         // No window → untouched, including unparseable timestamps.
@@ -1997,8 +2639,14 @@ mod tests {
         broken[0].created_at = "not-a-date".to_string();
         apply_time_window(&mut broken, None);
         assert_eq!(broken.len(), 1, "no window never drops anything");
-        apply_time_window(&mut broken, parse_window(Some("24h"), None, None, now).as_ref());
-        assert!(broken.is_empty(), "active window drops unverifiable timestamps");
+        apply_time_window(
+            &mut broken,
+            parse_window(Some("24h"), None, None, now).as_ref(),
+        );
+        assert!(
+            broken.is_empty(),
+            "active window drops unverifiable timestamps"
+        );
 
         let _ = &mut posts;
     }
@@ -2021,7 +2669,9 @@ mod tests {
         );
         assert_eq!(posts.len(), 1);
         assert_eq!(posts[0].source, "bluesky");
-        assert!(posts[0].created_at.as_str() > (now - chrono::Duration::days(1)).to_rfc3339().as_str());
+        assert!(
+            posts[0].created_at.as_str() > (now - chrono::Duration::days(1)).to_rfc3339().as_str()
+        );
     }
 
     /// Chip truth on the main feed: a `#tag` chip only for the literal
@@ -2042,11 +2692,27 @@ mod tests {
                 .iter()
                 .any(|m| m.kind == kind && m.label == "climate")
         };
-        assert!(chip(&posts[0], "hashtag"), "literal #climate earns #chip: {:?}", posts[0].matched_sources);
+        assert!(
+            chip(&posts[0], "hashtag"),
+            "literal #climate earns #chip: {:?}",
+            posts[0].matched_sources
+        );
         assert!(!chip(&posts[0], "interest"));
-        assert!(chip(&posts[1], "interest"), "bare word earns plain interest chip: {:?}", posts[1].matched_sources);
-        assert!(!chip(&posts[1], "hashtag"), "bare word must NOT earn a #chip: {:?}", posts[1].matched_sources);
-        assert!(posts[2].matched_sources.is_empty(), "#climatechange earns no climate chip: {:?}", posts[2].matched_sources);
+        assert!(
+            chip(&posts[1], "interest"),
+            "bare word earns plain interest chip: {:?}",
+            posts[1].matched_sources
+        );
+        assert!(
+            !chip(&posts[1], "hashtag"),
+            "bare word must NOT earn a #chip: {:?}",
+            posts[1].matched_sources
+        );
+        assert!(
+            posts[2].matched_sources.is_empty(),
+            "#climatechange earns no climate chip: {:?}",
+            posts[2].matched_sources
+        );
     }
 
     fn sample_post(content: &str) -> FeedPost {
@@ -2073,7 +2739,11 @@ mod tests {
             location: None,
             display_name: None,
             action_text: None,
-            group_name: None, group: None, upvotes: None, downvotes: None, my_vote: None,
+            group_name: None,
+            group: None,
+            upvotes: None,
+            downvotes: None,
+            my_vote: None,
             reaction_counts: None,
             user_reaction: None,
             cid: None,
@@ -2137,9 +2807,8 @@ mod tests {
     fn commentary_plus_amazon_link_stays_visible() {
         // Real commentary is not near-identical to the listing title, so the
         // post stays visible even with preview metadata present.
-        let mut p = sample_post(
-            "This is a scam because the seller lied https://www.amazon.com/dp/B0X",
-        );
+        let mut p =
+            sample_post("This is a scam because the seller lied https://www.amazon.com/dp/B0X");
         p.embeds = vec![link_embed(
             "https://www.amazon.com/dp/B0X",
             Some("Wireless Widget 3000"),
@@ -2152,7 +2821,6 @@ mod tests {
     fn amzn_to_shortlink_only_post_blocked() {
         assert!(is_amazon_spam(&sample_post("https://amzn.to/3xYz")));
     }
-
 
     // --- Query evidence (issue #101 link-only leak) -------------------
 
@@ -2172,7 +2840,16 @@ mod tests {
         // `#`-prefixed tokens inside a free-text query.
         assert!(query_has_nsfw_evidence("cats #NSFW"));
         // Clean tags, bare words and hashtag-less phrases are not evidence.
-        for q in ["", "  ", "tattoos", "cats", "seattle", "#tattoos", "my cat porn", "cats #dogs"] {
+        for q in [
+            "",
+            "  ",
+            "tattoos",
+            "cats",
+            "seattle",
+            "#tattoos",
+            "my cat porn",
+            "cats #dogs",
+        ] {
             assert!(!query_has_nsfw_evidence(q), "{q} should not be evidence");
         }
     }

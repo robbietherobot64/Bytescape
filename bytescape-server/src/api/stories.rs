@@ -568,6 +568,8 @@ fn retain_story_nsfw_pref(
                 i.text.as_deref().unwrap_or(""),
                 labels.get(&i.uri).map(Vec::as_slice).unwrap_or(&[]),
             )
+            && !crate::api::feed::filter::embeds_json_have_adult_link(i.media.as_ref())
+            && !i.music_url.as_deref().is_some_and(crate::api::feed::filter::link_is_adult_site)
     });
 }
 

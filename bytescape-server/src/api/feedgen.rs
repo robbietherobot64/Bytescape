@@ -785,7 +785,7 @@ pub(crate) async fn global_exclude_nsfw(db: &sqlx::PgPool, rows: &mut Vec<Appvie
         !crate::api::feed::filter::is_nsfw_content(
             r.text.as_deref().unwrap_or(""),
             &crate::api::feed::normalize::labels_from_json(&r.labels),
-        )
+        ) && !crate::api::feed::filter::embeds_json_have_adult_link(r.embeds.as_ref())
     });
     if rows.is_empty() {
         return;

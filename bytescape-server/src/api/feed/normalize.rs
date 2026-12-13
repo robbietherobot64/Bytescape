@@ -674,7 +674,8 @@ pub fn normalize_appview_post(
             }
         }
     }
-    let nsfw = crate::api::feed::filter::is_nsfw_content(&check_text, &labels);
+    let nsfw = crate::api::feed::filter::is_nsfw_content(&check_text, &labels)
+        || crate::api::feed::filter::embeds_json_have_adult_link(embeds.as_ref());
 
     let ct = classify_content(&uri, &content, &media, &embed_info).to_string();
     let source = source_from_uri(&uri);
@@ -890,7 +891,8 @@ pub fn normalize_bluesky_api_post(item: &serde_json::Value) -> Option<FeedPost> 
             }
         }
     }
-    built.nsfw = crate::api::feed::filter::is_nsfw_content(&check_text, &built.labels);
+    built.nsfw = crate::api::feed::filter::is_nsfw_content(&check_text, &built.labels)
+        || crate::api::feed::filter::embeds_json_have_adult_link(post.get("embed").or_else(|| post.pointer("/record/embed")));
     Some(built)
 }
 

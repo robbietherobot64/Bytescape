@@ -3977,6 +3977,7 @@ async fn get_bluesky_post(
                                 })
                                 .unwrap_or_default();
                             filter::is_nsfw_content(text, &labels)
+                                || filter::embeds_json_have_adult_link(p.pointer("/record/embed").or_else(|| p.get("embed")))
                         });
                         let tag_hit = filter::nsfw_tag_index_uris(
                             &state.db,
@@ -4044,7 +4045,8 @@ async fn get_bluesky_post(
                 // live only in the tag index, never in `text`).
                 let text = r.6.clone().unwrap_or_default();
                 let labels: Vec<String> = normalize::labels_from_json(&r.9);
-                let text_hit = filter::is_nsfw_content(&text, &labels);
+                let text_hit = filter::is_nsfw_content(&text, &labels)
+                    || filter::embeds_json_have_adult_link(r.8.as_ref());
                 let tag_hit = !filter::nsfw_tag_index_uris(&state.db, &[r.0.as_str()])
                     .await
                     .is_empty();
