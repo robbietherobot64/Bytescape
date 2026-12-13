@@ -98,6 +98,11 @@ pub const NSFW_TAGS: &[&str] = &[
     "#r34", "#striptease", "#spicysky", "#thicc", "#ecchi", "#lingerie",
     "#cuckold", "#webslut", "#cocktribute", "#zeigegeil", "#exibitionist",
     "#nudemale",
+    // Proven leak (root-cause report §D post 3): no upstream label ever
+    // arrives — text/tag gate is the only catch. "#upskirt"/"#spank" reach
+    // `#SexToys #Striptease #Upskirt #Spanking` (`#spank` prefix-matches
+    // `#spanking`; `#sextoys` already caught by the `#sex` prefix).
+    "#upskirt", "#spank",
 ];
 
 /// Leading `#` stripped from [`NSFW_TAGS`] for `appview_post_tags` lookups —
@@ -1365,6 +1370,25 @@ mod tests {
         let mut excluded = vec![sample_post("check #daddykink")];
         apply_nsfw_policy(&mut excluded, NsfwPref::Exclude);
         assert!(excluded.is_empty(), "exclude drops the compound-hashtag post");
+    }
+
+    /// Proven leak (root-cause report §D post 3, 2026-12-12): this exact
+    /// post carries NO upstream label (verified via getPosts: labels []),
+    /// so the text/tag gate is the only catch. On this base `#striptease`
+    /// (from e7536707) already gates it; `#upskirt`/`#spank` widen coverage
+    /// to posts carrying only those terms (the deployed binary leaked this
+    /// text because its vocabulary lacked all four terms, §E).
+    #[test]
+    fn proven_unlabeled_leak_post_is_gated() {
+        let text = "webcamdreams.com/SexyGirl1____ #SexToys #Striptease #Upskirt #Spanking";
+        assert!(is_nsfw_content(text, &[]), "§D post 3 must be caught by tags alone");
+        assert!(text_has_nsfw_hashtag(text));
+        assert!(is_nsfw_tag("upskirt"));
+        assert!(is_nsfw_tag("spanking"), "#spank prefix-matches #spanking");
+        // The label-less viewer path drops it too, not just raw classification.
+        let mut excluded = vec![sample_post(text)];
+        apply_nsfw_policy(&mut excluded, NsfwPref::Exclude);
+        assert!(excluded.is_empty(), "exclude drops the proven leak post");
     }
 
     /// Prefix-only stems must not fire on mid-token substrings (`#documentary`
