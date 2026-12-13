@@ -56,6 +56,7 @@ const GATES: &[&str] = &[
     "is_nsfw_content",
     "retain_public_posts",
     "apply_comment_nsfw_policy",
+    "apply_query_nsfw_policy",
 ];
 
 /// Helper depth followed from a handler before it counts as ungated.

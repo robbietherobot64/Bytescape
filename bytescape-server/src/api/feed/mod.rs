@@ -2894,7 +2894,7 @@ async fn hashtag_feed(
     // Live search results carry the moderation view-labels the local rows
     // lack; without this the endpoint served labeled content to `exclude`
     // viewers — the one feed surface ignoring nsfw_pref.
-    filter::apply_nsfw_policy_indexed(&state.db, &mut all_posts, nsfw_pref).await;
+    filter::apply_query_nsfw_policy(&state.db, &mut all_posts, nsfw_pref, &query.tag).await;
     sources::fill_missing_profiles(&state.db, &mut all_posts).await;
 
     // Mute policy: same FeedFilters pattern as the combined feed. `if let Ok`
@@ -2942,7 +2942,7 @@ async fn search_feed(
     all_posts.truncate(50);
     // Same live-search view-labels as the hashtag feed: enforce nsfw_pref
     // here too so both search endpoints honor the viewer's setting.
-    filter::apply_nsfw_policy_indexed(&state.db, &mut all_posts, nsfw_pref).await;
+    filter::apply_query_nsfw_policy(&state.db, &mut all_posts, nsfw_pref, &query.q).await;
     sources::fill_missing_profiles(&state.db, &mut all_posts).await;
 
     // Mute policy: same FeedFilters pattern as the combined feed. `if let Ok`

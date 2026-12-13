@@ -414,6 +414,70 @@ pub async fn apply_nsfw_policy_indexed(
     apply_nsfw_policy(posts, pref);
 }
 
+/// True when the *query itself* is NSFW evidence.
+///
+/// Live search surfaces hand the user's query straight to Bluesky, and the
+/// results include posts whose only NSFW marker is the query that found them:
+/// link-only spam (`content: ""`, no embed alt text, no hashtag in text, no
+/// tag-index row) returned for `?tag=milf`. Nothing inside such a post flags
+/// it, so Exclude kept it - the link-only leak.
+///
+/// Owner rule: a post returned *through* an NSFW hashtag query is treated
+/// exactly like a post that carries that hashtag in its text. Both forms use
+/// the one [`is_nsfw_tag`] predicate, so the accepted stem false positives
+/// apply to queries too (`?tag=titanic` matches the `tit` stem, `?tag=goonies`
+/// matches `goon`): an Exclude viewer browsing such a tag gets an empty page.
+/// That is consistent - a post *tagged* `#titanic` is already flagged by
+/// [`text_has_nsfw_hashtag`].
+///
+/// Free-text queries count only their `#`-prefixed tokens (`cats #nsfw`), so
+/// a multi-word phrase that happens to end in a stem ("my cat porn") stays
+/// unflagged. The bare-token form is for `/api/feed/hashtag?tag=X`, which
+/// passes the tag without its `#`.
+pub fn query_has_nsfw_evidence(query: &str) -> bool {
+    let lower = query.trim().to_lowercase();
+    if lower.is_empty() {
+        return false;
+    }
+    if HASHTAG_RE
+        .find_iter(&lower)
+        .any(|m| is_nsfw_tag(m.as_str()))
+    {
+        return true;
+    }
+    !lower.chars().any(char::is_whitespace) && is_nsfw_tag(&lower)
+}
+
+/// Mark every post NSFW because the query that returned it is NSFW evidence
+/// (see [`query_has_nsfw_evidence`]). Returns whether it marked anything, for
+/// the caller's log line.
+pub fn mark_query_nsfw_evidence(posts: &mut [FeedPost], query: &str) -> bool {
+    if !query_has_nsfw_evidence(query) {
+        return false;
+    }
+    for p in posts.iter_mut() {
+        p.nsfw = true;
+    }
+    !posts.is_empty()
+}
+
+/// NSFW policy for query-driven search surfaces (`/api/feed/hashtag`,
+/// `/api/feed/search`): query evidence first, then the uniform
+/// [`apply_nsfw_policy_indexed`] fold, so Exclude/Blur/Show behave exactly as
+/// on every other post surface instead of the query evidence being
+/// special-cased per handler.
+pub async fn apply_query_nsfw_policy(
+    db: &crate::db::DbPool,
+    posts: &mut Vec<FeedPost>,
+    pref: NsfwPref,
+    query: &str,
+) {
+    if !posts.is_empty() && mark_query_nsfw_evidence(posts, query) {
+        tracing::debug!(query, "nsfw: marked posts from query evidence");
+    }
+    apply_nsfw_policy_indexed(db, posts, pref).await;
+}
+
 /// NSFW policy for comment surfaces: Exclude drops, Blur keeps + marks,
 /// Show clears. No Amazon fold (link spam is a post-level rule). Uses text
 /// detection plus the `appview_post_tags` tag index keyed on each comment's
@@ -2087,6 +2151,67 @@ mod tests {
     #[test]
     fn amzn_to_shortlink_only_post_blocked() {
         assert!(is_amazon_spam(&sample_post("https://amzn.to/3xYz")));
+    }
+
+
+    // --- Query evidence (issue #101 link-only leak) -------------------
+
+    /// A link-only post carries nothing the text gate can match.
+    fn link_only_post() -> FeedPost {
+        let mut p = sample_post("");
+        p.content_type = "link".to_string();
+        p
+    }
+
+    #[test]
+    fn query_evidence_recognises_nsfw_queries_only() {
+        // Bare tag form (`/api/feed/hashtag?tag=X`).
+        for q in ["milf", "MILF", "#nsfw", "realmilf", "bigcock"] {
+            assert!(query_has_nsfw_evidence(q), "{q} should be evidence");
+        }
+        // `#`-prefixed tokens inside a free-text query.
+        assert!(query_has_nsfw_evidence("cats #NSFW"));
+        // Clean tags, bare words and hashtag-less phrases are not evidence.
+        for q in ["", "  ", "tattoos", "cats", "seattle", "#tattoos", "my cat porn", "cats #dogs"] {
+            assert!(!query_has_nsfw_evidence(q), "{q} should not be evidence");
+        }
+    }
+
+    #[test]
+    fn query_evidence_marks_every_post_of_an_nsfw_query() {
+        let mut posts = vec![sample_post("hello"), link_only_post()];
+        assert!(mark_query_nsfw_evidence(&mut posts, "milf"));
+        assert!(posts.iter().all(|p| p.nsfw));
+
+        // A clean query must not touch anything, and an empty page reports
+        // no marking.
+        let mut posts = vec![link_only_post()];
+        assert!(!mark_query_nsfw_evidence(&mut posts, "tattoos"));
+        assert!(posts.iter().all(|p| !p.nsfw));
+        assert!(!mark_query_nsfw_evidence(&mut Vec::new(), "milf"));
+    }
+
+    #[test]
+    fn query_evidence_follows_the_three_state_policy() {
+        // Exclude: the link-only post that leaked under `?tag=milf` is gone.
+        let mut posts = vec![sample_post("hello"), link_only_post()];
+        mark_query_nsfw_evidence(&mut posts, "milf");
+        apply_nsfw_policy(&mut posts, NsfwPref::Exclude);
+        assert!(posts.is_empty());
+
+        // Blur: kept and marked for the blur + reveal layer.
+        let mut posts = vec![link_only_post()];
+        mark_query_nsfw_evidence(&mut posts, "milf");
+        apply_nsfw_policy(&mut posts, NsfwPref::Blur);
+        assert_eq!(posts.len(), 1);
+        assert!(posts[0].nsfw);
+
+        // Show: kept and unflagged, same as any other NSFW post.
+        let mut posts = vec![link_only_post()];
+        mark_query_nsfw_evidence(&mut posts, "milf");
+        apply_nsfw_policy(&mut posts, NsfwPref::Show);
+        assert_eq!(posts.len(), 1);
+        assert!(!posts[0].nsfw);
     }
 
     #[test]
