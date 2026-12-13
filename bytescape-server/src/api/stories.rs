@@ -2206,6 +2206,50 @@ mod tests {
         assert_eq!(clean.len(), 1);
     }
 
+    /// Adult-site link gates beyond the post text: a story whose media embed
+    /// or music track points at an adult domain is dropped even though its
+    /// caption is clean. Both clauses are reachable — `fetch_active_statuses`
+    /// fills `music_url`, and status/story media are walked as JSON — so the
+    /// rail and explorer surfaces honour them. Clean links survive.
+    #[test]
+    fn adult_link_in_story_media_or_music_url_is_gated() {
+        let mut embed = item("story", "did:plc:a", "u1", "2026-11-01T00:00:00+00:00", Some("listen"));
+        embed.media = Some(serde_json::json!([
+            {"type": "video", "cid": "a", "url": "https://cdn.xcams.com/clip.mp4"},
+        ]));
+        let mut music = item("status", "did:plc:a", "u2", "2026-11-01T00:00:00+00:00", Some("now playing"));
+        music.music_url = Some("https://fansly.com/track".into());
+        let mut clean_music = item("status", "did:plc:a", "u3", "2026-11-01T00:00:00+00:00", Some("now playing"));
+        clean_music.music_url = Some("https://soundcloud.com/x/y".into());
+        let mut clean_music_only = item("story", "did:plc:a", "u4", "2026-11-01T00:00:00+00:00", Some("flyer"));
+
+        let empty_tags = std::collections::HashSet::new();
+        let empty_labels = std::collections::HashMap::new();
+        let mk = |items: &[StoryItem]| items.to_vec();
+        let all = [embed.clone(), music.clone(), clean_music.clone(), clean_music_only.clone()];
+
+        let mut exclude = mk(&all);
+        retain_story_nsfw_pref(
+            crate::db::users::NsfwPref::Exclude,
+            &empty_tags,
+            &empty_labels,
+            true,
+            &mut exclude,
+        );
+        let uris: Vec<&str> = exclude.iter().map(|i| i.uri.as_str()).collect();
+        assert_eq!(uris, vec!["u3", "u4"], "adult embed and adult music_url dropped; clean kept");
+
+        let mut show = mk(&all);
+        retain_story_nsfw_pref(
+            crate::db::users::NsfwPref::Show,
+            &empty_tags,
+            &empty_labels,
+            true,
+            &mut show,
+        );
+        assert_eq!(show.len(), 4, "show keeps everything");
+    }
+
     /// Fail closed (block by default): when the label store cannot be read,
     /// a clean-text, untagged story is still dropped under exclude and blur,
     /// and kept under show.

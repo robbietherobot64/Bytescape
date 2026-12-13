@@ -194,6 +194,16 @@ const NSFW_SUFFIX_STEMS: &[&str] = &[
 static HASHTAG_RE: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"#\w+").expect("valid hashtag regex"));
 
+/// Exact tags that are clean even though they start with an [`NSFW_TAGS`]
+/// stem. `#cumulative` (a petition/civics tag) starts with `cum`, and prefix
+/// matching is load-bearing — `#bodypaint` must keep reaching the stored
+/// `#bodypainting` — so the prefix rule stays and these whole tokens are
+/// exempted by name instead. Exact tokens only: no pattern here can unblock
+/// a different tag, and a longer adult compound (`#cumshot`, `#cumslut`)
+/// is never reached. Extend only with evidence of a clean word being
+/// blocked, and keep each entry a whole tag.
+static CLEAN_COMPOUND_TAGS: &[&str] = &["cumulative", "cumulatively", "cumulation", "cumulus"];
+
 /// NSFW match for a single hashtag token (text form `#tag` or index form
 /// `tag`, any casing). The token matches when it **starts with** the stem
 /// (token minus leading `#`) of any [`NSFW_TAGS`] entry — exact and prefix
@@ -217,6 +227,11 @@ pub fn is_nsfw_tag(tag: &str) -> bool {
     let lower = tag.to_lowercase();
     let token = lower.trim_start_matches('#');
     if token.is_empty() {
+        return false;
+    }
+    // Documented clean compounds (`#cumulative`) bypass the prefix rule. No
+    // suffix stem applies to them, so the whole token is clean.
+    if CLEAN_COMPOUND_TAGS.contains(&token) {
         return false;
     }
     // Adult-site name hashtags (`#xcams`) come from the same domain list
@@ -258,7 +273,7 @@ pub const ADULT_SITE_DOMAINS: &[&str] = &[
     "malefeetporn.com",    // 1368
     "roughporn.top",       // 1316
     "sheporn.top",         // 911
-    "adultvideo.info",     // 1090 across its subdomains
+    "adultvideo.info",     // 878 stored posts mention it, text or embeds (test DB 2026-12-13)
     "onlyfans.com",        // 442
     "gayporno.top",        // 373
     "slutty.city",         // 310 via cdn.slutty.city
@@ -297,9 +312,13 @@ pub const ADULT_SITE_DOMAINS: &[&str] = &[
 /// [`host_is_adult_site`]: exact registered domain or a subdomain of it.
 ///
 /// A hashtag names an instance by the label that carries the adult word
-/// ([`ADULT_INSTANCE_WORDS`]): `#fedinsfw`, `#kinky`, `#baucum`, `#porn`.
+/// ([`ADULT_INSTANCE_LABELS`]): `#fedinsfw`, `#kinky`, `#baucum`, `#porn`.
 /// The other labels are not hashtags (`mastodon.baucum.me` does not make
 /// `#mastodon` NSFW).
+///
+/// `the.bisexuals.town` (4 stored links) was removed 2026-12-13: "sex" inside
+/// "bisexuals" is not an adult name, and including it made `#bisexuals` NSFW
+/// evidence on an LGBTQ+ instance.
 pub const ADULT_FEDIVERSE_INSTANCES: &[&str] = &[
     "fedinsfw.app",                  // 59 (+8 via media.fedinsfw.app); "nsfw"
     "kinky.social",                  // 17; "kinky" (owner-named; no nodeinfo)
@@ -309,13 +328,31 @@ pub const ADULT_FEDIVERSE_INSTANCES: &[&str] = &[
     "social.fetish.click",           // 263; "fetish"
     "social.illegalpornography.com", // 5; "porn"
     "social.teb.sex.pl",             // 23; "sex"
-    "the.bisexuals.town",            // 4; "sex" (in "bisexuals")
 ];
 
-/// Adult words that put a fediverse instance on [`ADULT_FEDIVERSE_INSTANCES`]
-/// and name it in a hashtag. A generic software label that happens to hold
-/// one (`mastodon`) is not a hashtag for the instance.
-static ADULT_INSTANCE_WORDS: &[&str] = &["nsfw", "kinky", "cum", "porn", "fetish", "sex"];
+/// Labels that name a fediverse instance in a hashtag. A label counts only
+/// when it **is** one of these tokens — whole label, never a substring — so an
+/// adult word buried inside an ordinary word never counts: `bisexuals` holds
+/// "sex" but is not an adult name, so `#bisexuals` and a link to
+/// `the.bisexuals.town` stay clean.
+///
+/// The first six are the adult words themselves (`#kinky`, `#nsfw`, `#porn`).
+/// The rest are coined instance names whose adult word is fused rather than
+/// standing alone — `fedinsfw` (fedi + nsfw), `baucum` (bau + cum),
+/// `illegalpornography` — listed explicitly so whole-word matching does not
+/// lose their hashtags. A generic software label that happens to hold an
+/// adult word (`mastodon`) is not a hashtag for the instance either.
+static ADULT_INSTANCE_LABELS: &[&str] = &[
+    "nsfw",
+    "kinky",
+    "cum",
+    "porn",
+    "fetish",
+    "sex",
+    "fedinsfw",
+    "baucum",
+    "illegalpornography",
+];
 
 /// Instance labels that name software, not the instance: never a hashtag.
 static GENERIC_INSTANCE_LABELS: &[&str] = &[
@@ -423,11 +460,12 @@ pub fn adult_site_hashtag(tag: &str) -> bool {
     })
 }
 
-/// The label of a fediverse instance that names it in a hashtag: carries an
-/// adult word and is not a generic software label.
+/// The label of a fediverse instance that names it in a hashtag: the whole
+/// label is an adult token ([`ADULT_INSTANCE_LABELS`]) and not a generic
+/// software label. Substring matching is deliberately absent: it made
+/// `#bisexuals` NSFW through "sex" inside "bisexuals".
 fn instance_label_is_adult(label: &str) -> bool {
-    ADULT_INSTANCE_WORDS.iter().any(|w| label.contains(w))
-        && !GENERIC_INSTANCE_LABELS.contains(&label)
+    ADULT_INSTANCE_LABELS.contains(&label) && !GENERIC_INSTANCE_LABELS.contains(&label)
 }
 
 pub struct FeedFilters {
@@ -2177,9 +2215,16 @@ mod tests {
             &[]
         ));
         assert!(!is_nsfw_content(
-            "Petition https://petitions.parliament.uk/x #democracy",
+            "Petition https://petitions.parliament.uk/x #democracy #cumulative",
             &[]
         ));
+        assert!(!is_nsfw_tag("#cumulative"), "clean stem-prefix compound");
+        assert!(!is_nsfw_tag("cumulative"), "index form");
+        // The prefix rule itself stays: adult compounds starting with `cum`
+        // still flag, so the exemption cannot open a leak.
+        assert!(is_nsfw_tag("#cumshot"));
+        assert!(is_nsfw_tag("#cumslut"), "suffix stem");
+        assert!(is_nsfw_tag("#cum"));
         assert!(
             !is_nsfw_content("https://www.lasexta.com/noticias #news", &[]),
             "news site that only looks adult"
@@ -2223,6 +2268,55 @@ mod tests {
         // The software label of a listed instance is not its hashtag.
         assert!(!is_nsfw_tag("#mastodon"), "generic software label");
         assert!(!is_nsfw_tag("#social"), "generic subdomain label");
+    }
+
+    /// Every instance on the list stays blocked after whole-label matching,
+    /// and a link or hashtag is caught for each one.
+    #[test]
+    fn every_adult_fediverse_instance_stays_blocked() {
+        for d in ADULT_FEDIVERSE_INSTANCES {
+            assert!(host_is_adult_site(d), "instance link blocked: {d}");
+            assert!(
+                is_nsfw_content(&format!("see https://{d}/@artist #art"), &[]),
+                "stored-shape link blocked: {d}"
+            );
+        }
+        // The label that names each instance in a hashtag stays NSFW.
+        for tag in [
+            "#fedinsfw",
+            "#kinky",
+            "#baucum",
+            "#nsfw",
+            "#porn",
+            "#fetish",
+            "#sex",
+        ] {
+            assert!(is_nsfw_tag(tag), "instance-naming hashtag: {tag}");
+        }
+        // `illegalpornography` is the fused label of
+        // `social.illegalpornography.com`.
+        assert!(is_nsfw_tag("#illegalpornography"));
+    }
+
+    /// Regression (2026-12-13): "sex" inside "bisexuals" made an LGBTQ+
+    /// instance, and its hashtag, NSFW evidence. Whole-label matching fixes
+    /// it: the substring never counts, so the instance and the hashtag are
+    /// clean, while the adult words themselves still flag.
+    #[test]
+    fn bisexual_instance_and_hashtag_are_not_nsfw() {
+        assert!(
+            !host_is_adult_site("the.bisexuals.town"),
+            "substring match must not make an LGBTQ+ instance adult"
+        );
+        assert!(!is_nsfw_content(
+            "see https://the.bisexuals.town/@artist #bisexuals #art",
+            &[]
+        ));
+        assert!(!is_nsfw_tag("#bisexuals"));
+        assert!(!is_nsfw_tag("bisexuals"), "index form");
+        // The adult word itself is untouched by the narrowing.
+        assert!(is_nsfw_tag("#sex"));
+        assert!(host_is_adult_site("social.teb.sex.pl"));
     }
 
     /// A post that only names an adult site in prose, with no link and no
