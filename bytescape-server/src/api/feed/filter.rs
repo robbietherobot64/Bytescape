@@ -167,6 +167,39 @@ pub const NSFW_TAGS: &[&str] = &[
     // `#spanking`; `#sextoys` already caught by the `#sex` prefix).
     "#upskirt",
     "#spank",
+    // Issue #101 round 3 (2026-12-14): the owner's rule "common and
+    // blatant" still leaked after the additions above — these tags were
+    // served on hashtag feeds with `nsfw=false`. Test-DB survey (48h
+    // window, row counts + sampled texts, recorded before every entry):
+    //   creampie 91 (unanimous porn), femdom 113 / findom 134 /
+    //   hotwife 132 (fetish spam + explicit cuck/hotwife content),
+    //   breasts 147 (porn spam dominant; SFW art/naturist minority is a
+    //   documented accepted FP), femboy 192 (mixed porn spam + SFW art —
+    //   accepted FP under the owner's blatant standard), sissy 123
+    //   (fetish porn/spam dominant), incest 11 (explicit taboo erotica;
+    //   `#fdincest`/`#sisterkink` already caught — exact entry only,
+    //   no prefix reach: #incestporn would over-flag), teen 127
+    //   (porn-spam co-tag pattern; English-word FP accepted under the
+    //   owner's blatant standard), shota 9 (explicit, CSAM-adjacent —
+    //   flagged deliberately).
+    // Surveyed and deliberately NOT added: `rape` (48h sample = news /
+    // Epstein-thread hashtags, zero porn rows), `loli` (wholesome anime
+    // SFW art, no adult rows — prefix would also reach `#lollipop`),
+    // `tranny` (7 rows: trans reclamation/SFW usage — flagging would
+    // hide trans users' posts), `exposed` (111 rows but generic English
+    // word with observed SFW news/politics usage — FP risk outweighs),
+    // `#breast` (bare singular never observed; the `#breasts` entry
+    // prefix-reaches the plural — add the singular only when surveyed).
+    "#creampie",
+    "#femdom",
+    "#findom",
+    "#hotwife",
+    "#breasts",
+    "#femboy",
+    "#sissy",
+    "#incest",
+    "#teen",
+    "#shota",
 ];
 
 /// Leading `#` stripped from [`NSFW_TAGS`] for `appview_post_tags` lookups —
@@ -2051,6 +2084,44 @@ mod tests {
         assert!(!text_has_nsfw_hashtag(
             "a glass act, sussex coast, locum tenens"
         ));
+    }
+
+    /// Issue #101 round 3 (2026-12-14): the tags the owner still saw on
+    /// hashtag feeds after the round-1/2 additions. Every positive entry
+    /// was surveyed in the test DB first (48h counts + sampled texts,
+    /// recorded in the `NSFW_TAGS` comment). The negative list pins the
+    /// survey's exclusions — adding any of them later must be a
+    /// deliberate evidence-backed change, not drift.
+    #[test]
+    fn nsfw_vocab_round3_surveyed_gap_tags() {
+        for t in [
+            "#creampie",
+            "#femdom",
+            "#findom",
+            "#hotwife",
+            "#breasts",
+            "#femboy",
+            "#sissy",
+            "#incest",
+            "#teen",
+            "#shota",
+        ] {
+            assert!(is_nsfw_tag(t), "surveyed blatant tag must flag: {t}");
+            assert!(
+                is_nsfw_content(&format!("today's drop {t}"), &[]),
+                "text gate must catch it: {t}"
+            );
+        }
+        for t in ["#rape", "#loli", "#tranny", "#exposed"] {
+            assert!(
+                !is_nsfw_tag(t),
+                "surveyed exclusion must stay clean: {t}"
+            );
+            assert!(
+                !is_nsfw_content(&format!("discussion of {t} today"), &[]),
+                "text gate must stay clean: {t}"
+            );
+        }
     }
 
     /// Owner report (2026-12-13): a naked-man body-paint video reached the

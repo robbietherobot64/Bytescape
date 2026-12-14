@@ -2738,6 +2738,11 @@ const SWEEP_PRIORITY_TAGS: &[&str] = &[
     "#nudemale",
     // Root-cause report §D post 3 leak terms — keep the sweep mirror exact.
     "#upskirt", "#spank",
+    // Issue #101 round 3: mirror the NSFW_TAGS gap additions (survey
+    // recorded in the filter.rs comment) so the sweep keeps prioritizing
+    // these rows for label backfill.
+    "#creampie", "#femdom", "#findom", "#hotwife", "#breasts", "#femboy",
+    "#sissy", "#incest", "#teen", "#shota",
 ];
 
 /// Rows fetched from the suspect tier per query. Small enough that tier A
