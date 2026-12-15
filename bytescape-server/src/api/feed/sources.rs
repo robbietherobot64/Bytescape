@@ -2740,6 +2740,7 @@ const SWEEP_PRIORITY_TAGS: &[&str] = &[
     "#nudemale",
     // Root-cause report §D post 3 leak terms — keep the sweep mirror exact.
     "#upskirt", "#spank",
+<<<<<<< HEAD
     // Owner rule 2026-12-14 (whole-name matching): mirror every NSFW_TAGS
     // addition in lockstep — including `#bodypaint` (2026-12-13 drift, now
     // fixed) and the full tags the old prefix/suffix rules covered.
@@ -2749,6 +2750,13 @@ const SWEEP_PRIORITY_TAGS: &[&str] = &[
     "#hentaiart", "#milfsoftcore",
     "#bigcock", "#realmilf", "#aihentai", "#cumslut", "#bigtits", "#bigboobs",
     "#zulunudity", "#daddykink", "#footfetish", "#gayfetish", "#fetishes",
+=======
+    // Issue #101 round 3: mirror the NSFW_TAGS gap additions (survey
+    // recorded in the filter.rs comment) so the sweep keeps prioritizing
+    // these rows for label backfill.
+    "#creampie", "#femdom", "#findom", "#hotwife", "#breasts", "#femboy",
+    "#sissy", "#incest", "#teen", "#shota",
+>>>>>>> 7baab68974af3a28a4763458e84d28751813af8a
 ];
 
 /// Rows fetched from the suspect tier per query. Small enough that tier A
