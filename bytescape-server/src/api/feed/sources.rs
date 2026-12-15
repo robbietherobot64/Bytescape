@@ -2742,7 +2742,8 @@ const SWEEP_PRIORITY_TAGS: &[&str] = &[
     "#upskirt", "#spank",
     // Owner rule 2026-12-14 (whole-name matching): mirror every NSFW_TAGS
     // addition in lockstep — including `#bodypaint` (2026-12-13 drift, now
-    // fixed) and the full tags the old prefix/suffix rules covered.
+    // fixed) and the enumerated common tags the old prefix/suffix rules
+    // covered (enumeration, not exhaustive).
     "#bodypaint",
     "#bodypainting",
     "#spanking", "#sextoys", "#titties", "#titjob", "#nudes", "#nudism",
@@ -2754,6 +2755,40 @@ const SWEEP_PRIORITY_TAGS: &[&str] = &[
     // these rows for label backfill.
     "#creampie", "#femdom", "#findom", "#hotwife", "#breasts", "#femboy",
     "#sissy", "#incest", "#teen", "#shota",
+    // 2026-12-14 lost-tag restoration: mirror the 238 NSFW_TAGS additions
+    // (201 surveyed >=100-row tags + 37 owner-requested plurals) exactly,
+    // in lockstep — set-equality is guarded by
+    // `sweep_priority_tags_mirror_nsfw_tags` below.
+    "#18pluss", "#adultbaby", "#adultgames", "#adultlive", "#adultwebcams", "#ainsfw", "#aiporn", "#amateurporn",
+    "#analplay", "#analsex", "#analstretching", "#analz", "#asses", "#assfuck", "#assfucking", "#asshole",
+    "#assplay", "#asss", "#assworship", "#bbcslut", "#bigblackcock", "#blackcock", "#blowjobs", "#blueskynsfw",
+    "#boobsky", "#bskynsfw", "#camslut", "#cockcage", "#cockring", "#cocks", "#cocksucker", "#cocksucking",
+    "#cocktributes", "#cockworship", "#cosplayfetish", "#cuckoldbrasil", "#cuckoldhusband", "#cuckolding", "#cuckoldloser", "#cuckoldporn",
+    "#cuckolds", "#cumdump", "#cumex", "#cumming", "#cumonface", "#cums", "#cumshots", "#cumsluts",
+    "#cumtribute", "#cutcock", "#dickgirl", "#dicks", "#dildos", "#faketits", "#fatcock", "#feetfetish",
+    "#femalenudity", "#ffxivnsfw", "#freezefetish", "#furryporn", "#gayass", "#gaybdsm", "#gaycest", "#gaychastity",
+    "#gaycock", "#gaycum", "#gaycumdump", "#gaydick", "#gayerotica", "#gayexhib", "#gayexhibitionist", "#gayfeet",
+    "#gayfisting", "#gayfoot", "#gayfuck", "#gayfucking", "#gayinterracial", "#gaykink", "#gaylocked", "#gaynaked",
+    "#gaynsfw", "#gaynude", "#gaypiss", "#gaypup", "#gayscat", "#gaysexy", "#gayslave", "#gayslut",
+    "#gaysoles", "#gaysub", "#gaywebcam", "#goonbait", "#gooncave", "#gooned", "#gooner", "#gooneraddict",
+    "#goonerchallenge", "#goonercommunity", "#goonercontent", "#goonerenergy", "#goonerheaven", "#goonerlife", "#gooners", "#goonersessions",
+    "#goonerslife", "#goonersonly", "#goonerstate", "#goonertraining", "#goonertube", "#goonerworld", "#goonette", "#goonfuel",
+    "#gooning", "#goons", "#goonsky", "#gposensfw", "#gposersnsfw", "#handjobs", "#hardcock", "#hentaicommunity",
+    "#hentaidealer", "#hentaigames", "#hentais", "#homonsfw", "#hornycouple", "#hornygirl", "#hotwifeporn", "#hugeboobs",
+    "#hugecock", "#hugetits", "#hypnokink", "#irlnsfw", "#kinks", "#kinksky", "#kinktober", "#lewdrp",
+    "#lewds", "#lewdsky", "#lewdtuber", "#lewdvr", "#lewdz", "#lockedcock", "#malefootfetish", "#malenudity",
+    "#milfs", "#monstercock", "#muscleporn", "#nakedgay", "#nakedinpublic", "#nakedman", "#nakedmen", "#naturalboobs",
+    "#naturaltits", "#nsfwai", "#nsfwartist", "#nsfwbluesky", "#nsfwbsky", "#nsfwcommunity", "#nsfwfurry", "#nsfwgames",
+    "#nsfwgay", "#nsfwrp", "#nsfws", "#nsfwsky", "#nsfwtwt", "#nsfwx", "#nudemen", "#nudesky",
+    "#nudewoman", "#nudex", "#nudez", "#nudies", "#nudists", "#nuds", "#ocnsfw", "#onlyfansgirl",
+    "#orgasms", "#penises", "#pissfetish", "#pornaddict", "#pornart", "#pornfeed", "#porngay", "#porngifs",
+    "#porno", "#pornography", "#pornstar", "#rapekink", "#realnsfw", "#sexcam", "#sexchat", "#sexe",
+    "#sexo", "#sext", "#sexting", "#sextoy", "#sexuales", "#sexwork", "#sexycam", "#sexycouple",
+    "#sexygirl", "#sexymen", "#shecock", "#sissyslut", "#sizekink", "#sluts", "#slutwife", "#smallboobs",
+    "#smallcock", "#smalltits", "#softcock", "#statuefetish", "#supremecock", "#thickcock", "#timestopfetish", "#tities",
+    "#titjobs", "#titsnthat", "#titsout", "#titss", "#titts", "#tittydrop", "#tittyfuck", "#tittytuesday",
+    "#titz", "#transnsfw", "#transporn", "#tslut", "#uncutcock", "#vibrators", "#vintagegayporn", "#vintageporn",
+    "#vrchatnsfw", "#websluts", "#xivnsfw", "#xxxhardcore", "#xxxtremecomixxx", "#xxxx",
 ];
 
 /// Rows fetched from the suspect tier per query. Small enough that tier A
@@ -3761,6 +3796,30 @@ mod label_persistence_tests {
                 && SWEEP_PLAIN_URIS_SQL.contains("LIMIT $1"),
             "both tiers must stay bounded per tick"
         );
+    }
+
+    /// The sweep mirror must stay set-equal to the filter vocabulary (owner
+    /// rule 2026-12-14: mirror in lockstep) — guard both directions:
+    /// missing entries starve the sweep tier, extras are dead weight.
+    #[test]
+    fn sweep_priority_tags_mirror_nsfw_tags() {
+        use std::collections::HashSet;
+        let nsfw: HashSet<&str> = crate::api::feed::filter::NSFW_TAGS
+            .iter()
+            .copied()
+            .collect();
+        let sweep: HashSet<&str> = SWEEP_PRIORITY_TAGS.iter().copied().collect();
+        assert_eq!(
+            nsfw.len(),
+            crate::api::feed::filter::NSFW_TAGS.len(),
+            "NSFW_TAGS must hold no duplicates"
+        );
+        assert_eq!(
+            sweep.len(),
+            SWEEP_PRIORITY_TAGS.len(),
+            "SWEEP_PRIORITY_TAGS must hold no duplicates"
+        );
+        assert_eq!(nsfw, sweep, "SWEEP_PRIORITY_TAGS must mirror NSFW_TAGS exactly");
     }
 
     /// (e) Sweep candidate selection (DB-gated): fresh rows (<30s),

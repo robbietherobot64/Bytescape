@@ -183,8 +183,9 @@ pub const NSFW_TAGS: &[&str] = &[
     "#nudism",
     "#hentaiart",
     "#milfsoftcore",
-    // Every full tag the old suffix-stem rule covered (issue #8 "kink"/
-    // "fetish", issue #101 stems) is explicit too: `cock` -> #bigcock,
+    // The enumerated common tags the old suffix-stem rule covered (issue
+    // #8 "kink"/"fetish", issue #101 stems) are explicit too — the stems'
+    // unbounded reach is gone (enumeration only): `cock` -> #bigcock,
     // `milf` -> #realmilf, `hentai` -> #aihentai, `slut` -> #cumslut,
     // `tits` -> #bigtits, `boobs` -> #bigboobs, `nudity` -> #zulunudity,
     // `kink`/`fetish` -> #daddykink #footfetish #gayfetish #fetishes.
@@ -232,6 +233,90 @@ pub const NSFW_TAGS: &[&str] = &[
     "#incest",
     "#teen",
     "#shota",
+    // 2026-12-14 lost-tag restoration (owner order "restore coverage" +
+    // reviewer >=100-row survey): the whole-name switch had dropped every
+    // compound the old prefix/suffix stems caught beyond the enumerated
+    // entries. Restored by enumeration - 201 unambiguous adult tags from
+    // the survey's >=100-row list plus 37 owner-requested plurals and
+    // variant spellings of entries above. Coverage is enumerated, not
+    // exhaustive: a tag absent here is not evidence. Ambiguous names
+    // (#cocktail #analytics #cumulusmx ...), identity/lifestyle tags (gay*
+    // community tags) and the owner's clean examples stay out - owner
+    // call, reported with the change.
+    // Goon-family kink community (`#goon` was already an entry).
+    "#goonbait", "#gooncave", "#gooned", "#gooner", "#gooneraddict", "#goonerchallenge",
+    "#goonercommunity", "#goonercontent", "#goonerenergy", "#goonerheaven", "#goonerlife", "#gooners",
+    "#goonersessions", "#goonerslife", "#goonersonly", "#goonerstate", "#goonertraining", "#goonertube",
+    "#goonerworld", "#goonette", "#goonfuel", "#gooning", "#goons", "#goonsky",
+    // Self-declared NSFW communities - the name itself says NSFW.
+    "#ainsfw", "#blueskynsfw", "#bskynsfw", "#ffxivnsfw", "#gaynsfw", "#gposensfw",
+    "#gposersnsfw", "#homonsfw", "#irlnsfw", "#nsfwai", "#nsfwartist", "#nsfwbluesky",
+    "#nsfwbsky", "#nsfwcommunity", "#nsfwfurry", "#nsfwgames", "#nsfwgay", "#nsfwrp",
+    "#nsfws", "#nsfwsky", "#nsfwtwt", "#nsfwx", "#ocnsfw", "#realnsfw",
+    "#transnsfw", "#vrchatnsfw", "#xivnsfw",
+    // Pornography compounds (old suffix stem `porn`; `#foodporn`,
+    // `#unixporn` and the like stay clean).
+    "#aiporn", "#amateurporn", "#cuckoldporn", "#furryporn", "#gayinterracial", "#hotwifeporn",
+    "#muscleporn", "#pornaddict", "#pornart", "#pornfeed", "#porngay", "#porngifs",
+    "#porno", "#pornography", "#pornstar", "#transporn", "#vintagegayporn", "#vintageporn",
+    "#xxxhardcore", "#xxxtremecomixxx",
+    // Sexual-body-part compounds (`#cockline`, `#cockies` ambiguous,
+    // not listed; `#cocktail` stays clean - owner case).
+    "#bigblackcock", "#blackcock", "#cockcage", "#cockring", "#cocks", "#cocksucker",
+    "#cocksucking", "#cocktributes", "#cockworship", "#cutcock", "#fatcock", "#gaycock",
+    "#gaydick", "#hardcock", "#hugecock", "#lockedcock", "#monstercock", "#shecock",
+    "#smallcock", "#softcock", "#supremecock", "#thickcock", "#uncutcock",
+    // Cum compounds (`#cumshots`/`#cumshot`, `#cumex` variants;
+    // `#cumbria`, `#cumulusmx` etc. stay clean).
+    "#cumdump", "#cumex", "#cumming", "#cumonface", "#cums", "#cumshots",
+    "#cumsluts", "#cumtribute", "#gaycum", "#gaycumdump",
+    // Tits/boobs compounds (`#titans`, `#titles` stay clean).
+    "#boobsky", "#faketits", "#hugeboobs", "#hugetits", "#naturalboobs", "#naturaltits",
+    "#smallboobs", "#smalltits", "#tities", "#titjobs", "#titsnthat", "#titsout",
+    "#titss", "#titts", "#tittydrop", "#tittyfuck", "#tittytuesday", "#titz",
+    // Slut family (`#cumslut` was already an entry).
+    "#bbcslut", "#camslut", "#gayslut", "#sissyslut", "#sluts", "#slutwife",
+    "#tslut", "#websluts",
+    // Cuckold family (`#cuckold` was already an entry).
+    "#cuckoldbrasil", "#cuckoldhusband", "#cuckolding", "#cuckoldloser", "#cuckolds",
+    // Anal/ass/dick compounds (`#analog`, `#analysis`, `#assen`,
+    // `#assault`, `#dickies` are not sexual evidence).
+    "#analplay", "#analsex", "#analstretching", "#analz", "#asses", "#assfuck",
+    "#assfucking", "#asshole", "#assplay", "#asss", "#assworship", "#dickgirl",
+    "#dicks", "#gayass", "#gayfuck", "#gayfucking",
+    // Sex/sexy compounds (old prefix stems `sex`/`#sexy`).
+    "#gaysexy", "#sexcam", "#sexchat", "#sexe", "#sexo", "#sext",
+    "#sexting", "#sextoy", "#sexuales", "#sexwork", "#sexycam", "#sexycouple",
+    "#sexygirl", "#sexymen",
+    // Hentai compounds.
+    "#hentaicommunity", "#hentaidealer", "#hentaigames", "#hentais",
+    // Lewd family.
+    "#lewdrp", "#lewds", "#lewdsky", "#lewdtuber", "#lewdvr", "#lewdz",
+    // Erotica compounds (`#eroticart`/`#eroticfiction`/
+    // `#eroticphotography`/`#eroticromance` are genre/profession names
+    // - not listed).
+    "#gayerotica",
+    // Nude/naked compounds (`#nudeart`, `#nudemodel`, `#nudephotography`
+    // are the art/profession false-positive class - not listed).
+    "#femalenudity", "#gaynaked", "#gaynude", "#malenudity", "#nakedgay", "#nakedinpublic",
+    "#nakedman", "#nakedmen", "#nudemen", "#nudesky", "#nudewoman", "#nudex",
+    "#nudez", "#nudies", "#nudists", "#nuds",
+    // Kink/fetish compounds (issue #8 kink/fetish, old suffix stems;
+    // `#kinks` is the plural of the `#kink` entry).
+    "#adultbaby", "#cosplayfetish", "#feetfetish", "#freezefetish", "#gaybdsm", "#gaycest",
+    "#gaychastity", "#gayexhib", "#gayexhibitionist", "#gayfeet", "#gayfisting", "#gayfoot",
+    "#gaykink", "#gaylocked", "#gaypiss", "#gaypup", "#gayscat", "#gayslave",
+    "#gaysoles", "#gaysub", "#hypnokink", "#kinks", "#kinksky", "#kinktober",
+    "#malefootfetish", "#pissfetish", "#rapekink", "#sizekink", "#statuefetish", "#timestopfetish",
+    // Camming/sex-work and adult-content (`#adultart`, `#adultcommunity`,
+    // `#adultcat` ambiguous - not listed).
+    "#adultgames", "#adultlive", "#adultwebcams", "#gaywebcam",
+    // Sexualised-content tags (the vocabulary already lists `#sexy`).
+    "#hornycouple", "#hornygirl", "#onlyfansgirl",
+    // Plurals and variant spellings of entries above (owner request:
+    // blowjobs, dildos, orgasms, handjobs, vibrators, milfs, titts ...).
+    "#18pluss", "#blowjobs", "#dildos", "#handjobs", "#milfs", "#orgasms",
+    "#penises", "#vibrators", "#xxxx",
 ];
 
 /// Leading `#` stripped from [`NSFW_TAGS`] for `appview_post_tags` lookups —
@@ -248,8 +333,11 @@ static HASHTAG_RE: LazyLock<Regex> =
 /// entry (leading `#` stripped, case-insensitive). A tag that merely *contains*
 /// a listed name is never evidence: `#titans` is not `#tit`, `#cumulative` is
 /// not `#cum`, `#skink` is not `#kink`. There is no prefix or suffix rule;
-/// every full tag the old prefix/suffix rules covered is an explicit entry
-/// (see the [`NSFW_TAGS`] notes).
+/// the enumerated common tags the old prefix/suffix rules covered are
+/// explicit entries (see the [`NSFW_TAGS`] notes) — unbounded compound
+/// coverage is not exhaustive (the 2026-12-14 lost-tag restoration
+/// enumerates 238 more), and ambiguous/identity tags are deliberately not
+/// listed (owner call).
 ///
 /// Adult-site name hashtags (`#xcams`) come from the same domain list as the
 /// link check, matched whole-name the same way.
@@ -2104,6 +2192,25 @@ mod tests {
             is_nsfw_content("moved to kinky.social/@artist #art", &[]),
             "bare instance mention in text"
         );
+    }
+
+    /// 2026-12-14 lost-tag restoration: the unambiguous adult compounds the
+    /// whole-name switch dropped are explicit entries again — 201 surveyed
+    /// >=100-row tags plus 37 owner-requested plurals/variant spellings.
+    /// Owner-call tags (ambiguous names, identity/lifestyle tags) stay out
+    /// and must never flag.
+    #[test]
+    fn restored_lost_tags_2026_12_14() {
+        for t in ["#gooner", "#milfs", "#porno", "#blowjobs", "#titjobs"] {
+            assert!(is_nsfw_tag(t), "restored tag must flag: {t}");
+            assert!(
+                is_nsfw_content(&format!("tonight {t}"), &[]),
+                "text gate must see the restored tag: {t}"
+            );
+        }
+        for t in ["#cocktail", "#analytics", "#cumulusmx", "#nudeart", "#gaybear"] {
+            assert!(!is_nsfw_tag(t), "owner-call tag must stay clean: {t}");
+        }
     }
 
     /// Issue #101 round 3 (2026-12-14): the tags the owner still saw on
