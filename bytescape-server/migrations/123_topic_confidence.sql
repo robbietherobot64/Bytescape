@@ -163,8 +163,23 @@ BEGIN
     -- takes the same xact lock).
     PERFORM pg_advisory_xact_lock(1230640);
 
-    DELETE FROM post_topic_admits WHERE uri = p_uri;
+    -- Fail-stale contract: the pre-edit state is cleared FIRST, outside the
+    -- error boundary below. A failed recompute rolls back only its own
+    -- subtransaction, so the post's admission rows are deleted and STAY
+    -- deleted — an edit whose eval errors can never leave the pre-edit
+    -- admission standing (the old single-block shape restored it on error).
+    -- The clear has its own fail-soft wrap: even a pathological caller
+    -- (unresolvable search_path, dropped table) must see a WARNING, never
+    -- an exception — a clear failure warns and continues into the recompute
+    -- below, whose wrap swallows the same failure and leaves the row set
+    -- empty.
+    BEGIN
+        DELETE FROM post_topic_admits WHERE uri = p_uri;
+    EXCEPTION WHEN OTHERS THEN
+        RAISE WARNING 'appview_eval_topic_admits clear failed for %: %', p_uri, SQLERRM;
+    END;
 
+    BEGIN
     IF appview_post_is_nsfw(p_uri) THEN
         RETURN;
     END IF;
@@ -195,9 +210,23 @@ BEGIN
                           WHERE k2.topic = x.topic AND k2.kind IN ('key','keyword','related'))
     )
     ON CONFLICT (topic, uri) DO NOTHING;
-EXCEPTION WHEN OTHERS THEN
-    -- Fail-soft contract: the admits machinery must never break ingest.
-    RAISE WARNING 'appview_eval_topic_admits skipped for %: %', p_uri, SQLERRM;
+    EXCEPTION WHEN OTHERS THEN
+        -- Fail-soft contract: the admits machinery must never break ingest.
+        -- Fail-stale: this handler's delete runs in the OUTER block, after
+        -- the failed inner subtransaction rolled back its own work — the
+        -- row set stays empty even when the recompute half-applied before
+        -- erroring (an outer-block delete would be rolled back WITH the
+        -- failing subtransaction and restore the pre-edit admissions).
+        -- Nested wrap: even this handler must fail soft — a delete that
+        -- errors is swallowed so the WARNING, not an exception, is all the
+        -- caller ever sees.
+        BEGIN
+            DELETE FROM post_topic_admits WHERE uri = p_uri;
+        EXCEPTION WHEN OTHERS THEN
+            NULL;
+        END;
+        RAISE WARNING 'appview_eval_topic_admits skipped for %: %', p_uri, SQLERRM;
+    END;
 END
 $$ LANGUAGE plpgsql;
 
@@ -260,6 +289,11 @@ CREATE OR REPLACE FUNCTION appview_posts_admits_row_fn() RETURNS trigger AS $$
 BEGIN
     IF TG_OP = 'UPDATE' AND OLD.text IS DISTINCT FROM NEW.text
        AND current_setting('appview.skip_stale_tag_sweep', true) IS DISTINCT FROM 'on' THEN
+        -- Lock order (deadlock contract): advisory FIRST, before the sweep
+        -- deletes tag rows (same order as the other tag writers; the sweep's
+        -- nested eval re-enters this advisory in-transaction). Scoped inside
+        -- the guard so plain INSERTs (bulk loads) never touch the lock.
+        PERFORM pg_advisory_xact_lock(1230640);
         DELETE FROM appview_post_tags t
         WHERE t.uri = NEW.uri
           AND t.tag NOT LIKE 'kw:%'
@@ -1778,6 +1812,11 @@ CREATE TRIGGER appview_posts_admits_row
 CREATE OR REPLACE FUNCTION appview_sync_post_tags(p_uri text, p_tags text[])
 RETURNS void AS $$
 BEGIN
+    -- Lock order (deadlock contract): advisory FIRST, before the tag
+    -- rewrite below (same order as appview_posts_admits_del_fn and the
+    -- recompute functions; the nested statement-trigger evals re-enter the
+    -- same advisory in this transaction).
+    PERFORM pg_advisory_xact_lock(1230640);
     DELETE FROM appview_post_tags
     WHERE uri = p_uri
       AND tag NOT LIKE 'kw:%'
@@ -1803,6 +1842,15 @@ $$ LANGUAGE plpgsql;
 -- DELETE below is belt-and-braces. Both fail-soft.
 CREATE OR REPLACE FUNCTION appview_posts_admits_del_fn() RETURNS trigger AS $$
 BEGIN
+    -- Lock order (deadlock contract): advisory FIRST, before the child-row
+    -- deletes below. This trigger runs inside the deleting transaction
+    -- while it holds row locks on `appview_posts`; taking the advisory
+    -- before touching `appview_post_tags` / `post_topic_admits` keeps the
+    -- canonical advisory -> table order against the recompute functions
+    -- (observed deadlock: a cleanup held child rows while a nested eval
+    -- queued on the advisory that a chunked recompute held while walking
+    -- those very rows). Re-entrant for nested evals in the same tx.
+    PERFORM pg_advisory_xact_lock(1230640);
     DELETE FROM appview_post_tags WHERE uri = OLD.uri;
     DELETE FROM post_topic_admits WHERE uri = OLD.uri;
     RETURN OLD;
@@ -1818,3 +1866,64 @@ CREATE TRIGGER appview_posts_admits_del
     AFTER DELETE ON appview_posts
     FOR EACH ROW
     EXECUTE FUNCTION appview_posts_admits_del_fn();
+
+-- Advisory gate (deadlock contract): every statement that deletes or updates
+-- `appview_posts` (admission-relevant columns) or `appview_post_tags` must
+-- hold the topic-admit advisory BEFORE the statement takes any row locks.
+-- Row triggers cannot guarantee this: ON DELETE CASCADE locks child rows
+-- (tags/admits) during the parent statement, before any trigger body runs,
+-- so a trigger-body advisory is still late (observed deadlock: cleanup
+-- deletes held child rows while their nested eval queued on the advisory
+-- that a chunked recompute held while walking those very rows). BEFORE
+-- STATEMENT runs before all row locks, making every caller (test cleanups,
+-- ingest deletes, ad-hoc psql) advisory-first against the recompute
+-- functions. Counter-only updates are exempt (column list) so engagement
+-- hot paths never touch the advisory; INSERTs are exempt because they only
+-- lock new rows, which cannot invert with the advisory walkers.
+CREATE OR REPLACE FUNCTION appview_topic_admit_gate() RETURNS trigger AS $$
+BEGIN
+    PERFORM pg_advisory_xact_lock(1230640);
+    RETURN NULL;
+END
+$$ LANGUAGE plpgsql;
+
+DROP TRIGGER IF EXISTS appview_posts_admit_gate ON appview_posts;
+CREATE TRIGGER appview_posts_admit_gate
+    BEFORE DELETE OR UPDATE OF uri, text, labels, embeds ON appview_posts
+    FOR EACH STATEMENT
+    EXECUTE FUNCTION appview_topic_admit_gate();
+
+DROP TRIGGER IF EXISTS appview_post_tags_admit_gate ON appview_post_tags;
+CREATE TRIGGER appview_post_tags_admit_gate
+    BEFORE DELETE OR UPDATE ON appview_post_tags
+    FOR EACH STATEMENT
+    EXECUTE FUNCTION appview_topic_admit_gate();
+
+-- Same gate on the remaining admission-vocabulary tables (the contract
+-- covers nsfs/kterms/admits/tags alike): direct DELETE/UPDATE on admits
+-- rows (e.g. test cleanups) or vocabulary rows must queue on the advisory
+-- before locking, against recompute functions that walk them while holding
+-- it. INSERT stays exempt (new rows cannot block an advisory holder).
+DROP TRIGGER IF EXISTS post_topic_admits_admit_gate ON post_topic_admits;
+CREATE TRIGGER post_topic_admits_admit_gate
+    BEFORE DELETE OR UPDATE ON post_topic_admits
+    FOR EACH STATEMENT
+    EXECUTE FUNCTION appview_topic_admit_gate();
+
+DROP TRIGGER IF EXISTS topic_key_terms_admit_gate ON topic_key_terms;
+CREATE TRIGGER topic_key_terms_admit_gate
+    BEFORE DELETE OR UPDATE ON topic_key_terms
+    FOR EACH STATEMENT
+    EXECUTE FUNCTION appview_topic_admit_gate();
+
+DROP TRIGGER IF EXISTS appview_nsfw_tags_admit_gate ON appview_nsfw_tags;
+CREATE TRIGGER appview_nsfw_tags_admit_gate
+    BEFORE DELETE OR UPDATE ON appview_nsfw_tags
+    FOR EACH STATEMENT
+    EXECUTE FUNCTION appview_topic_admit_gate();
+
+DROP TRIGGER IF EXISTS appview_adult_domains_admit_gate ON appview_adult_domains;
+CREATE TRIGGER appview_adult_domains_admit_gate
+    BEFORE DELETE OR UPDATE ON appview_adult_domains
+    FOR EACH STATEMENT
+    EXECUTE FUNCTION appview_topic_admit_gate();

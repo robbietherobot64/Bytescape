@@ -578,6 +578,19 @@ pub async fn sync_topic_terms(pool: &sqlx::PgPool) {
 /// seed (when new claim rows are inserted — see below).
 async fn seed_confidence_vocab(pool: &sqlx::PgPool) -> Result<(), sqlx::Error> {
     let mut tx = pool.begin().await?;
+    // Lock order (deadlock contract): the advisory goes FIRST in every
+    // multi-statement writer of the vocab/admits/tag tables, before any
+    // table lock. This transaction takes RowExclusiveLock on
+    // `topic_key_terms` / `appview_nsfw_tags` / `appview_adult_domains`
+    // mid-flight; a concurrent probe takes the advisory and then
+    // AccessExclusiveLock (TRUNCATE) on the NSFW tables — vocab writes
+    // before the advisory inverts that order and deadlocks against it
+    // (observed between a vocab resync and the NSFW-vocab probe test).
+    // Advisory-first on both sides makes every path advisory -> table, so
+    // the advisory serializes all writers and no inversion is possible.
+    sqlx::query("SELECT pg_advisory_xact_lock(1230640)")
+        .execute(&mut *tx)
+        .await?;
     // Claim rows: the tags a post can carry (`key`) and the keyword terms its
     // text can claim the topic through (`keyword`). `kterm` is the CLAIM form
     // — keywords stored bare; `kw:` is stripped by appview_topic_claim_term
@@ -1966,6 +1979,195 @@ mod tests {
             .expect("cleanup bfu3 fixture claims");
     }
 
+    /// (a) Eval-error fail-stale: when the recompute errors, the post's
+    /// admission rows must be deleted and STAY deleted — the pre-edit
+    /// admission must not survive the error (the old single-block eval
+    /// restored it via subtransaction rollback). Forcing mechanism, per the
+    /// owner's "rename post_topic_admits inside a transaction to force an
+    /// error": a whole-table rename was empirically ruled out (plpgsql
+    /// plans re-resolve the relation BY NAME on replan, so the rename breaks
+    /// the delete path too and the row set becomes unreachable — "not
+    /// admitted" could never be observed). `RENAME COLUMN created_at` on
+    /// `post_topic_admits` forces the same kind of schema error precisely
+    /// where the recompute fails (its INSERT names the column) while the
+    /// fail-stale delete (`DELETE … WHERE uri = p_uri`) stays operable. The
+    /// final ROLLBACK restores the column, keeping the shared test DB whole.
+    #[tokio::test]
+    async fn t_eval_error_leaves_post_not_admitted() {
+        let Some(pool) = crate::ap::testutil::connect_pool().await else { return };
+        pin_kw_repair_marker(&pool).await;
+        sync_topic_terms(&pool).await;
+        sqlx::query(
+            "INSERT INTO topic_key_terms (topic, kterm, kind) VALUES \
+             ('fsu4', 'ttu4', 'key'), ('fsu4', 'bbu4', 'related') \
+             ON CONFLICT (topic, kterm, kind) DO NOTHING",
+        )
+        .execute(&pool)
+        .await
+        .expect("insert fsu4 fixture claims");
+        let u = crate::ap::testutil::unique();
+        let uri = format!("https://conf.test/fs/{u}/1");
+        sqlx::query(
+            "INSERT INTO appview_posts (uri, cid, author_did, text, created_at) \
+             VALUES ($1, $2, $3, $4, now())",
+        )
+        .bind(&uri)
+        .bind(format!("cidfs-{u}"))
+        .bind(format!("did:plc:fs{u}"))
+        .bind("probe #ttu4")
+        .execute(&pool)
+        .await
+        .expect("insert fail-stale fixture post");
+        assert_eq!(
+            confidence_admit_count(&pool, "fsu4", &uri).await,
+            1,
+            "solo topic post must be admitted before the forced error"
+        );
+        // (a), owner's literal steps: the rename (here column-level) inside
+        // a transaction forces the eval error; the edit adds an outsider
+        // tag, which must leave the post NOT admitted afterwards.
+        let mut tx = pool.begin().await.expect("begin fail-stale tx");
+        // Lock-order contract (migration 123): every tx touching the nsfw/
+        // kterms/admits/tags tables takes the advisory recompute lock FIRST.
+        // The schema poke below grabs ACCESS EXCLUSIVE on an admits table
+        // before the trigger chain demands the advisory - take the advisory
+        // at the tx head so the poke serializes instead of deadlocking (ABBA)
+        // against concurrent advisory-first writers.
+        sqlx::query("SELECT pg_advisory_xact_lock(1230640)")
+            .execute(&mut *tx)
+            .await
+            .expect("take topic-admit recompute advisory lock first");
+        sqlx::query("ALTER TABLE post_topic_admits RENAME COLUMN created_at TO created_at_x")
+            .execute(&mut *tx)
+            .await
+            .expect("force recompute error via column rename");
+        sqlx::query("UPDATE appview_posts SET text = 'probe #ttu4 #bxu4' WHERE uri = $1")
+            .bind(&uri)
+            .execute(&mut *tx)
+            .await
+            .expect("edit post under forced eval error");
+        let post_error: i64 =
+            sqlx::query_scalar("SELECT count(*) FROM post_topic_admits WHERE uri = $1")
+                .bind(&uri)
+                .fetch_one(&mut *tx)
+                .await
+                .expect("query admits row set under the rename");
+        assert_eq!(
+            post_error, 0,
+            "forced eval error must leave the post's admits rows deleted (fail-stale)"
+        );
+        tx.rollback().await.expect("rollback rename + edit");
+        // The same edit on the clean path (schema restored) lands exactly the
+        // reject the edit demands (rule c) — pinning that the fail-stale empty
+        // row set is what the rule itself produces, not a false state.
+        sqlx::query("UPDATE appview_posts SET text = 'probe #ttu4 #bxu4' WHERE uri = $1")
+            .bind(&uri)
+            .execute(&pool)
+            .await
+            .expect("re-apply reject edit on the clean path");
+        assert_eq!(
+            confidence_any_admit_count(&pool, &uri).await,
+            0,
+            "the edit's demanded outcome is reject (rule c) — fail-stale matches the rule"
+        );
+        confidence_cleanup(&pool, vec![uri]).await;
+        sqlx::query("DELETE FROM topic_key_terms WHERE topic = 'fsu4'")
+            .execute(&pool)
+            .await
+            .expect("cleanup fsu4 fixture claims");
+    }
+
+    /// (b) Edit-to-reject fail-stale: same forced error, opposite edit. A
+    /// post admitted with T + R(T) is edited to drop the related tag (the
+    /// edit demands rejection under rule 1 — the literal claim tag alone is
+    /// gone from the text, so its swept tag row stops qualifying). The eval
+    /// errors mid-recompute; the fail-stale handler must still leave the
+    /// post NOT admitted — the pre-error admission must never be restored.
+    #[tokio::test]
+    async fn t_eval_error_edit_to_reject_leaves_not_admitted() {
+        let Some(pool) = crate::ap::testutil::connect_pool().await else { return };
+        pin_kw_repair_marker(&pool).await;
+        sync_topic_terms(&pool).await;
+        sqlx::query(
+            "INSERT INTO topic_key_terms (topic, kterm, kind) VALUES \
+             ('fsu5', 'ttu5', 'key'), ('fsu5', 'bbu5', 'related') \
+             ON CONFLICT (topic, kterm, kind) DO NOTHING",
+        )
+        .execute(&pool)
+        .await
+        .expect("insert fsu5 fixture claims");
+        let u = crate::ap::testutil::unique();
+        let uri = format!("https://conf.test/fs/{u}/2");
+        sqlx::query(
+            "INSERT INTO appview_posts (uri, cid, author_did, text, created_at) \
+             VALUES ($1, $2, $3, $4, now())",
+        )
+        .bind(&uri)
+        .bind(format!("cidfs-{u}"))
+        .bind(format!("did:plc:fs{u}"))
+        .bind("probe #ttu5 #bbu5")
+        .execute(&pool)
+        .await
+        .expect("insert edit-to-reject fixture post");
+        assert_eq!(
+            confidence_admit_count(&pool, "fsu5", &uri).await,
+            1,
+            "topic + related post must be admitted before the forced error"
+        );
+        let mut tx = pool.begin().await.expect("begin edit-to-reject tx");
+        // Lock-order contract (migration 123): every tx touching the nsfw/kterms/
+        // admits/tags tables takes the advisory recompute lock FIRST. The schema
+        // poke below grabs ACCESS EXCLUSIVE on an admits table before the trigger
+        // chain demands the advisory - take the advisory at the tx head so the
+        // poke serializes instead of deadlocking (ABBA) against concurrent
+        // advisory-first writers.
+        sqlx::query("SELECT pg_advisory_xact_lock(1230640)")
+            .execute(&mut *tx)
+            .await
+            .expect("take topic-admit recompute advisory lock first");
+        sqlx::query("ALTER TABLE post_topic_admits RENAME COLUMN created_at TO created_at_x")
+            .execute(&mut *tx)
+            .await
+            .expect("force recompute error via column rename");
+        // Drop the topic tag from the text: the row trigger's stale-tag sweep
+        // deletes its tag row (that DELETE is what fires the stmt trigger and
+        // the eval under the rename), so the edit's demanded outcome is
+        // "no topic claim left -> not admitted".
+        sqlx::query("UPDATE appview_posts SET text = 'probe #bbu5' WHERE uri = $1")
+            .bind(&uri)
+            .execute(&mut *tx)
+            .await
+            .expect("edit-to-reject under forced eval error");
+        let post_error: i64 =
+            sqlx::query_scalar("SELECT count(*) FROM post_topic_admits WHERE uri = $1")
+                .bind(&uri)
+                .fetch_one(&mut *tx)
+                .await
+                .expect("query admits row set under the rename");
+        assert_eq!(
+            post_error, 0,
+            "forced eval error on a reject-demanded edit must leave no admits rows (fail-stale)"
+        );
+        tx.rollback().await.expect("rollback rename + edit");
+        // Same edit on the clean path lands the reject the edit demands
+        // (rule 1: no literal claim tag left) — fail-stale matches the rule.
+        sqlx::query("UPDATE appview_posts SET text = 'probe #bbu5' WHERE uri = $1")
+            .bind(&uri)
+            .execute(&pool)
+            .await
+            .expect("re-apply edit-to-reject on the clean path");
+        assert_eq!(
+            confidence_any_admit_count(&pool, &uri).await,
+            0,
+            "the edit's demanded outcome is reject (rule 1)"
+        );
+        confidence_cleanup(&pool, vec![uri]).await;
+        sqlx::query("DELETE FROM topic_key_terms WHERE topic = 'fsu5'")
+            .execute(&pool)
+            .await
+            .expect("cleanup fsu5 fixture claims");
+    }
+
     /// Chunked driver recompute under the pre-gate simulation: 2001 posts
     /// stored with `appview.skip_admits='on'` carry tag rows but zero admits
     /// rows; `backfill_topic_admits_chunked` must walk the uri space in
@@ -2677,6 +2879,16 @@ mod tests {
         let u = crate::ap::testutil::unique();
         let uri = format!("at://did:plc:gfx{u}/app.bsky.feed.post/1");
         let mut tx = pool.begin().await.expect("begin fail-soft tx");
+// Lock-order contract (migration 123): every tx touching the nsfw/kterms/
+// admits/tags tables takes the advisory recompute lock FIRST. The schema
+// pokes below grab ACCESS EXCLUSIVE on those tables before the trigger
+// chain demands the advisory - take the advisory at the tx head so the
+// poke serializes instead of deadlocking (ABBA) against concurrent
+// advisory-first writers.
+sqlx::query("SELECT pg_advisory_xact_lock(1230640)")
+    .execute(&mut *tx)
+    .await
+    .expect("take topic-admit recompute advisory lock first");
         sqlx::query("SET LOCAL search_path = pg_catalog")
             .execute(&mut *tx)
             .await
