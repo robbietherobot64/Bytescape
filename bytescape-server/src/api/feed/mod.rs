@@ -3008,7 +3008,8 @@ fn fallback_topic_pred(topic_terms: &[String]) -> String {
     if topic_terms.is_empty() {
         return String::new();
     }
-    "AND EXISTS (SELECT 1 FROM appview_post_tags t WHERE t.uri = appview_posts.uri AND t.tag = ANY($1::text[]))".to_string()
+    // topic-confidence gate: non-topic tags pass through; topic claim rows require an admits row
+    "AND EXISTS (SELECT 1 FROM appview_post_tags t WHERE t.uri = appview_posts.uri AND t.tag = ANY($1::text[]) AND appview_topic_admitted(t.uri, t.tag))".to_string()
 }
 
 /// Interest-feed fallback query (`interest_feed`): the NSFW SQL pre-filter
@@ -3388,7 +3389,7 @@ async fn sources_feed_build(
             let tag_key = tag.to_lowercase();
             let candidates: Vec<String> = sqlx::query_as::<_, (String,)>(
                 r#"SELECT uri FROM appview_post_tags
-                   WHERE tag = $1
+                   WHERE tag = $1 AND appview_topic_admitted(uri, tag)
                    ORDER BY created_at DESC NULLS LAST
                    LIMIT 60"#,
             )
@@ -3744,10 +3745,10 @@ async fn fetch_popular_demotions(db: &sqlx::PgPool, posts: &[FeedPost]) -> sort:
                        WHERE created_at > now() - interval '24 hours'
                    ) AS posts_24h
             FROM appview_post_tags
-            WHERE tag IN (SELECT tag FROM appview_post_tags WHERE uri = ANY($1))
+            WHERE tag IN (SELECT tag FROM appview_post_tags WHERE uri = ANY($1) AND appview_topic_admitted(uri, tag))
             GROUP BY tag
         ) c ON c.tag = t.tag
-        WHERE t.uri = ANY($1)
+        WHERE t.uri = ANY($1) AND appview_topic_admitted(t.uri, t.tag)
         "#,
     )
     .bind(&uris)
@@ -4468,7 +4469,7 @@ async fn appview_search_multi_uncached(
         let futs = batch.iter().map(|tag| async move {
             sqlx::query_as::<_, (String, Option<chrono::DateTime<chrono::Utc>>)>(
                 r#"SELECT uri, created_at FROM appview_post_tags
-                   WHERE tag = $1
+                   WHERE tag = $1 AND appview_topic_admitted(uri, tag)
                    ORDER BY created_at DESC NULLS LAST
                    LIMIT $2"#,
             )
@@ -4573,7 +4574,7 @@ async fn appview_search_uncached(
     let tag_key = query.trim().trim_start_matches('#').to_lowercase();
     let candidates: Vec<String> = sqlx::query_as::<_, (String,)>(
         r#"SELECT uri FROM appview_post_tags
-           WHERE tag = $1
+           WHERE tag = $1 AND appview_topic_admitted(uri, tag)
            ORDER BY created_at DESC NULLS LAST
            LIMIT $2"#,
     )

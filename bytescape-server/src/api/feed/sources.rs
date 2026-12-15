@@ -624,7 +624,8 @@ pub async fn fetch_appview_by_platform(
         source_predicate,
     );
     if tags_param.is_some() {
-        cand_sql.push_str(" AND uri IN (SELECT uri FROM appview_post_tags WHERE tag = ANY($1))");
+        // topic-confidence gate: non-topic tags pass through; topic claim rows require an admits row
+        cand_sql.push_str(" AND uri IN (SELECT uri FROM appview_post_tags WHERE tag = ANY($1) AND appview_topic_admitted(uri, tag))");
     }
     cand_sql.push_str(&format!(" ORDER BY {} LIMIT ${limit_param}", sort.order_by()));
 
@@ -758,7 +759,7 @@ pub async fn fetch_appview_ap(
             async move {
                 sqlx::query_as::<_, (String, Option<chrono::DateTime<chrono::Utc>>)>(
                     r#"SELECT uri, created_at FROM appview_post_tags
-                       WHERE tag = $1
+                       WHERE tag = $1 AND appview_topic_admitted(uri, tag)
                        ORDER BY created_at DESC NULLS LAST
                        LIMIT $2"#,
                 )
@@ -939,7 +940,7 @@ async fn fetch_appview_hashtags_uncached(
             async move {
                 sqlx::query_as::<_, (String, Option<chrono::DateTime<chrono::Utc>>)>(
                     r#"SELECT uri, created_at FROM appview_post_tags
-                       WHERE tag = $1
+                       WHERE tag = $1 AND appview_topic_admitted(uri, tag)
                        ORDER BY created_at DESC NULLS LAST
                        LIMIT $2"#,
                 )
@@ -1247,7 +1248,7 @@ pub const GROUP_SCOPES: &[&str] = &["home", "following", "feeds", "hashtags", "s
 /// (tag, created_at) index). Group-pool restriction is the executor's own
 /// `group_actor_id IS NOT NULL` gate.
 const TAG_MATCH_WHERE: &str =
-    "AND EXISTS (SELECT 1 FROM appview_post_tags t WHERE t.uri = p.uri AND t.tag = ANY($2::text[]))";
+    "AND EXISTS (SELECT 1 FROM appview_post_tags t WHERE t.uri = p.uri AND t.tag = ANY($2::text[]) AND appview_topic_admitted(t.uri, t.tag))";
 
 /// The viewer's context for the group-scope query: followed author DIDs,
 /// interest tags, feed topic terms, and hashtag subscription tokens. Resolved
@@ -1603,7 +1604,7 @@ fn home_union_clause(
     }
     if !tags.is_empty() {
         branches.push(format!(
-            "(EXISTS (SELECT 1 FROM appview_post_tags t WHERE t.uri = p.uri AND t.tag = ANY(${bind_idx}::text[])))"
+            "(EXISTS (SELECT 1 FROM appview_post_tags t WHERE t.uri = p.uri AND t.tag = ANY(${bind_idx}::text[]) AND appview_topic_admitted(t.uri, t.tag)))"
         ));
         terms.extend(tags.iter().cloned());
     }

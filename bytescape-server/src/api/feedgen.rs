@@ -43,7 +43,7 @@ pub static TOPICS: &[TopicDef] = &[
     TopicDef { rkey: "ska", name: "Ska", description: "Ska, ska-punk, two-tone, and the whole rude world", tags: &["ska", "skacore", "skapunk", "twotone", "ska2tone"], keywords: &["ska", "skanking"] },
     TopicDef { rkey: "hardcore", name: "Hardcore", description: "Hardcore punk and heavy breakdowns", tags: &["hardcore", "hardcorepunk", "hxc", "beatdown"], keywords: &["hardcore"] },
     TopicDef { rkey: "metal", name: "Metal", description: "Metal across all subgenres", tags: &["metal", "heavymetal", "metalmusic"], keywords: &["metal"] },
-    TopicDef { rkey: "death-metal", name: "Death Metal", description: "Death metal and its brutal descendants", tags: &["deathmetal", "deathmetal, brutaldeath", "osdm"], keywords: &["death metal"] },
+    TopicDef { rkey: "death-metal", name: "Death Metal", description: "Death metal and its brutal descendants", tags: &["deathmetal", "brutaldeath", "osdm"], keywords: &["death metal"] },
     TopicDef { rkey: "black-metal", name: "Black Metal", description: "Black metal, raw and atmospheric", tags: &["blackmetal", "atmosphericblack", "rawblack"], keywords: &["black metal"] },
     TopicDef { rkey: "doom", name: "Doom", description: "Doom, stoner, and sludge — slow and heavy", tags: &["doom", "doommetal", "stonerdoom", "sludge"], keywords: &["doom", "stoner rock"] },
     TopicDef { rkey: "thrash", name: "Thrash", description: "Thrash metal and speed", tags: &["thrash", "thrashmetal", "speedmetal"], keywords: &["thrash"] },
@@ -63,7 +63,7 @@ pub static TOPICS: &[TopicDef] = &[
     TopicDef { rkey: "grunge", name: "Grunge", description: "Grunge and 90s alternative heaviness", tags: &["grunge", "90srock", "alternativerock"], keywords: &["grunge"] },
     TopicDef { rkey: "garage", name: "Garage", description: "Garage rock and raw energy", tags: &["garage", "garagerock", "garagerockrevival"], keywords: &["garage rock"] },
     TopicDef { rkey: "psych-rock", name: "Psych Rock", description: "Psychedelic rock and mind-expanding jams", tags: &["psychrock", "psychedelic", "psych", "krautrock"], keywords: &["psychedelic rock", "psych rock"] },
-    TopicDef { rkey: "folk-punk", name: "Folk Punk", description: "Folk punk and acoustic rebellion", tags: &["folkpunk", "folkpunk", "anarchopunk"], keywords: &["folk punk", "folk-punk"] },
+    TopicDef { rkey: "folk-punk", name: "Folk Punk", description: "Folk punk and acoustic rebellion", tags: &["folkpunk", "anarchopunk"], keywords: &["folk punk", "folk-punk"] },
     TopicDef { rkey: "rockabilly", name: "Rockabilly", description: "Rockabilly, psychobilly, and roots rock", tags: &["rockabilly", "psychobilly", "rootsrock"], keywords: &["rockabilly"] },
     TopicDef { rkey: "rock", name: "Rock", description: "Rock and roll, broadly", tags: &["rock", "rocknroll", "rockandroll"], keywords: &["rock"] },
     TopicDef { rkey: "jazz", name: "Jazz", description: "Jazz in all its eras and styles", tags: &["jazz", "jazzmusic", "bebop", "freejazz"], keywords: &["jazz"] },
@@ -330,6 +330,68 @@ pub fn find_topic(rkey: &str) -> Option<&'static TopicDef> {
     TOPICS.iter().find(|t| t.rkey == rkey)
 }
 
+/// Related-tag sets R(T) per topic (topic-hashtag-sets.md §4: 46 curated bullets
+/// + 9 hyphen-variant rows). Keyed by TopicDef `rkey`. `ink` is deliberately
+/// absent from `tattoos` (owner 2026-12-15). DB `topic_key_terms` 'related'
+/// rows seed from this once (ON CONFLICT DO NOTHING) - owner edits live in the DB.
+pub static TOPIC_RELATED_SETS: &[(&str, &[&str])] = &[
+("astronomy", &["telescope", "stargazing", "space", "science", "nightsky", "nasa", "astrophotography", "astrophysics"]),
+("atheism", &["god", "faith", "religion", "atheist", "science", "secular", "humanism"]),
+("beer", &["craftbeer", "bskybeer", "ale", "brewing", "homebrew", "drinklocal"]),
+("buddhism", &["zen", "buddha", "dharma", "meditation", "dhamma", "mindfulness", "theravada", "buddhistquotes", "sangha", "vipassana"]),
+("camping", &["outdoor", "outdoors", "hiking", "backpacking", "travel", "rv", "tent", "vanlife"]),
+("cats", &["catsofbluesky", "catsofmastodon", "caturday", "cat", "catsky", "pets", "mastocats", "kittens"]),
+("chiptune", &["c64", "zxspectrum", "vgm", "8bit", "chipmusic", "demoscene"]),
+("climate", &["climatechange", "environment", "globalwarming", "climatecrisis", "climateaction", "sustainability"]),
+("comics", &["comicbooks", "webcomics", "comicstrips", "marvel", "manga", "indiecomics"]),
+("diy", &["electronics", "homeimprovement", "tools", "woodworking", "powertools", "crafts", "3dprinting"]),
+("dogs", &["dogsofbluesky", "dog", "dogsofmastodon", "pets", "puppy"]),
+("emo", &["goth", "alt", "music", "punk", "postpunk", "newwave"]),
+("experimental", &["music", "ambient", "electronic", "noise", "experimentalmusic"]),
+("fantasy", &["scifi", "art", "books", "booksky", "dnd", "ttrpg", "rpg", "fantasyart"]),
+("fediverse", &["mastodon", "activitypub", "statistics", "misskey", "pixelfed", "peertube", "fedihelp", "socialmedia", "opensource"]),
+("funk", &["soul", "jazz", "vinyl", "hiphop", "funkmusic", "soulmusic", "disco", "raregroove"]),
+("gardening", &["garden", "bloomscrolling", "flowers", "plants", "lawncare", "horticulture", "growyourown", "vegetablegarden", "houseplants"]),
+("hardware", &["gazewire", "technology", "quantumcomputing", "linux", "nvidia", "tools", "semiconductors", "tech", "diy", "opensource", "repair", "pcbuild"]),
+("hiking", &["nature", "photography", "camping", "outdoors", "forest", "landscapephotography", "travel", "mountains", "trails", "backpacking", "hike"]),
+("homesteading", &["farmlife", "gardening", "offgrid", "backyardchickens", "countrylife", "prepping", "farming", "chickens"]),
+("knitting", &["crochet", "handmade", "knit", "yarn", "crafts", "fiberarts", "sewing", "textiles", "knitwear"]),
+("meditation", &["mindfulness", "yoga", "spirituality", "meditate", "spiritualawakening", "consciousness", "awakening", "zen", "calm", "mentalhealth"]),
+("memes", &["funny", "meme", "humor", "memesdaily", "comedy", "shitpost", "dankmemes", "relatable", "jokes"]),
+("minimalism", &["photography", "art", "blackandwhite", "monochrome", "homeorganization", "declutter", "minimalist", "cleanhome", "homedecor"]),
+("nutrition", &["health", "wellness", "diet", "food", "fitness", "guthealth", "cooking", "vitamins", "protein", "healthyeating"]),
+("paganism", &["pagan", "pagansky", "witchsky", "occultsky", "magick", "animism", "witch", "hermeticism", "occultism", "witchcraft", "divination", "tarot"]),
+("polyamory", &["enm", "ethicalnonmonogamy", "nonmonogamy", "poly", "polycule", "openrelationships", "swinging", "queer", "romance", "romanticlandia", "polyamorous", "consensualnonmonogamy"]),
+("programming", &["coding", "python", "javascript", "linux", "datascience", "reactjs", "machinelearning", "java", "golang", "webdev", "rust", "software"]),
+("punk", &["punkrock", "music", "punks", "rock", "postpunk", "hardcore", "newwave", "metal", "ska", "streetpunk", "punkmusic", "skapunk"]),
+("rpgs", &["rpgpdfspotlight", "ttrpgs", "games", "boardgames", "cardgames", "ttrpg", "dungeonsanddragons", "gamer", "dnd", "rpg", "storygames", "pathfinder"]),
+("rust", &["rustlang", "opensource", "linux", "programming", "ai", "python", "infosec", "foss", "github", "webdev", "software"]),
+("ska", &["skapunk", "punk", "punkrock", "2tone", "metal", "reggae", "oi", "skacore", "punksky", "twotone", "rocksteady", "hardcore"]),
+("space", &["astronomy", "science", "telescope", "nightsky", "stargazing", "nasa", "astrophotography", "stars", "galaxy", "spaceflight", "spacex"]),
+("spirituality", &["consciousness", "meditation", "faith", "god", "spiritualawakening", "spiritual", "mindfulness", "yoga", "soul", "manifestation"]),
+("sustainability", &["greenliving", "climatechange", "environment", "climate", "renewableenergy", "eco", "greenenergy", "cleanenergy", "recycling", "sustainableliving"]),
+("tabletop", &["miniatures", "wargames", "rpg", "ttrpg", "boardgames", "dnd", "battlemech", "wargaming", "tabletopgames", "fantasy", "dndminiatures"]),
+("tattoos", &["alternative", "alt", "tattoosister", "tattoo", "tattoosky", "inked", "pierced", "piercings", "piercing", "tattooart", "bodymodification"]),
+("tea", &["coffee", "gongfutea", "chinesetea", "teasky", "teapot", "matcha", "teacup", "japanesetea", "infuser", "teatime"]),
+("thrifting", &["shopsmall", "vinted", "goodwill", "thrift", "thrifted", "thriftstore", "thrifthaul", "secondhand", "fashion", "shopping", "upcycle", "clothing", "preloved"]),
+("tiny-houses", &["prefab", "architecture", "caravan", "designs", "logcabin", "containerliving", "solarpanels", "rainwater"]),
+("vanlife", &["camping", "campinglife", "offgrid", "travel", "roadtrip", "rv", "campervan", "rvlife", "skoolie", "vanconversion", "motorhome", "outdoors"]),
+("vegan", &["plantbased", "vegetarian", "veganfood", "govegan", "animalrights", "dairyfree", "veganrecipes", "recipes", "veganism", "crueltyfree", "foodsky", "vegansky"]),
+("webdev", &["frontend", "ai", "javascript", "css", "development", "programming", "html", "opensource", "webdesign", "coding", "typescript", "accessibility"]),
+("woodworking", &["diy", "homeimprovement", "construction", "wood", "powertools", "woodwork", "carpentry", "tools", "cnc", "woodcarving", "joinery", "handmade"]),
+("yoga", &["meditation", "fitness", "workout", "flexibility", "pilates", "wellness", "asana", "yogalife", "namaste", "breathwork", "mindfulness"]),
+("zero-waste", &["sustainability", "sustainableliving", "plasticfree", "ecofriendly", "circularreconomy", "foodwaste", "reuse", "climatechange", "lowwaste", "byo", "refill", "minimalism"]),
+("3d-printing", &["3dprinter", "3dprints", "fdm", "resin", "slicer", "prusa", "bambulalabs", "cad", "makers"]),
+("folk-punk", &["music", "punk", "punkrock", "folk", "acoustic", "folkpunkshows", "acpunk", "diypunk"]),
+("game-dev", &["indiedev", "gamedevelopment", "gameart", "pixelart", "godot", "unity", "unrealengine", "screenshotsaturday", "steam", "itchdev"]),
+("game-music", &["vgm", "videogamemusic", "soundtrack", "ost", "chiptune", "gameaudio", "vgmusic", "retro", "sfx", "compose"]),
+("nintendo-switch", &["nintendo", "switch", "zelda", "metroid", "nintendogaming", "eshop", "indiedev", "retro", "gamecollection", "octopath"]),
+("pc-gaming", &["pcgames", "gaming", "pc", "pcbuild", "gamedev", "steam", "pcgamingmastodon", "hardware", "gamer", "rog", "linuxgaming"]),
+("retro-gaming", &["retrogames", "arcade", "nes", "snes", "sega", "amiga", "crt", "crtgaming", "retrocomputing", "gamecollection", "pixelart"]),
+("sci-fi", &["sciencefiction", "booksky", "sff", "speculativefiction", "fantasy", "asimov", "starwars", "starwarsbooks", "spaceopera", "reading"]),
+("vinyl-records", &["nowspinning", "vinylcommunity", "recordplayer", "turntable", "hifi", "nowplaying", "records", "hiphop", "jazz", "collection"]),
+];
+
 /// Interest-picker ids that alias to an existing topic rkey. Topic rkeys are
 /// the published generator names — they are never renamed once followed.
 const INTEREST_ALIASES: &[(&str, &str)] = &[
@@ -468,6 +530,12 @@ pub async fn sync_topic_terms(pool: &sqlx::PgPool) {
         tracing::warn!("kw_regex sync failed: {}", e);
         return;
     }
+    // Topic-confidence vocabulary (migration 123): one transaction seeds
+    // every claim/related/NSFW-policy table the admission rule reads.
+    if let Err(e) = seed_confidence_vocab(pool).await {
+        tracing::warn!("topic confidence vocab sync failed: {}", e);
+        return;
+    }
     // Keyword rows are derived data; re-derive whenever the regex changes
     // (vocabulary edit) OR the rule-version prefix changes. The marker value
     // is "vN|<regex>", so a threshold-rule change alone (migration 118:
@@ -498,6 +566,140 @@ pub async fn sync_topic_terms(pool: &sqlx::PgPool) {
     tracing::info!("[FEEDGEN] synced {} topic keyword terms", terms.len());
 }
 
+/// Topic-confidence vocabulary (migration 123): one transaction seeds the
+/// claim rows (`topic_key_terms` 'key' from each TopicDef tag and 'keyword'
+/// from each keyword — boot-owned, so a vocabulary edit re-seeds), the
+/// curated 'related' rows from `TOPIC_RELATED_SETS` (ON CONFLICT DO NOTHING
+/// — the DB becomes authoritative after first seed, so owner edits live in
+/// the DB and are never overwritten here), and the NSFW policy tables
+/// (`appview_nsfw_tags` / `appview_adult_domains`), exact-resynced from the
+/// Rust consts every boot. The one-time backfill for posts stored before
+/// this migration runs automatically inside the first boot's vocabulary
+/// seed (when new claim rows are inserted — see below).
+async fn seed_confidence_vocab(pool: &sqlx::PgPool) -> Result<(), sqlx::Error> {
+    let mut tx = pool.begin().await?;
+    // Claim rows: the tags a post can carry (`key`) and the keyword terms its
+    // text can claim the topic through (`keyword`). `kterm` is the CLAIM form
+    // — keywords stored bare; `kw:` is stripped by appview_topic_claim_term
+    // at claim time.
+    let mut claims: Vec<(String, String, &'static str)> = Vec::new();
+    for t in TOPICS {
+        for tag in t.tags {
+            claims.push((t.rkey.to_string(), tag.to_lowercase(), "key"));
+        }
+        for kw in t.keywords {
+            claims.push((t.rkey.to_string(), kw.to_lowercase(), "keyword"));
+        }
+    }
+    claims.sort();
+    claims.dedup();
+    let claims_added = sqlx::query(
+        "INSERT INTO topic_key_terms (topic, kterm, kind) \
+         SELECT * FROM unnest($1::text[], $2::text[], $3::text[]) \
+         ON CONFLICT (topic, kterm, kind) DO NOTHING",
+    )
+    .bind(claims.iter().map(|c| c.0.clone()).collect::<Vec<_>>())
+    .bind(claims.iter().map(|c| c.1.clone()).collect::<Vec<_>>())
+    .bind(claims.iter().map(|c| c.2).collect::<Vec<_>>())
+    .execute(&mut *tx)
+    .await?
+    .rows_affected();
+    // Related sets: resolve each key against TOPICS; a set whose key matches
+    // no topic warns and skips rather than poisoning the vocabulary.
+    for (topic, tags) in TOPIC_RELATED_SETS {
+        if find_topic(topic).is_none() {
+            tracing::warn!("related set for unknown topic {:?}; skipped", topic);
+            continue;
+        }
+        let list: Vec<String> = tags.iter().map(|t| t.to_lowercase()).collect();
+        sqlx::query(
+            "INSERT INTO topic_key_terms (topic, kterm, kind) \
+             SELECT $1, unnest($2::text[]), 'related' \
+             ON CONFLICT DO NOTHING",
+        )
+        .bind(*topic)
+        .bind(&list)
+        .execute(&mut *tx)
+        .await?;
+    }
+    // NSFW policy: exact resync from the Rust consts. The tag superset is
+    // NSFW_TAGS (leading # stripped) + first label of each adult-site domain
+    // + each dot-label of each blocked fediverse instance; `is_nsfw_tag`
+    // encapsulates the adult-site-hashtag + NSFW_TAGS membership rules, so
+    // filtering the superset through it is faithful.
+    let mut nsfw: Vec<String> = Vec::new();
+    for tag in crate::api::feed::filter::NSFW_TAGS {
+        nsfw.push(tag.trim_start_matches('#').to_lowercase());
+    }
+    for domain in crate::api::feed::filter::ADULT_SITE_DOMAINS {
+        if let Some(first) = domain.split('.').next() {
+            nsfw.push(first.to_lowercase());
+        }
+    }
+    for entry in crate::api::feed::filter::ADULT_FEDIVERSE_INSTANCES {
+        for label in entry.split('.') {
+            nsfw.push(label.to_lowercase());
+        }
+    }
+    nsfw.retain(|n| crate::api::feed::filter::is_nsfw_tag(n));
+    nsfw.sort();
+    nsfw.dedup();
+    sqlx::query("DELETE FROM appview_nsfw_tags")
+        .execute(&mut *tx)
+        .await?;
+    sqlx::query(
+        "INSERT INTO appview_nsfw_tags (tag) SELECT unnest($1::text[]) ON CONFLICT DO NOTHING",
+    )
+    .bind(&nsfw)
+    .execute(&mut *tx)
+    .await?;
+    let mut domains: Vec<String> = crate::api::feed::filter::ADULT_SITE_DOMAINS
+        .iter()
+        .map(|d| d.to_string())
+        .collect();
+    domains.extend(
+        crate::api::feed::filter::ADULT_FEDIVERSE_INSTANCES
+            .iter()
+            .map(|d| d.to_string()),
+    );
+    domains.sort();
+    domains.dedup();
+    sqlx::query("DELETE FROM appview_adult_domains")
+        .execute(&mut *tx)
+        .await?;
+    sqlx::query(
+        "INSERT INTO appview_adult_domains (domain) \
+         SELECT unnest($1::text[]) ON CONFLICT DO NOTHING",
+    )
+    .bind(&domains)
+    .execute(&mut *tx)
+    .await?;
+    // One-time backfill of admits for posts stored before migration 123
+    // (owner acceptance item): runs in this same transaction whenever the
+    // seed publishes NEW claim rows (first boot / a topic is added) or the
+    // claim vocabulary exists but `post_topic_admits` is still empty, so
+    // admits flip atomically with the vocabulary change. Related-set or
+    // NSFW-policy edits publish no new claim rows -> recompute manually via
+    // `SELECT appview_backfill_topic_admits(<topic>);` (see migration 123
+    // header). kw repair also auto-recomputes.
+    let backfill_needed = claims_added > 0
+        || sqlx::query_scalar::<_, i32>(
+            "SELECT CASE WHEN EXISTS (SELECT 1 FROM topic_key_terms) \
+                   AND NOT EXISTS (SELECT 1 FROM post_topic_admits) \
+                 THEN 1 ELSE 0 END",
+        )
+        .fetch_one(&mut *tx)
+        .await?
+        > 0;
+    if backfill_needed {
+        let n: i64 = sqlx::query_scalar("SELECT appview_backfill_topic_admits()")
+            .fetch_one(&mut *tx)
+            .await?;
+        tracing::info!("FEEDGEN: one-time topic-admit backfill recomputed: {} rows", n);
+    }
+    tx.commit().await
+}
+
 /// Bump when the kw: row derivation RULE changes (not merely the regex
 /// text): the repair marker is `"vN|" + regex`, so a rule change alone
 /// mismatches the stored marker and self-triggers repair on the first boot
@@ -519,11 +721,42 @@ const KW_RULE_VERSION: &str = "v118";
 /// rows older than 7 days are never read by the feed, so nothing else needs
 /// a backfill.
 async fn repair_kw_rows(pool: &sqlx::PgPool, re: &str, marker: &str) {
+    // One dedicated connection for the entire repair, carrying a SESSION-level
+    // `appview.skip_admits = 'on'` (NOT SET LOCAL: each day chunk is a
+    // separate implicit transaction, so a tx-scoped SET would die at the
+    // first COMMIT). While the GUC is set, migration 123's statement trigger
+    // on appview_post_tags skips the per-uri topic-admission recompute that
+    // the bulk `DELETE ... tag LIKE 'kw:%'` plus day-chunked re-INSERT would
+    // otherwise fire for every touched uri in every chunk. On completion one
+    // `appview_backfill_topic_admits()` pass recomputes admits over the
+    // final tag state — exactly once instead of per-uri per-chunk. Any early
+    // exit RESETs the GUC first so the pooled connection is never reused
+    // with skip_admits still set.
+    let mut conn = match pool.acquire().await {
+        Ok(c) => c,
+        Err(e) => {
+            tracing::warn!("kw repair could not acquire a connection: {}", e);
+            return;
+        }
+    };
+    if let Err(e) = sqlx::query("SET appview.skip_admits = 'on'")
+        .execute(&mut *conn)
+        .await
+    {
+        tracing::warn!("kw repair could not set appview.skip_admits: {}", e);
+        return;
+    }
     if let Err(e) = sqlx::query("DELETE FROM appview_post_tags WHERE tag LIKE 'kw:%'")
-        .execute(pool)
+        .execute(&mut *conn)
         .await
     {
         tracing::warn!("kw row purge failed: {}", e);
+        if let Err(e) = sqlx::query("RESET appview.skip_admits")
+            .execute(&mut *conn)
+            .await
+        {
+            tracing::warn!("kw repair skip_admits reset failed: {}", e);
+        }
         return;
     }
     for day in 0..7 {
@@ -554,25 +787,57 @@ async fn repair_kw_rows(pool: &sqlx::PgPool, re: &str, marker: &str) {
         )
         .bind(re)
         .bind(day)
-        .execute(pool)
+        .execute(&mut *conn)
         .await;
         match inserted {
             Ok(r) => tracing::info!("[FEEDGEN] kw repair day {day}: {} rows", r.rows_affected()),
             Err(e) => {
                 tracing::warn!("kw row re-derive failed (day {day}): {e}");
+                if let Err(e) = sqlx::query("RESET appview.skip_admits")
+                    .execute(&mut *conn)
+                    .await
+                {
+                    tracing::warn!("kw repair skip_admits reset failed: {}", e);
+                }
                 return;
             }
         }
         tokio::time::sleep(std::time::Duration::from_millis(200)).await;
     }
-    // Written only after every day chunk succeeded: a crash mid-repair leaves
-    // the marker stale, so the next boot re-runs the whole repair.
+    // Repair complete: recompute topic admits over the repaired tag state
+    // exactly once, then release the session GUC before the connection
+    // returns to the pool. A failed backfill leaves admits stale, so it
+    // aborts BEFORE the marker write: the next boot re-runs the whole
+    // repair (chunk rows are ON CONFLICT DO NOTHING idempotent), keeping
+    // the crash-safe marker contract — marker only after full success.
+    if let Err(e) = sqlx::query("SELECT appview_backfill_topic_admits()")
+        .execute(&mut *conn)
+        .await
+    {
+        tracing::warn!("kw repair topic-admit backfill failed: {}", e);
+        if let Err(e) = sqlx::query("RESET appview.skip_admits")
+            .execute(&mut *conn)
+            .await
+        {
+            tracing::warn!("kw repair skip_admits reset failed: {}", e);
+        }
+        return;
+    }
+    if let Err(e) = sqlx::query("RESET appview.skip_admits")
+        .execute(&mut *conn)
+        .await
+    {
+        tracing::warn!("kw repair skip_admits reset failed: {}", e);
+    }
+    // Written only after every day chunk AND the admit backfill succeeded: a
+    // crash mid-repair leaves the marker stale, so the next boot re-runs the
+    // whole repair.
     if let Err(e) = sqlx::query(
         "INSERT INTO appview_feed_settings (key, value) VALUES ('kw_rows_repaired', $1) \
          ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value",
     )
     .bind(marker)
-    .execute(pool)
+    .execute(&mut *conn)
     .await
     {
         tracing::warn!("kw repair marker failed: {}", e);
@@ -860,9 +1125,11 @@ pub async fn query_feed_rows(
     let mut first_err: Option<sqlx::Error> = None;
     for batch in terms.chunks(32) {
         let futs = batch.iter().map(|tag| async move {
+            // topic-confidence gate: a tag row is dropped unless some topic claiming that term admits the post; non-topic tags pass through
             sqlx::query_as::<_, (String, Option<chrono::DateTime<chrono::Utc>>)>(
                 r#"SELECT uri, created_at FROM appview_post_tags
                    WHERE tag = $1 AND created_at > now() - interval '7 days'
+                     AND appview_topic_admitted(uri, tag)
                    ORDER BY created_at DESC NULLS LAST
                    LIMIT $2"#,
             )
@@ -1159,6 +1426,76 @@ pub fn routes() -> Router<AppState> {
 mod tests {
     use super::*;
 
+    /// Pin the kw-repair marker to the current versioned value
+    /// ("vN|<regex>") BEFORE sync_topic_terms so its stale-marker spawn of
+    /// repair_kw_rows — whose global kw: purge races sibling tests — never
+    /// fires. Same rationale as kw_threshold_gates_idioms_but_not_hashtags.
+    async fn pin_kw_repair_marker(pool: &sqlx::PgPool) {
+        let mut kw_terms: Vec<String> = TOPICS
+            .iter()
+            .flat_map(|t| t.keywords.iter().map(|x| x.to_lowercase()))
+            .collect();
+        kw_terms.sort();
+        kw_terms.dedup();
+        let re = kw_regex(&kw_terms);
+        sqlx::query(
+            "INSERT INTO appview_feed_settings (key, value) VALUES ('kw_rows_repaired', $1) \
+             ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value",
+        )
+        .bind(format!("{KW_RULE_VERSION}|{re}"))
+        .execute(pool)
+        .await
+        .expect("pin kw repair marker");
+    }
+
+    /// Ingest a probe post the way the appview consumer does: an
+    /// appview_posts INSERT, which fires the 064 hashtag extractor and the
+    /// migration-123 admission triggers end to end.
+    async fn confidence_insert_post(
+        pool: &sqlx::PgPool,
+        uri: &str,
+        cid: &str,
+        did: &str,
+        text: &str,
+        labels_json: Option<&str>,
+    ) {
+        sqlx::query(
+            "INSERT INTO appview_posts (uri, cid, author_did, text, labels, created_at) \
+             VALUES ($1, $2, $3, $4, $5::jsonb, now())",
+        )
+        .bind(uri)
+        .bind(cid)
+        .bind(did)
+        .bind(text)
+        .bind(labels_json)
+        .execute(pool)
+        .await
+        .expect("insert confidence probe post");
+    }
+
+    async fn confidence_cleanup(pool: &sqlx::PgPool, uris: Vec<String>) {
+        // Posts first: migration 123's posts trigger is INSERT/UPDATE-only,
+        // so no recompute fires here. Tag rows next (the statement-level
+        // recompute finds no post and is a no-op), then a final admits scrub
+        // so zero residue survives regardless of eval behavior on missing
+        // posts.
+        sqlx::query("DELETE FROM appview_posts WHERE uri = ANY($1)")
+            .bind(&uris)
+            .execute(pool)
+            .await
+            .expect("cleanup probe posts");
+        sqlx::query("DELETE FROM appview_post_tags WHERE uri = ANY($1)")
+            .bind(&uris)
+            .execute(pool)
+            .await
+            .expect("cleanup probe tag rows");
+        sqlx::query("DELETE FROM post_topic_admits WHERE uri = ANY($1)")
+            .bind(&uris)
+            .execute(pool)
+            .await
+            .expect("cleanup probe admit rows");
+    }
+
     #[test]
     fn topic_lookup_by_rkey() {
         assert!(find_topic("punk").is_some());
@@ -1420,6 +1757,458 @@ mod tests {
             .bind(&tagged_uri)
             .execute(&pool)
             .await;
+    }
+
+    // ---- Topic-confidence admission rule (migration 123) regression tests ----
+    // Every DB-backed case runs sync_topic_terms first (seeds topic_key_terms
+    // key/keyword/related rows and the NSFW policy tables), with the kw-repair
+    // marker pinned beforehand so no spawned repair's global kw: purge races
+    // these assertions.
+
+    async fn confidence_admit_count(pool: &sqlx::PgPool, topic: &str, uri: &str) -> i64 {
+        sqlx::query_scalar::<_, i64>(
+            "SELECT count(*) FROM post_topic_admits WHERE topic = $1 AND uri = $2",
+        )
+        .bind(topic)
+        .bind(uri)
+        .fetch_one(pool)
+        .await
+        .expect("count admits rows")
+    }
+
+    async fn confidence_any_admit_count(pool: &sqlx::PgPool, uri: &str) -> i64 {
+        sqlx::query_scalar::<_, i64>("SELECT count(*) FROM post_topic_admits WHERE uri = $1")
+            .bind(uri)
+            .fetch_one(pool)
+            .await
+            .expect("count all admits rows for uri")
+    }
+
+    /// Backfill covers posts stored BEFORE migration 123: posts inserted
+    /// under `SET LOCAL appview.skip_admits='on'` (tags land, admits eval is
+    /// skipped — exactly the shape of pre-migration data) must be admitted
+    /// by a single `appview_backfill_topic_admits()` call with the same
+    /// (a)/(b)/(c)/NSFW outcomes the live triggers give. Fixture vocabulary
+    /// is foreign (`bfu3`/`ttu3`/`bbu3`/`bxu3`) so sibling tests' topics and
+    /// URIs are untouched.
+    #[tokio::test]
+    async fn t_backfill_covers_preexisting_posts() {
+        let Some(pool) = crate::ap::testutil::connect_pool().await else { return };
+        // Foreign fixture vocabulary claimed before the posts so the
+        // backfill's claim join has rows to match (same shape
+        // sync_topic_terms seeds for real topics).
+        sqlx::query(
+            "INSERT INTO topic_key_terms (topic, kterm, kind) VALUES \
+             ('bfu3', 'ttu3', 'key'), ('bfu3', 'bbu3', 'related') \
+             ON CONFLICT (topic, kterm, kind) DO NOTHING",
+        )
+        .execute(&pool)
+        .await
+        .expect("insert bfu3 fixture claims");
+        let u = crate::ap::testutil::unique();
+        let mk = |i: u8| format!("https://conf.test/bf/{u}/{i}");
+        let (alone, paired, extra, nsfw) = (mk(1), mk(2), mk(3), mk(4));
+        let uris = vec![alone.clone(), paired.clone(), extra.clone(), nsfw.clone()];
+        // Pre-migration simulation: posts + extracted tags land inside one
+        // tx whose admits eval is GUC-skipped, so `post_topic_admits` looks
+        // exactly like data stored before migration 123.
+        let mut tx = pool.begin().await.expect("begin pre-gate fixture tx");
+        sqlx::query("SET LOCAL appview.skip_admits='on'")
+            .execute(&mut *tx)
+            .await
+            .expect("skip admits eval for pre-gate inserts");
+        for (i, uri, text, labels) in [
+            (1u8, alone.as_str(), "probe #ttu3", None),
+            (2, paired.as_str(), "probe #ttu3 #bbu3", None),
+            (3, extra.as_str(), "probe #ttu3 #bxu3", None),
+            // Claim-clean tags + an nsfw label: the zero-row outcome below
+            // can only come from the backfill's NSFW short-circuit, never
+            // from rule (c).
+            (4, nsfw.as_str(), "probe #ttu3 #bbu3", Some(r#"["nsfw"]"#)),
+        ] {
+            sqlx::query(
+                "INSERT INTO appview_posts (uri, cid, author_did, text, labels, created_at) \
+                 VALUES ($1, $2, $3, $4, $5::jsonb, now())",
+            )
+            .bind(uri)
+            .bind(format!("cid{u}-{i}"))
+            .bind(format!("did:plc:bf{u}"))
+            .bind(text)
+            .bind(labels)
+            .execute(&mut *tx)
+            .await
+            .expect("insert pre-gate fixture post");
+        }
+        let pre: i64 = sqlx::query_scalar(
+            "SELECT count(*) FROM post_topic_admits WHERE uri = ANY($1)",
+        )
+        .bind(&uris)
+        .fetch_one(&mut *tx)
+        .await
+        .expect("count pre-gate admits rows");
+        assert_eq!(pre, 0, "skip_admits inserts must leave zero admits rows");
+        tx.commit().await.expect("commit pre-gate fixture tx");
+        // One-shot recompute over the whole uri space (p_topic NULL).
+        let n: i64 = sqlx::query_scalar("SELECT appview_backfill_topic_admits()")
+            .fetch_one(&pool)
+            .await
+            .expect("run one-shot admits backfill");
+        assert!(
+            n >= 2,
+            "backfill must insert at least the solo + paired admits (shared test DB may add more), got {n}"
+        );
+        assert_eq!(
+            confidence_admit_count(&pool, "bfu3", &alone).await,
+            1,
+            "backfill must admit the pre-existing solo topic post"
+        );
+        assert_eq!(
+            confidence_admit_count(&pool, "bfu3", &paired).await,
+            1,
+            "backfill must admit the pre-existing topic + related post"
+        );
+        assert_eq!(
+            confidence_any_admit_count(&pool, &extra).await,
+            0,
+            "backfill must reject the pre-existing topic + outsider post"
+        );
+        assert_eq!(
+            confidence_any_admit_count(&pool, &nsfw).await,
+            0,
+            "backfill must give the NSFW-failing post no admits rows"
+        );
+        confidence_cleanup(&pool, uris).await;
+        sqlx::query("DELETE FROM topic_key_terms WHERE topic = 'bfu3'")
+            .execute(&pool)
+            .await
+            .expect("cleanup bfu3 fixture claims");
+    }
+
+    /// (a) A solo topic hashtag must land an admits row for the topic that
+    /// claims it.
+    #[tokio::test]
+    async fn t_solo_admits_post() {
+        let Some(pool) = crate::ap::testutil::connect_pool().await else { return };
+        pin_kw_repair_marker(&pool).await;
+        sync_topic_terms(&pool).await;
+        let u = crate::ap::testutil::unique();
+        let uri = format!("at://did:plc:gfx{u}/app.bsky.feed.post/1");
+        confidence_insert_post(&pool, &uri, &format!("cid{u}"), &format!("did:plc:gfx{u}"), "#tattoos", None).await;
+        assert_eq!(
+            confidence_admit_count(&pool, "tattoos", &uri).await,
+            1,
+            "solo topic hashtag must admit its topic"
+        );
+        confidence_cleanup(&pool, vec![uri.clone()]).await;
+    }
+
+    /// (b) Topic hashtag + only related-set tags must still admit.
+    #[tokio::test]
+    async fn t_plus_related_admits_post() {
+        let Some(pool) = crate::ap::testutil::connect_pool().await else { return };
+        pin_kw_repair_marker(&pool).await;
+        sync_topic_terms(&pool).await;
+        let u = crate::ap::testutil::unique();
+        let uri = format!("at://did:plc:gfx{u}/app.bsky.feed.post/1");
+        confidence_insert_post(
+            &pool,
+            &uri,
+            &format!("cid{u}"),
+            &format!("did:plc:gfx{u}"),
+            "#tattoos #tattooart",
+            None,
+        )
+        .await;
+        assert_eq!(
+            confidence_admit_count(&pool, "tattoos", &uri).await,
+            1,
+            "topic tag plus R(T) tag must admit"
+        );
+        confidence_cleanup(&pool, vec![uri.clone()]).await;
+    }
+
+    /// (c) Topic hashtag + any unrelated non-kw hashtag must be rejected.
+    #[tokio::test]
+    async fn t_plus_unrelated_rejects_post() {
+        let Some(pool) = crate::ap::testutil::connect_pool().await else { return };
+        pin_kw_repair_marker(&pool).await;
+        sync_topic_terms(&pool).await;
+        let u = crate::ap::testutil::unique();
+        let uri = format!("at://did:plc:gfx{u}/app.bsky.feed.post/1");
+        confidence_insert_post(
+            &pool,
+            &uri,
+            &format!("cid{u}"),
+            &format!("did:plc:gfx{u}"),
+            "#tattoos #feetmen",
+            None,
+        )
+        .await;
+        assert_eq!(
+            confidence_admit_count(&pool, "tattoos", &uri).await,
+            0,
+            "unrelated tag beside the topic tag must reject the topic"
+        );
+        assert_eq!(
+            confidence_any_admit_count(&pool, &uri).await,
+            0,
+            "no topic may claim the unrelated tag either"
+        );
+        confidence_cleanup(&pool, vec![uri.clone()]).await;
+    }
+
+    /// Foot-flood probes (#feetmen and kin) must fail the confidence gate:
+    /// no admits row for the #tattoos post, and the walk for the `tattoos`
+    /// tag returns the clean control post but never the leak.
+    #[tokio::test]
+    async fn foot_leak_fails_topic_confidence_gate() {
+        let Some(pool) = crate::ap::testutil::connect_pool().await else { return };
+        pin_kw_repair_marker(&pool).await;
+        sync_topic_terms(&pool).await;
+        let u = crate::ap::testutil::unique();
+        let clean_uri = format!("at://did:plc:gfx{u}/app.bsky.feed.post/1");
+        let leak_uri = format!("at://did:plc:gfx{u}/app.bsky.feed.post/2");
+        // 064's extractor is hashtag-only, so each foot term is written as a
+        // real hashtag - a text-only flood would never become tag rows and
+        // could not exercise the recompute.
+        confidence_insert_post(
+            &pool,
+            &clean_uri,
+            &format!("cid{u}a"),
+            &format!("did:plc:gfx{u}a"),
+            "#tattoos",
+            None,
+        )
+        .await;
+        confidence_insert_post(
+            &pool,
+            &leak_uri,
+            &format!("cid{u}b"),
+            &format!("did:plc:gfx{u}b"),
+            "#tattoos #feetmen #soles #malefeet #guyfeet #daddyfeet #footfet #toes #feet #daddykink #footfetish #mensfeet #footmen #menfeet #feetmale #beard",
+            None,
+        )
+        .await;
+        assert_eq!(
+            confidence_admit_count(&pool, "tattoos", &leak_uri).await,
+            0,
+            "foot-flooded post must not be admitted to the topic"
+        );
+        let rows = query_feed_rows(&pool, &["tattoos".to_string()], 100, 0)
+            .await
+            .expect("walk tattoos tag");
+        let uris: Vec<&str> = rows.iter().map(|r| r.uri.as_str()).collect();
+        assert!(
+            uris.contains(&clean_uri.as_str()),
+            "clean #tattoos control post must survive the walk"
+        );
+        assert!(
+            !uris.contains(&leak_uri.as_str()),
+            "foot-flooded post must be dropped by the confidence gate"
+        );
+        confidence_cleanup(&pool, vec![clean_uri, leak_uri]).await;
+    }
+
+    /// An NSFW-labeled post gets NO admits rows at all, even for a solo
+    /// topic hashtag.
+    #[tokio::test]
+    async fn nsfw_post_gets_no_admit_rows() {
+        let Some(pool) = crate::ap::testutil::connect_pool().await else { return };
+        pin_kw_repair_marker(&pool).await;
+        sync_topic_terms(&pool).await;
+        let u = crate::ap::testutil::unique();
+        let uri = format!("at://did:plc:gfx{u}/app.bsky.feed.post/1");
+        confidence_insert_post(
+            &pool,
+            &uri,
+            &format!("cid{u}"),
+            &format!("did:plc:gfx{u}"),
+            "#tattoos",
+            Some(r#"["nsfw"]"#),
+        )
+        .await;
+        assert_eq!(
+            confidence_any_admit_count(&pool, &uri).await,
+            0,
+            "NSFW post must have zero admits rows for every topic"
+        );
+        confidence_cleanup(&pool, vec![uri.clone()]).await;
+    }
+
+    /// Re-evaluation across an edit lifecycle. 064's extractor is INSERT-ONLY
+    /// (never deletes tag rows), so the sequence shows both the power and the
+    /// documented limitation: a text edit retracts admission, editing back
+    /// stays rejected because the stale #feetmen tag row persists, and
+    /// deleting the stale tag row re-admits.
+    #[tokio::test]
+    async fn t_edit_reevaluates_topic_admission() {
+        let Some(pool) = crate::ap::testutil::connect_pool().await else { return };
+        pin_kw_repair_marker(&pool).await;
+        sync_topic_terms(&pool).await;
+        let u = crate::ap::testutil::unique();
+        let uri = format!("at://did:plc:gfx{u}/app.bsky.feed.post/1");
+        confidence_insert_post(&pool, &uri, &format!("cid{u}"), &format!("did:plc:gfx{u}"), "#tattoos", None).await;
+        assert_eq!(
+            confidence_admit_count(&pool, "tattoos", &uri).await,
+            1,
+            "clean post must be admitted"
+        );
+        // (2) Text edit adds an unrelated hashtag: 064 extracts the new tag
+        // row and the migration-123 statement trigger re-evaluates -> reject.
+        sqlx::query("UPDATE appview_posts SET text = text || ' #feetmen' WHERE uri = $1")
+            .bind(&uri)
+            .execute(&pool)
+            .await
+            .expect("edit post text");
+        assert_eq!(
+            confidence_admit_count(&pool, "tattoos", &uri).await,
+            0,
+            "added unrelated tag must retract admission"
+        );
+        // (3) Text back to clean: 064 is INSERT-ONLY, so the stale #feetmen
+        // tag row survives the edit and the recompute still sees it ->
+        // admission stays retracted. Documented 064 deviation.
+        let clean = "#tattoos";
+        sqlx::query("UPDATE appview_posts SET text = $2 WHERE uri = $1")
+            .bind(&uri)
+            .bind(clean)
+            .execute(&pool)
+            .await
+            .expect("restore post text");
+        assert_eq!(
+            confidence_admit_count(&pool, "tattoos", &uri).await,
+            0,
+            "stale 064 tag row keeps the post rejected after the text is restored"
+        );
+        // (4) Removing the stale tag row is itself a tag-write: the
+        // statement trigger re-evaluates and the post re-admits.
+        sqlx::query("DELETE FROM appview_post_tags WHERE uri = $1 AND tag = 'feetmen'")
+            .bind(&uri)
+            .execute(&pool)
+            .await
+            .expect("delete stale tag row");
+        assert_eq!(
+            confidence_admit_count(&pool, "tattoos", &uri).await,
+            1,
+            "tag-row change must re-evaluate and re-admit the clean post"
+        );
+        confidence_cleanup(&pool, vec![uri.clone()]).await;
+    }
+
+    /// A keyword claim admits a topic through a related-set tag: #tent alone
+    /// claims nothing (tent is related to camping, not a claim tag), but a
+    /// `kw:camp` keyword row claims camping and tent ∈ R(camping), so the
+    /// post admits. This focuses the claim path on keyword-kind rows.
+    #[tokio::test]
+    async fn t_plus_keyword_claim_admits_topic() {
+        let Some(pool) = crate::ap::testutil::connect_pool().await else { return };
+        pin_kw_repair_marker(&pool).await;
+        sync_topic_terms(&pool).await;
+        let u = crate::ap::testutil::unique();
+        let uri = format!("at://did:plc:gfx{u}/app.bsky.feed.post/1");
+        confidence_insert_post(
+            &pool,
+            &uri,
+            &format!("cid{u}"),
+            &format!("did:plc:gfx{u}"),
+            "#tent tent under stars",
+            None,
+        )
+        .await;
+        assert_eq!(
+            confidence_any_admit_count(&pool, &uri).await,
+            0,
+            "a related-set tag alone must not claim any topic"
+        );
+        sqlx::query(
+            "INSERT INTO appview_post_tags (tag, uri, created_at) VALUES ('kw:camp', $1, now()) \
+             ON CONFLICT DO NOTHING",
+        )
+        .bind(&uri)
+        .execute(&pool)
+        .await
+        .expect("insert keyword claim row");
+        assert_eq!(
+            confidence_admit_count(&pool, "camping", &uri).await,
+            1,
+            "kw:camp keyword claim plus R(camping) tag must admit camping"
+        );
+        confidence_cleanup(&pool, vec![uri.clone()]).await;
+    }
+
+    /// Non-topic tag names pass through the gate: with no topic claiming
+    /// `somenontopictag`, the function admits regardless of the post's
+    /// admits rows.
+    #[tokio::test]
+    async fn gate_passes_through_non_topic_tags() {
+        let Some(pool) = crate::ap::testutil::connect_pool().await else { return };
+        pin_kw_repair_marker(&pool).await;
+        sync_topic_terms(&pool).await;
+        let u = crate::ap::testutil::unique();
+        let uri = format!("at://did:plc:gfx{u}/app.bsky.feed.post/1");
+        // No hashtags and no keyword terms: no tag rows, no claims, no
+        // admits rows.
+        confidence_insert_post(
+            &pool,
+            &uri,
+            &format!("cid{u}"),
+            &format!("did:plc:gfx{u}"),
+            "a quiet spot by the river",
+            None,
+        )
+        .await;
+        assert_eq!(
+            confidence_any_admit_count(&pool, &uri).await,
+            0,
+            "non-topic post must have no admits rows"
+        );
+        let passes = sqlx::query_scalar::<_, bool>("SELECT appview_topic_admitted($1, $2)")
+            .bind(&uri)
+            .bind("somenontopictag")
+            .fetch_one(&pool)
+            .await
+            .expect("gate check");
+        assert!(passes, "non-topic tag names must pass through the gate");
+        confidence_cleanup(&pool, vec![uri.clone()]).await;
+    }
+
+    /// Every TOPIC_RELATED_SETS key must resolve to a real topic, and the
+    /// seeded related rows for tattoos must exclude `ink` (owner
+    /// 2026-12-15).
+    #[tokio::test]
+    async fn t_related_sets_resolve_and_tattoo_excludes_ink() {
+        for (key, _) in TOPIC_RELATED_SETS {
+            assert!(
+                find_topic(key).is_some(),
+                "related set for unknown topic key {key:?}"
+            );
+        }
+        let Some(pool) = crate::ap::testutil::connect_pool().await else { return };
+        pin_kw_repair_marker(&pool).await;
+        sync_topic_terms(&pool).await;
+        let related: Vec<String> = sqlx::query_scalar(
+            "SELECT kterm FROM topic_key_terms WHERE topic = 'tattoos' AND kind = 'related'",
+        )
+        .fetch_all(&pool)
+        .await
+        .expect("read seeded related rows");
+        assert!(
+            !related.iter().any(|t| t == "ink"),
+            "ink must not be in tattoos' related set"
+        );
+    }
+
+    /// Drift pin: migration 123 mirrors the Rust NSFW_LABELS list as ILIKE
+    /// fragments; every label must appear in the SQL file's text.
+    #[test]
+    fn nsfw_label_list_matches_migration() {
+        let sql = include_str!("../../migrations/123_topic_confidence.sql");
+        for label in crate::api::feed::filter::NSFW_LABELS {
+            assert!(
+                sql.contains(label),
+                "migration 123 missing NSFW_LABELS entry {label:?}"
+            );
+        }
     }
 
     #[test]
