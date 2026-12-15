@@ -675,11 +675,16 @@ async fn seed_confidence_vocab(pool: &sqlx::PgPool) -> Result<(), sqlx::Error> {
     .execute(&mut *tx)
     .await?;
     // One-time backfill of admits for posts stored before migration 123
-    // (owner acceptance item): runs in this same transaction whenever the
-    // seed publishes NEW claim rows (first boot / a topic is added) or the
-    // claim vocabulary exists but `post_topic_admits` is still empty, so
-    // admits flip atomically with the vocabulary change. Related-set or
-    // NSFW-policy edits publish no new claim rows -> recompute manually via
+    // (owner acceptance item): whenever the seed publishes NEW claim rows
+    // (first boot / a topic is added) or the claim vocabulary exists but
+    // `post_topic_admits` is still empty, set the `topic_admits_backfill`
+    // flag instead of recomputing in-tx (a full recompute is a whole-uri-
+    // space walk and must not hold the boot transaction). The chunked
+    // driver (`backfill_topic_admits_chunked`, spawned by main.rs after the
+    // listener binds) consumes the flag, recomputes in bounded chunks, and
+    // deletes the flag on success — kept on error so a failed run retries
+    // next boot. Related-set or NSFW-policy edits publish no new claim rows
+    // -> recompute manually via
     // `SELECT appview_backfill_topic_admits(<topic>);` (see migration 123
     // header). kw repair also auto-recomputes.
     let backfill_needed = claims_added > 0
@@ -692,12 +697,74 @@ async fn seed_confidence_vocab(pool: &sqlx::PgPool) -> Result<(), sqlx::Error> {
         .await?
         > 0;
     if backfill_needed {
-        let n: i64 = sqlx::query_scalar("SELECT appview_backfill_topic_admits()")
-            .fetch_one(&mut *tx)
-            .await?;
-        tracing::info!("FEEDGEN: one-time topic-admit backfill recomputed: {} rows", n);
+        sqlx::query(
+            "INSERT INTO appview_feed_settings (key, value) \
+             VALUES ('topic_admits_backfill', 'pending') \
+             ON CONFLICT (key) DO NOTHING",
+        )
+        .execute(&mut *tx)
+        .await?;
     }
     tx.commit().await
+}
+
+/// Chunked one-time backfill driver (migration 123): consumes the
+/// `topic_admits_backfill` flag set by `seed_confidence_vocab`, walks the
+/// distinct uri space (`appview_post_tags` UNION `post_topic_admits`) in
+/// 2000-uri keyset chunks and recomputes admits per chunk via
+/// `appview_backfill_topic_admits_uris`, returning the total rows inserted
+/// (a global recompute total — callers asserting fixture-exact counts must
+/// constrain by their own topic/uris). The flag is deleted on success and
+/// kept on any error (`?` early-returns) so a failed run retries next boot.
+/// A missing flag is a no-op (also covers a TOCTOU delete between main's
+/// read and this call). Each chunk call takes the same advisory lock as the
+/// ingest evals, so concurrent trigger recomputes are serialized, not lost.
+pub(crate) async fn backfill_topic_admits_chunked(pool: &sqlx::PgPool) -> Result<i64, sqlx::Error> {
+    // Driver-side guard: the flag is the work order; a missing flag is a
+    // no-op (also covers a TOCTOU delete between main's read and this).
+    let flag: Option<String> = sqlx::query_scalar(
+        "SELECT value FROM appview_feed_settings WHERE key = 'topic_admits_backfill'",
+    )
+    .fetch_optional(pool)
+    .await?;
+    if flag.is_none() {
+        return Ok(0);
+    }
+    let mut total: i64 = 0;
+    let mut last: Option<String> = None;
+    loop {
+        // Keyset pagination over the distinct uri space in bounded chunks
+        // (appview_post_tags UNION post_topic_admits: 2001+ fixture rows ->
+        // 2 chunks).
+        let uris: Vec<String> = sqlx::query_scalar(
+            "WITH walk AS (\
+               SELECT DISTINCT uri FROM appview_post_tags \
+               UNION \
+               SELECT DISTINCT uri FROM post_topic_admits) \
+             SELECT uri FROM walk \
+             WHERE ($1::text IS NULL OR uri > $1) \
+             ORDER BY uri LIMIT 2000",
+        )
+        .bind(&last)
+        .fetch_all(pool)
+        .await?;
+        if uris.is_empty() {
+            break;
+        }
+        last = Some(uris.last().unwrap().clone());
+        let n: i64 = sqlx::query_scalar("SELECT appview_backfill_topic_admits_uris($1)")
+            .bind(&uris)
+            .fetch_one(pool)
+            .await?;
+        total += n;
+        if uris.len() < 2000 {
+            break;
+        }
+    }
+    sqlx::query("DELETE FROM appview_feed_settings WHERE key = 'topic_admits_backfill'")
+        .execute(pool)
+        .await?;
+    Ok(total)
 }
 
 /// Bump when the kw: row derivation RULE changes (not merely the regex
@@ -1802,6 +1869,13 @@ mod tests {
     #[tokio::test]
     async fn t_backfill_covers_preexisting_posts() {
         let Some(pool) = crate::ap::testutil::connect_pool().await else { return };
+        // Same deterministic setup as every confidence test: pin the kw
+        // marker (no global repair race) and seed the vocabulary. The seed
+        // matters twice over here — fail-closed NSFW (migration 123 blocks
+        // everything while either policy table is empty) and the boot-owned
+        // claim rows the backfill joins against.
+        pin_kw_repair_marker(&pool).await;
+        sync_topic_terms(&pool).await;
         // Foreign fixture vocabulary claimed before the posts so the
         // backfill's claim join has rows to match (same shape
         // sync_topic_terms seeds for real topics).
@@ -1890,6 +1964,120 @@ mod tests {
             .execute(&pool)
             .await
             .expect("cleanup bfu3 fixture claims");
+    }
+
+    /// Chunked driver recompute under the pre-gate simulation: 2001 posts
+    /// stored with `appview.skip_admits='on'` carry tag rows but zero admits
+    /// rows; `backfill_topic_admits_chunked` must walk the uri space in
+    /// 2000-uri chunks, recompute all 2001 fixture posts (>= because the
+    /// walk is global and re-inserts every walked uri's rows), leave exactly
+    /// 2001 admits rows for the unique fixture topic, delete the
+    /// `topic_admits_backfill` work-order flag on success, and no-op on a
+    /// second run (presence-only guard).
+    #[tokio::test]
+    async fn t_backfill_chunked_driver_recomputes_under_skip() {
+        let Some(pool) = crate::ap::testutil::connect_pool().await else { return };
+        pin_kw_repair_marker(&pool).await;
+        sync_topic_terms(&pool).await;
+        let u = crate::ap::testutil::unique();
+        let topic = format!("chk{u}");
+        // Foreign fixture claim (same shape as the boot seed's rows) so the
+        // recompute's claim join has rows to match. The topic is unique per
+        // run, so the exact fixture-topic count below cannot be perturbed by
+        // sibling tests' posts.
+        sqlx::query(
+            "INSERT INTO topic_key_terms (topic, kterm, kind) VALUES ($1, $1, 'key') \
+             ON CONFLICT (topic, kterm, kind) DO NOTHING",
+        )
+        .bind(&topic)
+        .execute(&pool)
+        .await
+        .expect("insert fixture topic claim");
+        // Pre-gate simulation: 2001 posts + extracted tag rows land in one
+        // tx whose admits eval is GUC-skipped (064's extractor still runs),
+        // so `post_topic_admits` looks exactly like data stored before
+        // migration 123.
+        let mut tx = pool.begin().await.expect("begin pre-gate tx");
+        sqlx::query("SET LOCAL appview.skip_admits='on'")
+            .execute(&mut *tx)
+            .await
+            .expect("set skip_admits");
+        sqlx::query(&format!(
+            "INSERT INTO appview_posts (uri, cid, author_did, text, created_at) \
+             SELECT format('https://conf.test/chk{u}/id/%s', i), \
+                    format('cid{u}-%s', i), 'did:plc:gfx{u}', 'probe #chk{u}', now() \
+             FROM generate_series(1, 2001) AS t(i)"
+        ))
+        .execute(&mut *tx)
+        .await
+        .expect("insert 2001 pre-gate posts");
+        tx.commit().await.expect("commit pre-gate tx");
+        let pre: i64 = sqlx::query_scalar("SELECT count(*) FROM post_topic_admits WHERE topic = $1")
+            .bind(&topic)
+            .fetch_one(&pool)
+            .await
+            .expect("count pre-gate admits rows");
+        assert_eq!(pre, 0, "pre-gate inserts must produce zero admits rows");
+        // Flag the work order (force-set: a sibling's first-ever seed may
+        // race the flag window; overwriting is idempotent and correct).
+        sqlx::query(
+            "INSERT INTO appview_feed_settings (key, value) \
+             VALUES ('topic_admits_backfill', 'pending') \
+             ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value",
+        )
+        .execute(&pool)
+        .await
+        .expect("set topic_admits_backfill flag");
+        let n = backfill_topic_admits_chunked(&pool)
+            .await
+            .expect("run chunked backfill driver");
+        assert!(
+            n >= 2001,
+            "chunked driver must recompute at least the 2001 pre-gate posts, got {n}"
+        );
+        let fixture: i64 =
+            sqlx::query_scalar("SELECT count(*) FROM post_topic_admits WHERE topic = $1")
+                .bind(&topic)
+                .fetch_one(&pool)
+                .await
+                .expect("count fixture-topic admits rows");
+        assert_eq!(
+            fixture, 2001,
+            "chunked driver must admit every pre-gate post for the fixture topic"
+        );
+        // Flag consumed on success...
+        let flags: i64 = sqlx::query_scalar(
+            "SELECT count(*) FROM appview_feed_settings WHERE key = 'topic_admits_backfill'",
+        )
+        .fetch_one(&pool)
+        .await
+        .expect("count work-order flag rows");
+        assert_eq!(flags, 0, "driver must delete the work-order flag on success");
+        // ...and a second run is a no-op (presence-only guard).
+        let n2 = backfill_topic_admits_chunked(&pool)
+            .await
+            .expect("run chunked backfill driver again");
+        assert_eq!(n2, 0, "second driver call must be a no-op (flag gone)");
+        // Cleanup: uri-prefix deletes (the exact-uri helper is for small
+        // fixtures), posts -> tags -> admits so no recompute runs mid-teardown
+        // against rows that are half-gone.
+        for table in ["appview_posts", "appview_post_tags", "post_topic_admits"] {
+            sqlx::query(&format!("DELETE FROM {table} WHERE uri LIKE $1"))
+                .bind(format!("https://conf.test/chk{u}/id/%"))
+                .execute(&pool)
+                .await
+                .expect("delete fixture rows");
+        }
+        sqlx::query("DELETE FROM topic_key_terms WHERE topic = $1")
+            .bind(&topic)
+            .execute(&pool)
+            .await
+            .expect("cleanup fixture topic claim");
+        // Defensive: also cover the second-run state if an assert above panics.
+        sqlx::query("DELETE FROM appview_feed_settings WHERE key = 'topic_admits_backfill'")
+            .execute(&pool)
+            .await
+            .expect("delete work-order flag");
     }
 
     /// (a) A solo topic hashtag must land an admits row for the topic that
@@ -2043,11 +2231,98 @@ mod tests {
         confidence_cleanup(&pool, vec![uri.clone()]).await;
     }
 
-    /// Re-evaluation across an edit lifecycle. 064's extractor is INSERT-ONLY
-    /// (never deletes tag rows), so the sequence shows both the power and the
-    /// documented limitation: a text edit retracts admission, editing back
-    /// stays rejected because the stale #feetmen tag row persists, and
-    /// deleting the stale tag row re-admits.
+    /// Pin migration-123's guard clauses verbatim: the fail-closed NSFW gate
+    /// (empty policy vocabulary blocks everything), the stale-tag sweep
+    /// escape hatch, and the chunked recompute entry point are contract —
+    /// editing the migration must consciously change them (drift pin, same
+    /// shape as `nsfw_label_list_matches_migration`).
+    #[test]
+    fn migration_fail_closed_and_sweep_guards_present() {
+        let m = include_str!("../../migrations/123_topic_confidence.sql");
+        assert!(
+            m.contains("NOT EXISTS (SELECT 1 FROM appview_nsfw_tags)"),
+            "migration must keep the fail-closed empty-NSFW-vocab gate"
+        );
+        assert!(
+            m.contains("appview.skip_stale_tag_sweep"),
+            "migration must keep the stale-tag sweep escape hatch"
+        );
+        assert!(
+            m.contains("appview_backfill_topic_admits_uris"),
+            "migration must keep the chunked backfill entry point"
+        );
+    }
+
+    /// Fail-closed on an empty NSFW policy vocabulary (work order C): with
+    /// an empty policy vocabulary the gate must block admission entirely —
+    /// the same post that admits normally gets zero admits rows while both
+    /// vocab tables are empty — and admission resumes once the vocab is back.
+    #[tokio::test]
+    async fn t_empty_nsfw_vocab_blocks_admission() {
+        let Some(pool) = crate::ap::testutil::connect_pool().await else { return };
+        pin_kw_repair_marker(&pool).await;
+        sync_topic_terms(&pool).await;
+        let u = crate::ap::testutil::unique();
+        let p1 = format!("at://did:plc:gfx{u}/app.bsky.feed.post/1");
+        let mut tx = pool.begin().await.expect("begin empty-vocab tx");
+        // Serialize against concurrent evals for the whole probe.
+        sqlx::query("SELECT pg_advisory_xact_lock(1230640)")
+            .execute(&mut *tx)
+            .await
+            .expect("take topic-admit recompute lock");
+        sqlx::query("TRUNCATE appview_nsfw_tags, appview_adult_domains")
+            .execute(&mut *tx)
+            .await
+            .expect("empty the NSFW policy vocab");
+        // Raw INSERT so the full trigger path runs against the
+        // truncated-vocab transaction (same shape as every other fixture).
+        sqlx::query(
+            "INSERT INTO appview_posts (uri, cid, author_did, text, created_at) \
+             VALUES ($1, $2, $3, $4, now())",
+        )
+        .bind(&p1)
+        .bind(format!("cid{u}"))
+        .bind(format!("did:plc:gfx{u}"))
+        .bind("#tattoos")
+        .execute(&mut *tx)
+        .await
+        .expect("insert post under empty vocab");
+        // Count on &mut *tx: the helpers pool a second connection which
+        // cannot see this tx's uncommitted TRUNCATE or INSERT.
+        let in_tx: i64 = sqlx::query_scalar("SELECT count(*) FROM post_topic_admits WHERE uri = $1")
+            .bind(&p1)
+            .fetch_one(&mut *tx)
+            .await
+            .expect("count admits rows in-tx");
+        assert_eq!(
+            in_tx, 0,
+            "empty NSFW vocab must fail closed and block admission entirely"
+        );
+        tx.rollback().await.expect("roll back empty-vocab probe");
+        // Control: the same post shape with the vocab restored admits.
+        let p2 = format!("at://did:plc:gfx{u}/app.bsky.feed.post/2");
+        confidence_insert_post(
+            &pool,
+            &p2,
+            &format!("cid{u}-2"),
+            &format!("did:plc:gfx{u}"),
+            "#tattoos",
+            None,
+        )
+        .await;
+        assert_eq!(
+            confidence_admit_count(&pool, "tattoos", &p2).await,
+            1,
+            "admission must resume once the NSFW vocabulary is back"
+        );
+        confidence_cleanup(&pool, vec![p2]).await;
+    }
+
+    /// Re-evaluation across an edit lifecycle, pinning both the escape hatch
+    /// and the default stale-tag sweep. 064's extractor is INSERT-ONLY (never
+    /// deletes tag rows), so dropping a hashtag leaves a stale tag row that
+    /// keeps failing rule c — the legacy limitation — unless the row fn's
+    /// sweep deletes it (the default) or `skip_stale_tag_sweep` preserves it.
     #[tokio::test]
     async fn t_edit_reevaluates_topic_admission() {
         let Some(pool) = crate::ap::testutil::connect_pool().await else { return };
@@ -2073,20 +2348,27 @@ mod tests {
             0,
             "added unrelated tag must retract admission"
         );
-        // (3) Text back to clean: 064 is INSERT-ONLY, so the stale #feetmen
-        // tag row survives the edit and the recompute still sees it ->
-        // admission stays retracted. Documented 064 deviation.
+        // (3) Text back to clean under the escape hatch: 064 is INSERT-ONLY
+        // and `skip_stale_tag_sweep` preserves the stale #feetmen tag row, so
+        // the recompute still sees it -> admission stays retracted. This is
+        // the documented 064 deviation's preservation path.
         let clean = "#tattoos";
+        let mut tx = pool.begin().await.expect("begin escape-hatch edit tx");
+        sqlx::query("SET LOCAL appview.skip_stale_tag_sweep='on'")
+            .execute(&mut *tx)
+            .await
+            .expect("set skip_stale_tag_sweep");
         sqlx::query("UPDATE appview_posts SET text = $2 WHERE uri = $1")
             .bind(&uri)
             .bind(clean)
-            .execute(&pool)
+            .execute(&mut *tx)
             .await
-            .expect("restore post text");
+            .expect("restore post text under escape hatch");
+        tx.commit().await.expect("commit escape-hatch edit tx");
         assert_eq!(
             confidence_admit_count(&pool, "tattoos", &uri).await,
             0,
-            "stale 064 tag row keeps the post rejected after the text is restored"
+            "escape-hatch-preserved stale tag row keeps the post rejected after the text is restored"
         );
         // (4) Removing the stale tag row is itself a tag-write: the
         // statement trigger re-evaluates and the post re-admits.
@@ -2099,6 +2381,30 @@ mod tests {
             confidence_admit_count(&pool, "tattoos", &uri).await,
             1,
             "tag-row change must re-evaluate and re-admit the clean post"
+        );
+        // (5) Default sweep path (no escape hatch): re-add the unrelated tag
+        // -> reject, then drop it from the text and let the row fn's sweep
+        // delete the stale row within the same edit -> re-admit.
+        sqlx::query("UPDATE appview_posts SET text = text || ' #feetmen' WHERE uri = $1")
+            .bind(&uri)
+            .execute(&pool)
+            .await
+            .expect("re-add unrelated tag");
+        assert_eq!(
+            confidence_admit_count(&pool, "tattoos", &uri).await,
+            0,
+            "re-added unrelated tag must retract admission again"
+        );
+        sqlx::query("UPDATE appview_posts SET text = $2 WHERE uri = $1")
+            .bind(&uri)
+            .bind(clean)
+            .execute(&pool)
+            .await
+            .expect("drop unrelated tag from text");
+        assert_eq!(
+            confidence_admit_count(&pool, "tattoos", &uri).await,
+            1,
+            "default stale-tag sweep must delete the stale row and re-admit"
         );
         confidence_cleanup(&pool, vec![uri.clone()]).await;
     }

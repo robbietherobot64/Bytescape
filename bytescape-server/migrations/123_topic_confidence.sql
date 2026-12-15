@@ -94,8 +94,14 @@ $$ LANGUAGE sql;
 CREATE OR REPLACE FUNCTION appview_post_is_nsfw(p_uri text) RETURNS boolean
     STABLE PARALLEL SAFE STRICT AS $$
     -- STRICT: NULL in -> NULL out; internal callers pass NOT NULL uris.
+    -- Fail-closed on an empty policy vocabulary: while either NSFW
+    -- vocabulary table is empty (fresh DB before the boot seed, a botched
+    -- TRUNCATE), every post reads as NSFW so no admits rows are written
+    -- and admission resumes only once the vocab is back.
     SELECT
-        EXISTS (
+        NOT EXISTS (SELECT 1 FROM appview_nsfw_tags)
+        OR NOT EXISTS (SELECT 1 FROM appview_adult_domains)
+        OR EXISTS (
             SELECT 1 FROM appview_posts p
             WHERE p.uri = p_uri
               AND coalesce(p.labels::text, '') ILIKE ANY (ARRAY[
@@ -232,9 +238,31 @@ END
 $$ LANGUAGE plpgsql;
 
 -- Row-level driver for post edits made without touching stored tags
--- (labels/embeds flips, text rewrites that re-extract no tags).
+-- (labels/embeds flips, text rewrites that re-extract no tags). On a text
+-- edit it also sweeps stale non-kw tag rows: 064's extractor is
+-- INSERT-only (never deletes tag rows on UPDATE), so a hashtag that
+-- vanished from the text would otherwise linger as a stale row and keep
+-- failing rule c. kw: rows (keyword claims) are never swept. Escape hatch
+-- for the documented 064 limitation: SET LOCAL appview.skip_stale_tag_sweep
+-- = 'on' (read back via current_setting('appview.skip_stale_tag_sweep',
+-- true) - NULL when unset; anything but 'on' sweeps). The sweep is tag
+-- hygiene rather than admission, so it runs even under
+-- appview.skip_admits='on' (pre-gate inserts) - but only for UPDATEs whose
+-- text actually changed.
 CREATE OR REPLACE FUNCTION appview_posts_admits_row_fn() RETURNS trigger AS $$
 BEGIN
+    IF TG_OP = 'UPDATE' AND OLD.text IS DISTINCT FROM NEW.text
+       AND current_setting('appview.skip_stale_tag_sweep', true) IS DISTINCT FROM 'on' THEN
+        DELETE FROM appview_post_tags t
+        WHERE t.uri = NEW.uri
+          AND t.tag NOT LIKE 'kw:%'
+          AND NOT EXISTS (
+              SELECT 1 FROM regexp_matches(
+                  coalesce(NEW.text, ''), '#([A-Za-z0-9_]+)', 'g') AS m
+              WHERE lower(m[1]) = t.tag
+          );
+    END IF;
+
     IF current_setting('appview.skip_admits', true) = 'on' THEN
         RETURN NEW;
     END IF;
@@ -246,9 +274,10 @@ $$ LANGUAGE plpgsql;
 
 -- Set-based one-shot recompute. p_topic NULL recomputes every topic;
 -- non-NULL restricts the recompute (and the delete) to that topic. Returns
--- the number of inserted admit rows. A chunked driver can wrap this if a
--- single statement over the whole uri space ever gets too heavy; today's
--- volumes don't need chunking.
+-- the number of inserted admit rows. The chunked driver path lives in the
+-- uri-set variant below (appview_backfill_topic_admits_uris, wrapped by
+-- backfill_topic_admits_chunked in feedgen.rs) for when a single statement
+-- over the whole uri space gets too heavy.
 CREATE OR REPLACE FUNCTION appview_backfill_topic_admits(p_topic text DEFAULT NULL)
 RETURNS bigint AS $$
 DECLARE
@@ -290,6 +319,59 @@ BEGIN
     FROM admitted a
     ON CONFLICT (topic, uri) DO NOTHING;
 
+    GET DIAGNOSTICS inserted = ROW_COUNT;
+    RETURN inserted;
+END
+$$ LANGUAGE plpgsql;
+
+-- Chunk-compute variant of the recompute for a fixed uri set: deletes and
+-- re-inserts the admits rows of exactly those uris (all topics), so a
+-- driver can walk the whole space in bounded statements. Same claim rule
+-- as the full backfill; same advisory lock as appview_eval_topic_admits
+-- (each call is its own statement, so the lock lasts one chunk and
+-- serializes the recompute against ingest-trigger evals). Returns the
+-- number of admit rows inserted for the chunk.
+CREATE OR REPLACE FUNCTION appview_backfill_topic_admits_uris(p_uris text[])
+RETURNS bigint AS $$
+DECLARE
+    inserted bigint;
+BEGIN
+    PERFORM pg_advisory_xact_lock(1230640);
+    DELETE FROM post_topic_admits WHERE uri = ANY(p_uris);
+    WITH claims AS (
+        SELECT DISTINCT pt.uri, k.topic
+        FROM appview_post_tags pt
+        JOIN topic_key_terms k
+          ON k.kterm = appview_topic_claim_term(pt.tag)
+         AND k.kind IN ('key','keyword')
+        WHERE pt.uri = ANY(p_uris)
+    ),
+    admitted AS (
+        SELECT c.uri, c.topic
+        FROM claims c
+        WHERE NOT appview_post_is_nsfw(c.uri)
+          AND EXISTS (
+            -- rule 1: the topic's literal (non-kw) tag is required
+            SELECT 1 FROM appview_post_tags t
+            WHERE t.uri = c.uri AND t.tag NOT LIKE 'kw:%'
+              AND appview_topic_claim_term(t.tag) IN (
+                  SELECT k3.kterm FROM topic_key_terms k3
+                  WHERE k3.topic = c.topic AND k3.kind IN ('key','keyword'))
+          )
+          AND NOT EXISTS (
+            -- rule c: any other non-kw hashtag outside R(T) rejects
+            SELECT 1 FROM appview_post_tags o
+            WHERE o.uri = c.uri AND o.tag NOT LIKE 'kw:%'
+              AND o.tag NOT IN (SELECT k2.kterm FROM topic_key_terms k2
+                                WHERE k2.topic = c.topic
+                                  AND k2.kind IN ('key','keyword','related'))
+          )
+    )
+    INSERT INTO post_topic_admits (topic, uri, created_at)
+    SELECT a.topic, a.uri,
+           COALESCE((SELECT created_at FROM appview_posts WHERE uri = a.uri), now())
+    FROM admitted a
+    ON CONFLICT (topic, uri) DO NOTHING;
     GET DIAGNOSTICS inserted = ROW_COUNT;
     RETURN inserted;
 END
@@ -1629,9 +1711,13 @@ ON CONFLICT DO NOTHING;
 -- No apply-time backfill here on purpose: at migration-apply time
 -- (run_migrations, before the boot seed) there are no claim rows yet, so a
 -- recompute would insert nothing. The one-time backfill for posts stored
--- before this migration runs automatically inside the first boot's
--- vocabulary seed (feedgen.rs -> seed_confidence_vocab) when new claim rows
--- are inserted (see that function's tail); kw repair also auto-recomputes.
+-- before this migration is flagged by the boot vocabulary seed
+-- (feedgen.rs -> seed_confidence_vocab): when it publishes new claim rows
+-- (or claims exist with empty post_topic_admits) it sets the
+-- 'topic_admits_backfill' flag, and the chunked driver
+-- (backfill_topic_admits_chunked, spawned by main.rs after the listener
+-- binds) recomputes the uri space and deletes the flag on success (kept on
+-- error, retried next boot); kw repair also auto-recomputes.
 -- Later recomputes are manual: SELECT appview_backfill_topic_admits(<topic>);
 -- (or omit the arg for a full recompute).
 

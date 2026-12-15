@@ -355,6 +355,29 @@ async fn main() {
     let listener = socket.listen(1024)
         .expect("Failed to listen on configured port");
 
+    // Migration 123 one-time backfill for posts stored before the admits
+    // gate: the boot vocabulary seed sets the `topic_admits_backfill` flag
+    // instead of recomputing in-tx; run the chunked driver here, after the
+    // listener is up. The driver re-checks the flag itself (a missing flag
+    // is a no-op) and deletes it on success; on error it is kept, so the
+    // run retries next boot.
+    let backfill_flag = sqlx::query_scalar::<_, String>(
+        "SELECT value FROM appview_feed_settings WHERE key = 'topic_admits_backfill'",
+    )
+    .fetch_optional(&db)
+    .await;
+    if let Ok(Some(_)) = backfill_flag {
+        let db = db.clone();
+        tokio::spawn(async move {
+            match crate::api::feedgen::backfill_topic_admits_chunked(&db).await {
+                Ok(n) => tracing::info!("topic admits backfill: inserted {n} admit rows"),
+                Err(e) => {
+                    tracing::warn!("topic admits backfill failed, flag kept for next boot: {e}")
+                }
+            }
+        });
+    }
+
     tracing::info!("bytescape.social server starting on 0.0.0.0:{}", bind_port);
     axum::serve(listener, app)
         .with_graceful_shutdown(shutdown_signal())
