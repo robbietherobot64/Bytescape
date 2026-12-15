@@ -2789,11 +2789,11 @@ const SWEEP_PRIORITY_TAGS: &[&str] = &[
     "#titjobs", "#titsnthat", "#titsout", "#titss", "#titts", "#tittydrop", "#tittyfuck", "#tittytuesday",
     "#titz", "#transnsfw", "#transporn", "#tslut", "#uncutcock", "#vibrators", "#vintagegayporn", "#vintageporn",
     "#vrchatnsfw", "#websluts", "#xivnsfw", "#xxxhardcore", "#xxxtremecomixxx", "#xxxx",
-    // 2026-12-15 review-verdict vocabulary extension - mirror of the 355
+    // 2026-12-15 review-verdict vocabulary extension - mirror of the 357
     // surviving `NSFW_TAGS` additions (396 audited: 9 clean-context names
     // pruned earlier in `0fa6cc42`, 40 non-adult/mixed/ambiguous names pruned
-    // by the 2026-12-15 sample-and-name audit, then 8 porn/sex-organ names
-    // restored later the same day under the name-fallback rule - 41 pruned
+    // by the 2026-12-15 sample-and-name audit, then 10 porn/sex-organ names
+    // restored later the same day under the name-fallback rule - 39 pruned
     // overall), lockstep with `NSFW_TAGS`.
     "#adultfuck", "#anal_creampie", "#analcreampie", "#analdildo", "#analdildoplay", "#analfuck", "#analfucking", "#analgangbang",
     "#analmasturbation", "#analorgasm", "#analsquirt", "#assfucked", "#assistedmasturbation", "#bbwcumslut", "#blowjob_art",
@@ -2824,8 +2824,8 @@ const SWEEP_PRIORITY_TAGS: &[&str] = &[
     "#onlyfansvideo", "#onlyfanswhite", "#onlyfansx", "#orgasmatron", "#orgasmcompilation", "#orgasmconfession", "#orgasmcontractions",
     "#orgasmcontrol", "#orgasmdenial", "#orgasmdenied", "#orgasme", "#orgasmfree", "#orgasmic", "#orgasming", "#orgasmo",
     "#orgasmotron", "#orgasmsforothers", "#penisaboutit", "#penisarrhythmia", "#penisart", "#penisbate", "#penisbonding", "#peniscage",
-    "#penischeck", "#penisejaculation", "#penisenlargement", "#penisfunfacts", "#penisgate", "#penisglans",
-    "#penisgrande", "#penisgrowth", "#penishead", "#penisjob", "#penisk", "#penislove",
+    "#penischeck", "#peniseducation", "#penisejaculation", "#penisenlargement", "#penisfunfacts", "#penisgate", "#penisglans",
+    "#penisgrande", "#penisgrowth", "#penishead", "#penishealth", "#penisjob", "#penisk", "#penislove",
     "#penislover", "#penismarriage", "#penismasturbation", "#penismasturbator", "#penispenispenis",
     "#penisphotography", "#penispic", "#penisplay", "#penispleasure", "#penisplug", "#penispottery", "#penispower",
     "#penispride", "#penispump", "#penispumper", "#penispumping", "#penisqc", "#penisquebec", "#penisquebecois", "#penisrock",

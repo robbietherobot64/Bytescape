@@ -332,8 +332,10 @@ pub const NSFW_TAGS: &[&str] = &[
     // `#pornografiaesesso` `#pornografiainfantil` `#pornografic`
     // `#pornographie` `#pornos`) as unambiguous porn/sex-organ names under
     // the name-fallback rule (`#penisfunfacts` had been pruned with the 9
-    // clean-context names): 355 additions remain (396 audited - 41 pruned
-    // overall).
+    // clean-context names), and a further same-day review pass restored
+    // `#peniseducation` and `#penishealth` under the same name rule (both
+    // had been pruned with the 9 clean-context names): 357 additions remain
+    // (396 audited - 39 pruned overall).
     // Classification table and per-removal samples:
     // docs/reports/nsfw-whole-name-matching-2026-12-14.md. The leak's clean
     // neighbour tags (`#bigpoppamexmodels` `#hotel` `#hotelfun` `#savannah`
@@ -368,8 +370,8 @@ pub const NSFW_TAGS: &[&str] = &[
     "#onlyfansvideo", "#onlyfanswhite", "#onlyfansx", "#orgasmatron", "#orgasmcompilation", "#orgasmconfession", "#orgasmcontractions",
     "#orgasmcontrol", "#orgasmdenial", "#orgasmdenied", "#orgasme", "#orgasmfree", "#orgasmic", "#orgasming", "#orgasmo",
     "#orgasmotron", "#orgasmsforothers", "#penisaboutit", "#penisarrhythmia", "#penisart", "#penisbate", "#penisbonding", "#peniscage",
-    "#penischeck", "#penisejaculation", "#penisenlargement", "#penisfunfacts", "#penisgate", "#penisglans",
-    "#penisgrande", "#penisgrowth", "#penishead", "#penisjob", "#penisk", "#penislove",
+    "#penischeck", "#peniseducation", "#penisejaculation", "#penisenlargement", "#penisfunfacts", "#penisgate", "#penisglans",
+    "#penisgrande", "#penisgrowth", "#penishead", "#penishealth", "#penisjob", "#penisk", "#penislove",
     "#penislover", "#penismarriage", "#penismasturbation", "#penismasturbator", "#penispenispenis",
     "#penisphotography", "#penispic", "#penisplay", "#penispleasure", "#penisplug", "#penispottery", "#penispower",
     "#penispride", "#penispump", "#penispumper", "#penispumping", "#penisqc", "#penisquebec", "#penisquebecois", "#penisrock",
@@ -2270,7 +2272,7 @@ mod tests {
     /// round! 🖤", Bluesky post 3n4nx4e3ncs2p) reached the tattoo-topic feed
     /// and stayed live under Exclude - none of its hashtags was a listed tag.
     /// The six adult tags of that post are explicit entries now, along with
-    /// the 388 residual genuine tags of the 2026-12-14 review and the two
+    /// the 379 residual genuine tags of the 2026-12-14 review and the two
     /// DB-surveyed tags `findomme`/`hotwifebrasil`; the post's clean
     /// neighbour tags and bare prose stay clean.
     #[test]
@@ -2290,7 +2292,7 @@ mod tests {
         for t in ["#findomme", "#hotwifebrasil"] {
             assert!(is_nsfw_tag(t), "DB-surveyed tag must flag: {t}");
         }
-        // Spot-checks from the reviewer verdict's genuine set (388 tags).
+        // Spot-checks from the reviewer verdict's residual set (379 tags).
         for t in [
             "#pornstars",
             "#dildocontrol",

@@ -4,7 +4,7 @@
 
 - Owner rule (2026-12-14, unchanged here): NSFW matching is whole-name only — a hashtag is evidence only when the WHOLE tag equals a listed tag (case-insensitive); a link is evidence only when the hostname equals a listed domain or is its subdomain.
 - Commit `ea427d03` (2026-12-14) added 396 tags to `NSFW_TAGS` and its `SWEEP_PRIORITY_TAGS` mirror. This correction audits all 396 added tags against the test DB (stored row count + up to 15 sample post texts per tag, LEFT JOIN so orphaned/empty-text samples are visible), classifies each tag `adult` / `mixed` / `non_adult` (samples first; name-only fallback when samples are missing, empty or ambiguous), and prunes every tag that is not predominantly adult from BOTH lists.
-- Result: 355 of the 396 additions kept (all class `adult`); 41 pruned overall — 8 clean-context names pruned earlier the same day in `0fa6cc42`, plus 33 pruned by this correction's fix commit `a241125b` (1 `mixed`, 36 `non_adult`/name-ambiguous; 4 of the 41 removals are `adult`-judged spot-check overrides or the earlier clean-context names). A same-day review finding restored 8 over-pruned names (`#hornyasfuck` `#penisfunfacts` `#pornograf` `#pornografiaesesso` `#pornografiainfantil` `#pornografic` `#pornographie` `#pornos` — 7 of `a241125b`'s 40 plus `#penisfunfacts` from the 9): their samples were news/educational and read non-adult, but their names are unambiguous porn/sex-organ terms, so the name-fallback rule governs and they are kept. The owner-asserted six (`#topless` `#thong` `#booty` `#butt` `#culo` `#fucktographer`) are kept regardless of samples.
+- Result: 357 of the 396 additions kept (all class `adult`); 39 pruned overall — 6 of the 9 clean-context names pruned earlier the same day in `0fa6cc42`, plus 33 pruned by this correction's fix commit `a241125b` (2 `adult` spot-check overrides, 1 `mixed`, 36 `non_adult`/name-ambiguous). Two same-day review findings restored 10 over-pruned names — first 8 (`#hornyasfuck` `#penisfunfacts` `#pornograf` `#pornografiaesesso` `#pornografiainfantil` `#pornografic` `#pornographie` `#pornos` — 7 of `a241125b`'s 40 plus `#penisfunfacts` from the 9), then in a further same-day pass `#peniseducation` and `#penishealth` (2 more of the 9): their samples were news/educational or missing and read non-adult, but their names are unambiguous porn/sex-organ terms, so the name-fallback rule governs and they are kept. The owner-asserted six (`#topless` `#thong` `#booty` `#butt` `#culo` `#fucktographer`) are kept regardless of samples.
 - `NSFW_TAGS` and `SWEEP_PRIORITY_TAGS` were edited identically (mirror set-equality test unaffected); stale count comments and the stale `DECISIONS.md` 2026-12-15 line were corrected. No test asserted any pruned tag, so no test changed (evidence below). Backend deployed to TEST; post-deploy probes re-verified the leaked-post gating.
 
 ## Git status at start (2026-12-15)
@@ -24,7 +24,7 @@ It escaped filtering: its adult tags were simply not listed (fixed by the `ea427
 
 ## Change brief
 
-This change is a vocabulary cleanup, not a matching-logic change. Yesterday's extension cast a wide net (396 new tags from the reviewer verdict, the leaked post, and a DB survey). We then looked at what those tags actually catch in the test DB — how many rows each has and what people were posting. Forty of them mostly mark ordinary content (OnlyFans business/admin tips, sexual-health and sex-ed discussion, adult-industry law/policy, novelty jokes), or their name alone is not clearly adult and there was no usable sample text — keeping them would hide innocent posts. Those 40 come out of both lists; the 347 that are predominantly sexual stay. A same-day review finding then restored 8 of the removed names (the porn/sex-organ names listed under Scope) — their samples read non-adult but the names are blunt porn/sex-organ terms, and the name-fallback rule governs ambiguous samples — giving the true final 355 kept / 41 removed. Stale counts in the code comments and in `DECISIONS.md` are corrected to the final numbers.
+This change is a vocabulary cleanup, not a matching-logic change. Yesterday's extension cast a wide net (396 new tags from the reviewer verdict, the leaked post, and a DB survey). We then looked at what those tags actually catch in the test DB — how many rows each has and what people were posting. Forty of them mostly mark ordinary content (OnlyFans business/admin tips, sexual-health and sex-ed discussion, adult-industry law/policy, novelty jokes), or their name alone is not clearly adult and there was no usable sample text — keeping them would hide innocent posts. Those 40 come out of both lists; the 347 that are predominantly sexual stay. A same-day review finding then restored 8 of the removed names (the porn/sex-organ names listed under Scope) — their samples read non-adult but the names are blunt porn/sex-organ terms, and the name-fallback rule governs ambiguous samples — and a further same-day review pass restored 2 more of the 9 clean-context names on the same name-fallback grounds (`#peniseducation`, `#penishealth` — unambiguous sex-organ terms whose only samples were missing/educational), giving the true final 357 kept / 39 removed. Stale counts in the code comments and in `DECISIONS.md` are corrected to the final numbers.
 
 ## Hunk-by-hunk walkthrough (fix commit `a241125b`)
 
@@ -36,7 +36,9 @@ This change is a vocabulary cleanup, not a matching-logic change. Yesterday's ex
 
 No test hunks: no test asserted any of the 40 pruned tags (proof: the post-edit full run is green with 0 failed — an `is_nsfw_tag("<pruned>") == true` assertion would have failed after removal). The leaked-caption test (`3n4nx4e3ncs2p`) keeps its caption gated — its owner-kept tags keep tagging.
 
-Restore commit (review finding, this file's update): the 8 over-pruned names restored to both lists (`#hornyasfuck` before `#hotwife`, `#penisfunfacts` in the penis block, the 6 `pornograf*`/`pornographie`/`pornos` names back in the porn block — alphabetical order preserved); `filter.rs` and `sources.rs` comment counts re-reconciled to the true final 355 kept / 41 removed; `DECISIONS.md` line 474 extended with the same-day restore; this report's 8 rows flipped to `kept`, tallies corrected, and the 8 sample sections dropped. No test hunks again: no test names any of the 8 (the mirror set-equality test and the leaked-caption test both stay green).
+Restore commit (review finding, this file's update): the 8 over-pruned names restored to both lists (`#hornyasfuck` before `#hotwife`, `#penisfunfacts` in the penis block, the 6 `pornograf*`/`pornographie`/`pornos` names back in the porn block — alphabetical order preserved); `filter.rs` and `sources.rs` comment counts re-reconciled to the then-true 355 kept / 41 removed; `DECISIONS.md` line 474 extended with the same-day restore; this report's 8 rows flipped to `kept`, tallies corrected, and the 8 sample sections dropped. No test hunks again: no test names any of the 8 (the mirror set-equality test and the leaked-caption test both stay green).
+
+Pass-3 restore (this commit): `#peniseducation` and `#penishealth` restored to both lists (both in the penis block, alphabetical order preserved) under the same name-fallback rule — both unambiguous sex-organ names whose only samples were missing/educational, both pruned with the 9 clean-context names in `0fa6cc42`; every count re-reconciled to the true final **357 kept / 39 removed** (396 audited); the two stale `388` residual test comments corrected to `379` (the 388 judged minus the 9 clean-context names); this report's 2 rows flipped to `kept`, tallies corrected, and the 2 sample sections dropped. No test hunks again: no test names either tag (the mirror set-equality test and the leaked-caption test both stay green).
 
 ## Test output verbatim (Before / After)
 
@@ -52,11 +54,16 @@ After the restore (full run with all 8 names back in both lists, 2026-12-15):
 
     test result: ok. 694 passed; 0 failed; 3 ignored; 0 measured; 0 filtered out; finished in 80.86s
 
+After the pass-3 restore (full run with `#peniseducation` and `#penishealth` back in both lists, 2026-12-15):
+
+    test result: ok. 694 passed; 0 failed; 3 ignored; 0 measured; 0 filtered out; finished in 83.83s
+
 ## Commits
 
 - Fix (this correction): `a241125bfb159716647303a2f35e74a6f3d52060` — `fix(nsfw): drop 40 non-adult tags from the review-verdict vocabulary extension` — files: `bytescape-server/src/api/feed/filter.rs`, `bytescape-server/src/api/feed/sources.rs`, `DECISIONS.md`.
 - Report: `b8ab949d` — the commit adding this file (its hash could not be embedded here at creation — self-reference; see Unverified items).
 - Restore (review finding, same work stream): the 8 over-pruned names (`#hornyasfuck` `#penisfunfacts` `#pornograf` `#pornografiaesesso` `#pornografiainfantil` `#pornografic` `#pornographie` `#pornos` — 7 removed by `a241125b`, `#penisfunfacts` by `0fa6cc42`) restored to both lists, every count reconciled to the true final **355 kept / 41 removed** — files: `bytescape-server/src/api/feed/filter.rs`, `bytescape-server/src/api/feed/sources.rs`, `DECISIONS.md`, this file — commit `75649194dce8e2c1f0d0bdce46c5aa441512b6c0`. The follow-up docs commit (this deploy-evidence + probe update) is now the self-reference whose hash cannot be embedded here (see Unverified items).
+- Pass-3 restore (this commit): `#peniseducation` `#penishealth` — 2 more of the 9 clean-context names — restored to both lists under the name-fallback rule; every count re-reconciled to the true final **357 kept / 39 removed**; stale `388` residual test comments corrected to `379` — files: `bytescape-server/src/api/feed/filter.rs`, `bytescape-server/src/api/feed/sources.rs`, `DECISIONS.md`, this file. This commit's own hash cannot be embedded here (self-reference; see Unverified items), and its post-commit TEST deploy evidence (binary sha256, health gate, mandated login/signup probes, ledger + refs updates) is recorded verbatim in the delivery report and `deploys/test-ledger` rather than here — embedding it would require a second commit.
 - Context (same work stream): `ea427d033cbddccf0bbc10cb33cd3b3cfece02d6` — `fix(nsfw): whole-name hashtag/domain matching + 396-tag vocabulary extension`; `0fa6cc421d0d9987d748c9e3601e064552521689` — `fix(nsfw): whole-name tag/domain matching; review-verdict vocabulary extension pruned of clean-context names`.
 
 ## Deploy evidence (TEST only, `docs/deploy.md` scripted backend path)
@@ -162,11 +169,11 @@ DELETE 1
 - Capability: **POST-001** — Composer post identity selection (`src/api/posts/create.rs:108`; `docs/CAPABILITIES.md:46`). The leaked post is a native, at-origin composer post under POST-001.
 - Identity contexts: `native`, `at-origin` (POST-001). `multi-identity` / `ap-origin`: **undetermined** (not exercised; REPOST-001 multi-identity federation untouched).
 - Target groups: `at`, `bytescape` (POST-001). `ap-social`, `ap-community`: **undetermined** (no AP route exercised by these probes).
-- Files (this correction): `bytescape-server/src/api/feed/filter.rs`, `bytescape-server/src/api/feed/sources.rs`, `DECISIONS.md` (fix commit); `docs/reports/nsfw-whole-name-matching-2026-12-14.md` (report commit). The restore update touches `bytescape-server/src/api/feed/filter.rs`, `bytescape-server/src/api/feed/sources.rs`, `DECISIONS.md` and `docs/reports/nsfw-whole-name-matching-2026-12-14.md`.
+- Files (this correction): `bytescape-server/src/api/feed/filter.rs`, `bytescape-server/src/api/feed/sources.rs`, `DECISIONS.md` (fix commit); `docs/reports/nsfw-whole-name-matching-2026-12-14.md` (report commit). The restore update touches `bytescape-server/src/api/feed/filter.rs`, `bytescape-server/src/api/feed/sources.rs`, `DECISIONS.md` and `docs/reports/nsfw-whole-name-matching-2026-12-14.md`. The pass-3 restore (this commit) touches the same four files.
 
 ## Audit table (396 rows)
 
-All 396 tags added by `ea427d03` (its list minus its parent's), in list order. `rows` = rows in `appview_post_tags` (test DB). Class via samples-first judgment with name-only fallback (missing/empty/orphaned samples → name-only). Decision: keep iff `adult`, plus the owner-asserted six; everything else removed. The same-day review finding restored 8 removed names (`#hornyasfuck` `#penisfunfacts` `#pornograf` `#pornografiaesesso` `#pornografiainfantil` `#pornografic` `#pornographie` `#pornos`) — unambiguous porn/sex-organ names whose samples read non-adult — so their rows read `kept`. Tallies: **355 kept (all `adult`)** / **41 removed** (4 `adult`, 1 `mixed`, 36 `non_adult`). The 41 = 33 of the 40 removed by `a241125b` + 8 of the 9 clean-context names pruned in `0fa6cc42` (`#penisfunfacts` of the 9 was restored).
+All 396 tags added by `ea427d03` (its list minus its parent's), in list order. `rows` = rows in `appview_post_tags` (test DB). Class via samples-first judgment with name-only fallback (missing/empty/orphaned samples → name-only). Decision: keep iff `adult`, plus the owner-asserted six; everything else removed. The same-day review findings restored 10 removed names (`#hornyasfuck` `#penisfunfacts` `#pornograf` `#pornografiaesesso` `#pornografiainfantil` `#pornografic` `#pornographie` `#pornos`, then `#peniseducation` `#penishealth`) — unambiguous porn/sex-organ names whose samples read non-adult, were educational or were missing — so their rows read `kept`. Tallies: **357 kept (all `adult`)** / **39 removed** (2 `adult` spot-check overrides, 1 `mixed`, 36 `non_adult`). The 39 = 33 of the 40 removed by `a241125b` + 6 of the 9 clean-context names pruned in `0fa6cc42` (`#penisfunfacts`, `#peniseducation` and `#penishealth` of the 9 were restored).
 
 | tag | rows | class | decision | one sample (truncated ~220 chars) |
 |---|---|---|---|---|
@@ -403,7 +410,7 @@ All 396 tags added by `ea427d03` (its list minus its parent's), in list order. `
 | `#penisbonding` | 1 | adult | kept | (orphaned: post absent from appview_posts) |
 | `#peniscage` | 9 | adult | kept | on the terrasse of the #gayhotel get ready for #nakedbiking #gaybiking in #slaveoutfit now #fullynaked #totallynaked #nakedgay #gayslave wear #peniscage #gaychastitiy #malechastity #teamlocked #bdsmcollar #skinnygay #gay… |
 | `#penischeck` | 1 | adult | kept | (orphaned: post absent from appview_posts) |
-| `#peniseducation` | 1 | adult | removed | (orphaned: post absent from appview_posts) |
+| `#peniseducation` | 1 | adult | kept | (orphaned: post absent from appview_posts) |
 | `#penisejaculation` | 0 | adult | kept | (no stored samples) |
 | `#penisenlargement` | 4 | adult | kept | (orphaned: post absent from appview_posts) |
 | `#penisfacetrump` | 1 | non_adult | removed | Donald Trump has a face like a penis & his mouth is a pisshole. #Trump #PenisFaceTrump #Trump'sPissholeMouth |
@@ -413,7 +420,7 @@ All 396 tags added by `ea427d03` (its list minus its parent's), in list order. `
 | `#penisgrande` | 1 | adult | kept | (orphaned: post absent from appview_posts) |
 | `#penisgrowth` | 1 | adult | kept | (orphaned: post absent from appview_posts) |
 | `#penishead` | 2 | adult | kept | (orphaned: post absent from appview_posts) |
-| `#penishealth` | 1 | adult | removed | (orphaned: post absent from appview_posts) |
+| `#penishealth` | 1 | adult | kept | (orphaned: post absent from appview_posts) |
 | `#penisjob` | 3 | adult | kept | Adult content CoO # 136.1c the even spicier dad version <3 #nsfw #furryart #pankallisti #curseofobscurity #malepov #slitpenetration #penisjob #frotting #prehensilepenis #cum #cuminside #footfocus #cumonfeet #incest furaf… |
 | `#penisk` | 1 | adult | kept | (orphaned: post absent from appview_posts) |
 | `#penisky` | 2 | non_adult | removed | #fitness #healing #wellness #penisky |
@@ -569,11 +576,11 @@ All 396 tags added by `ea427d03` (its list minus its parent's), in list order. `
 
 ## One sample line per removal (full text)
 
-One full (un-truncated) sample post text per removed tag — 41 sections in table order, re-queried from `appview_posts.text`; `(no stored post text)` where the sample post is absent from `appview_posts` or its text is empty. The clean-context names pruned in `0fa6cc42` are included. The 8 names restored by the same-day review finding are kept and have no section here.
+One full (un-truncated) sample post text per removed tag — 39 sections in table order, re-queried from `appview_posts.text`; `(no stored post text)` where the sample post is absent from `appview_posts` or its text is empty. The clean-context names pruned in `0fa6cc42` are included. The 10 names restored by the same-day review findings are kept and have no section here.
 
 Owner-asserted six (kept regardless of samples, per the owner's 2026-12-14 leaked-post judgement call): `#topless` `#thong` `#booty` `#butt` `#culo` `#fucktographer` — all six also judge-classified `adult` with samples present.
 
-Spot-check overrides (judge said `adult`, removed anyway): `#pornographylaw` (0 rows), `#pornopavl` (0 rows) — names read as context/ambiguous rather than an unambiguous sexual act/sex-organ/porn term, and the zero-row/missing-sample rule keeps only unambiguous names. The other 2 `adult`-judged removals (`#peniseducation` `#penishealth`) are among the clean-context names pruned in `0fa6cc42` (educational/health contexts). `#hornyasfuck` (2 rows, both orphaned) and `#penisfunfacts` (30 rows) were first removed on the same spot-check/clean-context grounds, but the review finding restored them — their names are unambiguous porn/sex-organ terms, and under the name-fallback rule that governs when samples are ambiguous or read educational.
+Spot-check overrides (judge said `adult`, removed anyway): `#pornographylaw` (0 rows), `#pornopavl` (0 rows) — names read as context/ambiguous rather than an unambiguous sexual act/sex-organ/porn term, and the zero-row/missing-sample rule keeps only unambiguous names. `#hornyasfuck` (2 rows, both orphaned), `#penisfunfacts` (30 rows), `#peniseducation` (1 row) and `#penishealth` (1 row) were first removed on the same spot-check/clean-context grounds (the latter two among the 9 clean-context names pruned in `0fa6cc42`), but the same-day review findings restored them — their names are unambiguous porn/sex-organ terms, and under the name-fallback rule that governs when samples are ambiguous, read educational or are missing.
 
 ### `#assholesdontgiveafuckaboutanyoneelse` (1 rows, class `non_adult`)
 
@@ -677,17 +684,9 @@ Check my link tree!
 
 (no stored post text)
 
-### `#peniseducation` (1 rows, class `adult`)
-
-(no stored post text)
-
 ### `#penisfacetrump` (1 rows, class `non_adult`)
 
 Donald Trump has a face like a penis & his mouth is a pisshole. #Trump #PenisFaceTrump #Trump'sPissholeMouth
-
-### `#penishealth` (1 rows, class `adult`)
-
-(no stored post text)
 
 ### `#penisky` (2 rows, class `non_adult`)
 
