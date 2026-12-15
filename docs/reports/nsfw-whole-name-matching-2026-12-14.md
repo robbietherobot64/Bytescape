@@ -4,7 +4,7 @@
 
 - Owner rule (2026-12-14, unchanged here): NSFW matching is whole-name only — a hashtag is evidence only when the WHOLE tag equals a listed tag (case-insensitive); a link is evidence only when the hostname equals a listed domain or is its subdomain.
 - Commit `ea427d03` (2026-12-14) added 396 tags to `NSFW_TAGS` and its `SWEEP_PRIORITY_TAGS` mirror. This correction audits all 396 added tags against the test DB (stored row count + up to 15 sample post texts per tag, LEFT JOIN so orphaned/empty-text samples are visible), classifies each tag `adult` / `mixed` / `non_adult` (samples first; name-only fallback when samples are missing, empty or ambiguous), and prunes every tag that is not predominantly adult from BOTH lists.
-- Result: 347 of the 396 additions kept (all class `adult`); 49 pruned overall — 9 clean-context names pruned earlier the same day in `0fa6cc42`, plus 40 pruned by this correction's fix commit `a241125b` (2 `mixed`, 38 `non_adult`/name-ambiguous; 6 of the 49 removals are `adult`-judged spot-check overrides or the earlier clean-context names). The owner-asserted six (`#topless` `#thong` `#booty` `#butt` `#culo` `#fucktographer`) are kept regardless of samples.
+- Result: 355 of the 396 additions kept (all class `adult`); 41 pruned overall — 8 clean-context names pruned earlier the same day in `0fa6cc42`, plus 33 pruned by this correction's fix commit `a241125b` (1 `mixed`, 36 `non_adult`/name-ambiguous; 4 of the 41 removals are `adult`-judged spot-check overrides or the earlier clean-context names). A same-day review finding restored 8 over-pruned names (`#hornyasfuck` `#penisfunfacts` `#pornograf` `#pornografiaesesso` `#pornografiainfantil` `#pornografic` `#pornographie` `#pornos` — 7 of `a241125b`'s 40 plus `#penisfunfacts` from the 9): their samples were news/educational and read non-adult, but their names are unambiguous porn/sex-organ terms, so the name-fallback rule governs and they are kept. The owner-asserted six (`#topless` `#thong` `#booty` `#butt` `#culo` `#fucktographer`) are kept regardless of samples.
 - `NSFW_TAGS` and `SWEEP_PRIORITY_TAGS` were edited identically (mirror set-equality test unaffected); stale count comments and the stale `DECISIONS.md` 2026-12-15 line were corrected. No test asserted any pruned tag, so no test changed (evidence below). Backend deployed to TEST; post-deploy probes re-verified the leaked-post gating.
 
 ## Git status at start (2026-12-15)
@@ -24,17 +24,19 @@ It escaped filtering: its adult tags were simply not listed (fixed by the `ea427
 
 ## Change brief
 
-This change is a vocabulary cleanup, not a matching-logic change. Yesterday's extension cast a wide net (396 new tags from the reviewer verdict, the leaked post, and a DB survey). We then looked at what those tags actually catch in the test DB — how many rows each has and what people were posting. Forty of them mostly mark ordinary content (OnlyFans business/admin tips, sexual-health and sex-ed discussion, adult-industry law/policy, novelty jokes), or their name alone is not clearly adult and there was no usable sample text — keeping them would hide innocent posts. Those 40 come out of both lists; the 347 that are predominantly sexual stay. Stale counts in the code comments and in `DECISIONS.md` are corrected to the audited final numbers.
+This change is a vocabulary cleanup, not a matching-logic change. Yesterday's extension cast a wide net (396 new tags from the reviewer verdict, the leaked post, and a DB survey). We then looked at what those tags actually catch in the test DB — how many rows each has and what people were posting. Forty of them mostly mark ordinary content (OnlyFans business/admin tips, sexual-health and sex-ed discussion, adult-industry law/policy, novelty jokes), or their name alone is not clearly adult and there was no usable sample text — keeping them would hide innocent posts. Those 40 come out of both lists; the 347 that are predominantly sexual stay. A same-day review finding then restored 8 of the removed names (the porn/sex-organ names listed under Scope) — their samples read non-adult but the names are blunt porn/sex-organ terms, and the name-fallback rule governs ambiguous samples — giving the true final 355 kept / 41 removed. Stale counts in the code comments and in `DECISIONS.md` are corrected to the final numbers.
 
 ## Hunk-by-hunk walkthrough (fix commit `a241125b`)
 
-- `DECISIONS.md` `@@ -471,5 +471,5` — the 2026-12-15 review-verdict line (line 474) rewritten: stale "387 listed additions = 379 + 6 + 2 at the time" phrasing replaced with the audited final (40 of the 387 removed, 347 surviving additions, 396 audited, 49 pruned overall incl. the 9 clean-context names). Earlier dated lines untouched.
+- `DECISIONS.md` `@@ -471,5 +471,5` — the 2026-12-15 review-verdict line (line 474) rewritten: stale "387 listed additions = 379 + 6 + 2 at the time" phrasing replaced with the then-audited counts (40 of the 387 removed, 347 surviving additions, 396 audited, 49 pruned overall incl. the 9 clean-context names) — superseded the same day by the restore commit below. Earlier dated lines untouched.
 - `bytescape-server/src/api/feed/filter.rs` `@@ -317,21 +317,24` — extension comment block above `NSFW_TAGS` rewritten: stale "387 additions (379+6+2)" wording replaced with the audited counts (347 surviving additions of the 396 audited) and the block start.
 - `bytescape-server/src/api/feed/filter.rs` `@@ -340,46 +343,46` — `NSFW_TAGS` extension-block body: 40 entries removed, alphabetical order preserved (packed lines rewritten).
 - `bytescape-server/src/api/feed/sources.rs` `@@ -2789,12 +2789,12` — `SWEEP_PRIORITY_TAGS` mirror comment rewritten with the same corrected counts.
 - `bytescape-server/src/api/feed/sources.rs` `@@ -2803,46 +2803,46` — `SWEEP_PRIORITY_TAGS` mirror body: the same 40 removals, order preserved; both lists remain set-equal.
 
 No test hunks: no test asserted any of the 40 pruned tags (proof: the post-edit full run is green with 0 failed — an `is_nsfw_tag("<pruned>") == true` assertion would have failed after removal). The leaked-caption test (`3n4nx4e3ncs2p`) keeps its caption gated — its owner-kept tags keep tagging.
+
+Restore commit (review finding, this file's update): the 8 over-pruned names restored to both lists (`#hornyasfuck` before `#hotwife`, `#penisfunfacts` in the penis block, the 6 `pornograf*`/`pornographie`/`pornos` names back in the porn block — alphabetical order preserved); `filter.rs` and `sources.rs` comment counts re-reconciled to the true final 355 kept / 41 removed; `DECISIONS.md` line 474 extended with the same-day restore; this report's 8 rows flipped to `kept`, tallies corrected, and the 8 sample sections dropped. No test hunks again: no test names any of the 8 (the mirror set-equality test and the leaked-caption test both stay green).
 
 ## Test output verbatim (Before / After)
 
@@ -46,10 +48,15 @@ After (full run at fix commit `a241125b`):
 
     test result: ok. 694 passed; 0 failed; 3 ignored; 0 measured; 0 filtered out; finished in 64.69s
 
+After the restore (full run with all 8 names back in both lists, 2026-12-15):
+
+    test result: ok. 694 passed; 0 failed; 3 ignored; 0 measured; 0 filtered out; finished in 80.86s
+
 ## Commits
 
 - Fix (this correction): `a241125bfb159716647303a2f35e74a6f3d52060` — `fix(nsfw): drop 40 non-adult tags from the review-verdict vocabulary extension` — files: `bytescape-server/src/api/feed/filter.rs`, `bytescape-server/src/api/feed/sources.rs`, `DECISIONS.md`.
-- Report: the commit adding this file (its hash cannot be embedded here — self-reference; see Unverified items).
+- Report: `b8ab949d` — the commit adding this file (its hash could not be embedded here at creation — self-reference; see Unverified items).
+- Restore (review finding, same work stream): the 8 over-pruned names (`#hornyasfuck` `#penisfunfacts` `#pornograf` `#pornografiaesesso` `#pornografiainfantil` `#pornografic` `#pornographie` `#pornos` — 7 removed by `a241125b`, `#penisfunfacts` by `0fa6cc42`) restored to both lists, every count reconciled to the true final **355 kept / 41 removed** — files: `bytescape-server/src/api/feed/filter.rs`, `bytescape-server/src/api/feed/sources.rs`, `DECISIONS.md`, this file. Its hash cannot be embedded here — self-reference (see Unverified items).
 - Context (same work stream): `ea427d033cbddccf0bbc10cb33cd3b3cfece02d6` — `fix(nsfw): whole-name hashtag/domain matching + 396-tag vocabulary extension`; `0fa6cc421d0d9987d748c9e3601e064552521689` — `fix(nsfw): whole-name tag/domain matching; review-verdict vocabulary extension pruned of clean-context names`.
 
 ## Deploy evidence (TEST only, `docs/deploy.md` scripted backend path)
@@ -93,8 +100,9 @@ DELETE 1
 
 ## DECISIONS.md corrections
 
-- `DECISIONS.md` line 474 (2026-12-15 review-verdict line) rewritten in fix commit `a241125b` (hunk `@@ -471,5 +471,5`): the stale "387 listed additions = 379 + 6 + 2 at the time" phrasing now carries the audit's true final state — "the same-day sample-and-name audit of all 396 added tags against the test DB — stored row counts + up to 15 sample post texts per tag — then removed 40 of the 387 as predominantly non-adult/mixed or name-ambiguous where samples were missing, leaving 347 surviving additions — 396 audited, 49 pruned overall incl. the 9 clean-context names above". Earlier dated lines untouched; the correction is self-contained and points at this report for the per-tag detail.
+- `DECISIONS.md` line 474 (2026-12-15 review-verdict line) rewritten in fix commit `a241125b` (hunk `@@ -471,5 +471,5`): the stale "387 listed additions = 379 + 6 + 2 at the time" phrasing then carried the audit's state at that commit (superseded by the restore correction below) — "the same-day sample-and-name audit of all 396 added tags against the test DB — stored row counts + up to 15 sample post texts per tag — then removed 40 of the 387 as predominantly non-adult/mixed or name-ambiguous where samples were missing, leaving 347 surviving additions — 396 audited, 49 pruned overall incl. the 9 clean-context names above". Earlier dated lines untouched; the correction is self-contained and points at this report for the per-tag detail.
 - The same commit corrected the stale extension-comment counts ("387 additions (379+6+2)" wording) in `filter.rs` (`@@ -317,21 +317,24`) and the `SWEEP_PRIORITY_TAGS` comment in `sources.rs` (`@@ -2789,12 +2789,12`).
+- The restore commit extends line 474 again (same-day review finding): the 8 over-pruned names restored (`hornyasfuck` `penisfunfacts` `pornograf` `pornografiaesesso` `pornografiainfantil` `pornografic` `pornographie` `pornos`) and the totals put at the true final — 355 surviving additions, 41 pruned overall (33 of `a241125b`'s 40 plus 8 of `0fa6cc42`'s 9); the same commit re-reconciles the `filter.rs` and `sources.rs` comment counts and restores the 8 entries in both list bodies.
 
 ## Unverified items
 
@@ -107,11 +115,11 @@ DELETE 1
 - Capability: **POST-001** — Composer post identity selection (`src/api/posts/create.rs:108`; `docs/CAPABILITIES.md:46`). The leaked post is a native, at-origin composer post under POST-001.
 - Identity contexts: `native`, `at-origin` (POST-001). `multi-identity` / `ap-origin`: **undetermined** (not exercised; REPOST-001 multi-identity federation untouched).
 - Target groups: `at`, `bytescape` (POST-001). `ap-social`, `ap-community`: **undetermined** (no AP route exercised by these probes).
-- Files (this correction): `bytescape-server/src/api/feed/filter.rs`, `bytescape-server/src/api/feed/sources.rs`, `DECISIONS.md` (fix commit); `docs/reports/nsfw-whole-name-matching-2026-12-14.md` (report commit).
+- Files (this correction): `bytescape-server/src/api/feed/filter.rs`, `bytescape-server/src/api/feed/sources.rs`, `DECISIONS.md` (fix commit); `docs/reports/nsfw-whole-name-matching-2026-12-14.md` (report commit). The restore update touches `bytescape-server/src/api/feed/filter.rs`, `bytescape-server/src/api/feed/sources.rs`, `DECISIONS.md` and `docs/reports/nsfw-whole-name-matching-2026-12-14.md`.
 
 ## Audit table (396 rows)
 
-All 396 tags added by `ea427d03` (its list minus its parent's), in list order. `rows` = rows in `appview_post_tags` (test DB). Class via samples-first judgment with name-only fallback (missing/empty/orphaned samples → name-only). Decision: keep iff `adult`, plus the owner-asserted six; everything else removed. Tallies: **347 kept (all `adult`)** / **49 removed** (6 `adult`, 2 `mixed`, 41 `non_adult`). The 9 names pruned in `0fa6cc42` appear here as `removed` too (49 = 40 removed by `a241125b` + 9 by `0fa6cc42`).
+All 396 tags added by `ea427d03` (its list minus its parent's), in list order. `rows` = rows in `appview_post_tags` (test DB). Class via samples-first judgment with name-only fallback (missing/empty/orphaned samples → name-only). Decision: keep iff `adult`, plus the owner-asserted six; everything else removed. The same-day review finding restored 8 removed names (`#hornyasfuck` `#penisfunfacts` `#pornograf` `#pornografiaesesso` `#pornografiainfantil` `#pornografic` `#pornographie` `#pornos`) — unambiguous porn/sex-organ names whose samples read non-adult — so their rows read `kept`. Tallies: **355 kept (all `adult`)** / **41 removed** (4 `adult`, 1 `mixed`, 36 `non_adult`). The 41 = 33 of the 40 removed by `a241125b` + 8 of the 9 clean-context names pruned in `0fa6cc42` (`#penisfunfacts` of the 9 was restored).
 
 | tag | rows | class | decision | one sample (truncated ~220 chars) |
 |---|---|---|---|---|
@@ -242,7 +250,7 @@ All 396 tags added by `ea427d03` (its list minus its parent's), in list order. `
 | `#gayyiff` | 64 | adult | kept | #furryart #furry #furrysfw #furrynsfw #furrygay #gay #gayfurry #bara #wholesome #furrycute #furrybara #illustration #art #digitalart #furryartist #suggestive #furrysuggestive #yiff #gayyiff #yiffgay #Yaoi #furryyaoi #bl … |
 | `#goonermasturbator` | 1 | adult | kept | (orphaned: post absent from appview_posts) |
 | `#hentaicumtribute` | 8 | adult | kept | UTAU SOP - Kasane Teto #sop #animecumtribute #cumtribute #hentaicumtribute #2次元ぶっかけ #二次元ぶっかけ #二次絵ぶっかけ |
-| `#hornyasfuck` | 2 | adult | removed | (orphaned: post absent from appview_posts) |
+| `#hornyasfuck` | 2 | adult | kept | (orphaned: post absent from appview_posts) |
 | `#hotwifebrasil` | 165 | adult | kept | #hotwife #cuckold #corno #cornomanso #cornootario #cuckoldbrasil #hotwifebrasil #hotwife #cuckoldhusband #meekcuckold #fuckmywife #porn #cuckoldporn #hotwifeporn #cuckoldloser #bareback |
 | `#hugefuckingcock` | 2 | adult | kept | (orphaned: post absent from appview_posts) |
 | `#invertednipplefetish` | 1 | adult | kept | (orphaned: post absent from appview_posts) |
@@ -352,7 +360,7 @@ All 396 tags added by `ea427d03` (its list minus its parent's), in list order. `
 | `#penisejaculation` | 0 | adult | kept | (no stored samples) |
 | `#penisenlargement` | 4 | adult | kept | (orphaned: post absent from appview_posts) |
 | `#penisfacetrump` | 1 | non_adult | removed | Donald Trump has a face like a penis & his mouth is a pisshole. #Trump #PenisFaceTrump #Trump'sPissholeMouth |
-| `#penisfunfacts` | 30 | adult | removed | PENIS FUN FACTS ______________________________________________________________ #PENISFUNFACTS #Gay #Penis #gayfunfacts #Gayinterest #gayfacts |
+| `#penisfunfacts` | 30 | adult | kept | PENIS FUN FACTS ______________________________________________________________ #PENISFUNFACTS #Gay #Penis #gayfunfacts #Gayinterest #gayfacts |
 | `#penisgate` | 2 | adult | kept | (orphaned: post absent from appview_posts) |
 | `#penisglans` | 1 | adult | kept | (orphaned: post absent from appview_posts) |
 | `#penisgrande` | 1 | adult | kept | (orphaned: post absent from appview_posts) |
@@ -411,16 +419,16 @@ All 396 tags added by `ea427d03` (its list minus its parent's), in list order. `
 | `#pornogay` | 46 | adult | kept | tinyurl.com/yeynxnzu My ass looks great from this angle. #gay #gaymuscle #gaysex #gayboy #gaydaddy #cocksucker #pornogay #sexogay #nsfw #gayporn #gaypornstar #stud #bareback #gayxxx #gayvid #culo #polla |
 | `#pornogirl` | 1 | adult | kept | 🎄 #Monday #porn #porno #pornos #pornovideos #pornhub #xvideos #xhamster #sex #sexvideo #sexy #nudes #nude #pussy #anal #breast #nipple #vagina #ass #anus #bitch #nsfw #pornogirl #hot #MILF #bigass #bigcock #babesky #girl… |
 | `#pornogra` | 1 | adult | kept | (orphaned: post absent from appview_posts) |
-| `#pornograf` | 2 | non_adult | removed | 12 ticos fueron detenidos en operación internacional por difusión de pornografía infantil El OIJ detuvo a 12 costarricenses por su presunta participación en una red internacional de difusión de material de abuso sexual i… |
-| `#pornografiaesesso` | 1 | non_adult | removed | Perché i giovani fanno sempre meno sesso. In Europa e negli Stati Uniti calano i rapporti sessuali tra le nuove generazioni. Dietro i numeri non c’è tanto una crisi di libido, quanto una carenza di occasioni concrete per… |
-| `#pornografiainfantil` | 2 | non_adult | removed | 📰 Detienen a alumno de 18 años de colegio en Laja por almacenamiento de pornografía infantil La investigación se inició tras una denuncia de docentes de un liceo de la comuna, quienes advirtieron que el imputado habría v… |
-| `#pornografic` | 1 | non_adult | removed | #FILM #PORNOGRAFIC allgraph.ro/advanced-sea... #JAROSŁAW #SKULSKI allgraph.ro/related-sear... #FRANCISCO #REIGUERA aepiot.ro/related-sear... #aePiot - headlines-world.com |
+| `#pornograf` | 2 | adult | kept | 12 ticos fueron detenidos en operación internacional por difusión de pornografía infantil El OIJ detuvo a 12 costarricenses por su presunta participación en una red internacional de difusión de material de abuso sexual i… |
+| `#pornografiaesesso` | 1 | adult | kept | Perché i giovani fanno sempre meno sesso. In Europa e negli Stati Uniti calano i rapporti sessuali tra le nuove generazioni. Dietro i numeri non c’è tanto una crisi di libido, quanto una carenza di occasioni concrete per… |
+| `#pornografiainfantil` | 2 | adult | kept | 📰 Detienen a alumno de 18 años de colegio en Laja por almacenamiento de pornografía infantil La investigación se inició tras una denuncia de docentes de un liceo de la comuna, quienes advirtieron que el imputado habría v… |
+| `#pornografic` | 1 | adult | kept | #FILM #PORNOGRAFIC allgraph.ro/advanced-sea... #JAROSŁAW #SKULSKI allgraph.ro/related-sear... #FRANCISCO #REIGUERA aepiot.ro/related-sear... #aePiot - headlines-world.com |
 | `#pornografie` | 1 | adult | kept | (orphaned: post absent from appview_posts) |
 | `#pornograhised` | 1 | adult | kept | (orphaned: post absent from appview_posts) |
 | `#pornographic` | 1 | adult | kept | (orphaned: post absent from appview_posts) |
 | `#pornographicart` | 2 | adult | kept | (orphaned: post absent from appview_posts) |
 | `#pornographicfiction` | 1 | adult | kept | (orphaned: post absent from appview_posts) |
-| `#pornographie` | 2 | non_adult | removed | Prendre la mesure de l'ampleur incroyable de la #pornographie médiatique pour prendre la mesure de l'ampleur désastreuse de la #frustration humaine en matière de #sexualité #manque : l'amour #crave : attention Complexe B… |
+| `#pornographie` | 2 | adult | kept | Prendre la mesure de l'ampleur incroyable de la #pornographie médiatique pour prendre la mesure de l'ampleur désastreuse de la #frustration humaine en matière de #sexualité #manque : l'amour #crave : attention Complexe B… |
 | `#pornographylaw` | 0 | adult | removed | (no stored samples) |
 | `#pornographypresident` | 1 | adult | kept | (orphaned: post absent from appview_posts) |
 | `#pornographyresearch` | 1 | non_adult | removed | DATE: December 8, 2026 at 08:00AM SOURCE: PSYPOST.ORG ** Research quality varies widely from fantastic to small exploratory studies. Please check research methods when conclusions are very important to you. ** ----------… |
@@ -431,7 +439,7 @@ All 396 tags added by `ea427d03` (its list minus its parent's), in list order. `
 | `#pornopalace` | 1 | adult | kept | (orphaned: post absent from appview_posts) |
 | `#pornopavl` | 0 | adult | removed | (no stored samples) |
 | `#pornoronny` | 1 | non_adult | removed | Da er den Spitznamen nicht mag, finde ich, alle sollten #PornoRonny kennen. |
-| `#pornos` | 3 | mixed | removed | 🎄 #Monday #porn #porno #pornos #pornovideos #pornhub #xvideos #xhamster #sex #sexvideo #sexy #nudes #nude #pussy #anal #breast #nipple #vagina #ass #anus #bitch #nsfw #pornogirl #hot #MILF #bigass #bigcock #babesky #girl… |
+| `#pornos` | 3 | adult | kept | 🎄 #Monday #porn #porno #pornos #pornovideos #pornhub #xvideos #xhamster #sex #sexvideo #sexy #nudes #nude #pussy #anal #breast #nipple #vagina #ass #anus #bitch #nsfw #pornogirl #hot #MILF #bigass #bigcock #babesky #girl… |
 | `#pornosexual` | 16 | adult | kept | Sex is simple now #pornosexual #gooning #porncaptions |
 | `#pornounpalace` | 4 | adult | kept | (orphaned: post absent from appview_posts) |
 | `#pornovideo` | 2 | adult | kept | (orphaned: post absent from appview_posts) |
@@ -514,11 +522,11 @@ All 396 tags added by `ea427d03` (its list minus its parent's), in list order. `
 
 ## One sample line per removal (full text)
 
-One full (un-truncated) sample post text per removed tag — 49 sections in table order, re-queried from `appview_posts.text`; `(no stored post text)` where the sample post is absent from `appview_posts` or its text is empty. The 9 names pruned in `0fa6cc42` are included.
+One full (un-truncated) sample post text per removed tag — 41 sections in table order, re-queried from `appview_posts.text`; `(no stored post text)` where the sample post is absent from `appview_posts` or its text is empty. The clean-context names pruned in `0fa6cc42` are included. The 8 names restored by the same-day review finding are kept and have no section here.
 
 Owner-asserted six (kept regardless of samples, per the owner's 2026-12-14 leaked-post judgement call): `#topless` `#thong` `#booty` `#butt` `#culo` `#fucktographer` — all six also judge-classified `adult` with samples present.
 
-Spot-check overrides (judge said `adult`, removed anyway): `#hornyasfuck` (2 rows, both orphaned — no text evidence), `#pornographylaw` (0 rows), `#pornopavl` (0 rows) — names read as context/ambiguous rather than an unambiguous sexual act/sex-organ/porn term, and the zero-row/missing-sample rule keeps only unambiguous names. The other 3 `adult`-judged removals (`#peniseducation` `#penisfunfacts` `#penishealth`) are among the 9 clean-context names pruned in `0fa6cc42` (educational/health contexts).
+Spot-check overrides (judge said `adult`, removed anyway): `#pornographylaw` (0 rows), `#pornopavl` (0 rows) — names read as context/ambiguous rather than an unambiguous sexual act/sex-organ/porn term, and the zero-row/missing-sample rule keeps only unambiguous names. The other 2 `adult`-judged removals (`#peniseducation` `#penishealth`) are among the clean-context names pruned in `0fa6cc42` (educational/health contexts). `#hornyasfuck` (2 rows, both orphaned) and `#penisfunfacts` (30 rows) were first removed on the same spot-check/clean-context grounds, but the review finding restored them — their names are unambiguous porn/sex-organ terms, and under the name-fallback rule that governs when samples are ambiguous or read educational.
 
 ### `#assholesdontgiveafuckaboutanyoneelse` (1 rows, class `non_adult`)
 
@@ -533,10 +541,6 @@ The technical term for this is "collapse," and Trump is doing it to the US gover
 #Crypto #Grifting #Trump #DildoOfConsequences https://deanblundell.substack.com/p/the-grift-is-out-of-gas-inside-the
 
 ### `#gayasfuck` (1 rows, class `non_adult`)
-
-(no stored post text)
-
-### `#hornyasfuck` (2 rows, class `adult`)
 
 (no stored post text)
 
@@ -634,12 +638,6 @@ Check my link tree!
 
 Donald Trump has a face like a penis & his mouth is a pisshole. #Trump #PenisFaceTrump #Trump'sPissholeMouth
 
-### `#penisfunfacts` (30 rows, class `adult`)
-
-PENIS FUN FACTS
-______________________________________________________________
-#PENISFUNFACTS #Gay #Penis #gayfunfacts #Gayinterest #gayfacts
-
 ### `#penishealth` (1 rows, class `adult`)
 
 (no stored post text)
@@ -681,49 +679,6 @@ AUDIO: TEN BANDS- KROQ Acoustic Xmas, Universal Amp L.A. 12/12/93 DAT Master.
 On this date in history Dec 12 See comments
 #BlindMelon #Cracker #Cranberries #Primus #Belly #RageAgainsttheMachine #Violentfemmes #SmashingPumpkins #PornoforPyros #HenryRollins
 sacramentomusicarchive.com/1993/12/12/r...
-
-### `#pornograf` (2 rows, class `non_adult`)
-
-12 ticos fueron detenidos en operación internacional por difusión de pornografía infantil
-El OIJ detuvo a 12 costarricenses por su presunta participación en una red internacional de difusión de material de abuso sexual infantil. Un grupo conformado por nueve hombres de 20 a 33 años y tres menores de 14, 16 y 17 años. INTERPOL identificó un grupo de mensajería con más de 700 usuarios de distintos […]
-The post 12 ticos fueron detenidos en operación internacional por difusión de pornografía infantil appeared first on CR Hoy.
-#Detención #Nacionales #OIJ #PornografíaInfantil #Sucesos
-https://crhoy.com/12-ticos-fueron-detenidos-en-operacion-internacional-por-difusion-de-pornografia-infantil/
-
-### `#pornografiaesesso` (1 rows, class `non_adult`)
-
-Perché i giovani fanno sempre meno sesso. In Europa e negli Stati Uniti calano i rapporti sessuali tra le nuove generazioni. Dietro i numeri non c’è tanto una crisi di libido, quanto una carenza di occasioni concrete per incontrarsi, unita al costo della casa e alla ...
-https://scienzamagia.eu/sociale-e-collettivita/perche-i-giovani-fanno-sempre-meno-sesso/
-#calorapportisessuali #costodellavita #datingapp #ghosting #opportunitàdiincontro #pornografiaesesso #relazioniintime #sessogiovani #sexrecession #situationship #solitudinegenerazionale #vitadasingle
-
-### `#pornografiainfantil` (2 rows, class `non_adult`)
-
-📰 Detienen a alumno de 18 años de colegio en Laja por almacenamiento de pornografía infantil
-La investigación se inició tras una denuncia de docentes de un liceo de la comuna, quienes advirtieron que el imputado habría visualizado este tipo d...
-🔗 https://www.emol.com/noticias/Nacional/2026/11/24/1218021/pornografia-infantil-laja-detenido-alumno.html
-#alumno #colegio #laja #pornografiainfantil
-
-### `#pornografic` (1 rows, class `non_adult`)
-
-#FILM #PORNOGRAFIC
-allgraph.ro/advanced-sea...
-#JAROSŁAW #SKULSKI
-allgraph.ro/related-sear...
-#FRANCISCO #REIGUERA
-aepiot.ro/related-sear...
-#aePiot - headlines-world.com
-
-### `#pornographie` (2 rows, class `non_adult`)
-
-Prendre la mesure de l'ampleur incroyable de la #pornographie médiatique
-pour
-prendre la mesure de l'ampleur désastreuse de la #frustration humaine en matière de #sexualité
-#manque : l'amour
-#crave : attention
-Complexe
-Besoin
-Gelé
-💔
 
 ### `#pornographylaw` (0 rows, class `adult`)
 
@@ -791,10 +746,6 @@ Unofficial Psychology Today Xitter to toot feed at Psych Today Unofficial Bot @P
 ### `#pornoronny` (1 rows, class `non_adult`)
 
 Da er den Spitznamen nicht mag, finde ich, alle sollten #PornoRonny kennen.
-
-### `#pornos` (3 rows, class `mixed`)
-
-🎄 #Monday #porn #porno #pornos #pornovideos #pornhub #xvideos #xhamster #sex #sexvideo #sexy #nudes #nude #pussy #anal #breast #nipple #vagina #ass #anus #bitch #nsfw #pornogirl #hot #MILF #bigass #bigcock #babesky #girls #xxx #naked #BBC #RealNSFW #Blowjob #RealityKings #goonsky #MichelleTaylor 🎅
 
 ### `#sextoycare` (2 rows, class `non_adult`)
 

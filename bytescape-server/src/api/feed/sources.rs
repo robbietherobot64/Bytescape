@@ -2789,10 +2789,12 @@ const SWEEP_PRIORITY_TAGS: &[&str] = &[
     "#titjobs", "#titsnthat", "#titsout", "#titss", "#titts", "#tittydrop", "#tittyfuck", "#tittytuesday",
     "#titz", "#transnsfw", "#transporn", "#tslut", "#uncutcock", "#vibrators", "#vintagegayporn", "#vintageporn",
     "#vrchatnsfw", "#websluts", "#xivnsfw", "#xxxhardcore", "#xxxtremecomixxx", "#xxxx",
-    // 2026-12-15 review-verdict vocabulary extension - mirror of the 347
-    // surviving `NSFW_TAGS` additions (387 listed; 40 non-adult/mixed/ambiguous
-    // names pruned by the 2026-12-15 sample-and-name audit, on top of the 9
-    // clean-context names pruned earlier), lockstep with `NSFW_TAGS`.
+    // 2026-12-15 review-verdict vocabulary extension - mirror of the 355
+    // surviving `NSFW_TAGS` additions (396 audited: 9 clean-context names
+    // pruned earlier in `0fa6cc42`, 40 non-adult/mixed/ambiguous names pruned
+    // by the 2026-12-15 sample-and-name audit, then 8 porn/sex-organ names
+    // restored later the same day under the name-fallback rule - 41 pruned
+    // overall), lockstep with `NSFW_TAGS`.
     "#adultfuck", "#anal_creampie", "#analcreampie", "#analdildo", "#analdildoplay", "#analfuck", "#analfucking", "#analgangbang",
     "#analmasturbation", "#analorgasm", "#analsquirt", "#assfucked", "#assistedmasturbation", "#bbwcumslut", "#blowjob_art",
     "#blowjob_face", "#blowjobcumshot", "#blowjobencouragement", "#blowjobfun", "#blowjobpov", "#blowjobqueen", "#blowjobsforever", "#blowjobvideo",
@@ -2808,7 +2810,7 @@ const SWEEP_PRIORITY_TAGS: &[&str] = &[
     "#gayfacialejaculation", "#gayfansly", "#gaygangbang", "#gaygettingdildoed", "#gayhairyfucks", "#gayhandjob", "#gayiff", "#gaymasturbate",
     "#gaymasturbating", "#gaymasturbation", "#gaymenfuck", "#gaynipple", "#gaynippleplay", "#gaynipplepumping", "#gaynipples", "#gayonlyfans",
     "#gayorgasm", "#gaypenis", "#gaypornstar", "#gaypornstarhopeful", "#gaypornstars", "#gayrimjob", "#gayrule34", "#gaysextoy",
-    "#gaysextoys", "#gaysmallpenishumiliation", "#gaysquirt", "#gaythroatfucking", "#gayyiff", "#goonermasturbator", "#hentaicumtribute",
+    "#gaysextoys", "#gaysmallpenishumiliation", "#gaysquirt", "#gaythroatfucking", "#gayyiff", "#goonermasturbator", "#hentaicumtribute", "#hornyasfuck",
     "#hotwifebrasil", "#hugefuckingcock", "#invertednipplefetish", "#iwanttofuckherhentai", "#kinkymasturbate", "#matureshemalemasturbation", "#milfcreampie", "#nipplefetish",
     "#nipplesat1020", "#nipplesthesizeofbollocks", "#nipplestickers", "#nipplestimulation", "#nipplestorture", "#nipplestretching", "#nipplesuckers", "#nipplesucking",
     "#nipplesuction", "#nsfwdoujin", "#nsfwonlyfans", "#nsfwrule34", "#onlyfans18",
@@ -2822,7 +2824,7 @@ const SWEEP_PRIORITY_TAGS: &[&str] = &[
     "#onlyfansvideo", "#onlyfanswhite", "#onlyfansx", "#orgasmatron", "#orgasmcompilation", "#orgasmconfession", "#orgasmcontractions",
     "#orgasmcontrol", "#orgasmdenial", "#orgasmdenied", "#orgasme", "#orgasmfree", "#orgasmic", "#orgasming", "#orgasmo",
     "#orgasmotron", "#orgasmsforothers", "#penisaboutit", "#penisarrhythmia", "#penisart", "#penisbate", "#penisbonding", "#peniscage",
-    "#penischeck", "#penisejaculation", "#penisenlargement", "#penisgate", "#penisglans",
+    "#penischeck", "#penisejaculation", "#penisenlargement", "#penisfunfacts", "#penisgate", "#penisglans",
     "#penisgrande", "#penisgrowth", "#penishead", "#penisjob", "#penisk", "#penislove",
     "#penislover", "#penismarriage", "#penismasturbation", "#penismasturbator", "#penispenispenis",
     "#penisphotography", "#penispic", "#penisplay", "#penispleasure", "#penisplug", "#penispottery", "#penispower",
@@ -2830,9 +2832,9 @@ const SWEEP_PRIORITY_TAGS: &[&str] = &[
     "#penisscent", "#penissex", "#penisshape", "#penissize", "#penissleeve", "#penissnatcher", "#penistaboo", "#penistattoo",
     "#penistovagina", "#penistower", "#penistscoretest", "#penisvergleich", "#penisvsbrain", "#penisworship", "#pornoamatoriale", "#pornoban",
     "#pornobr", "#pornocasero", "#pornoenzo", "#pornoestrella", "#pornogay", "#pornogirl", "#pornogra",
-    "#pornografie", "#pornograhised", "#pornographic", "#pornographicart",
-    "#pornographicfiction", "#pornographypresident", "#pornogrophy", "#pornogrpahy", "#pornonatvaberta",
-    "#pornopalace", "#pornosexual", "#pornounpalace", "#pornovideo",
+    "#pornograf", "#pornografiaesesso", "#pornografiainfantil", "#pornografic", "#pornografie", "#pornograhised", "#pornographic", "#pornographicart",
+    "#pornographicfiction", "#pornographie", "#pornographypresident", "#pornogrophy", "#pornogrpahy", "#pornonatvaberta",
+    "#pornopalace", "#pornos", "#pornosexual", "#pornounpalace", "#pornovideo",
     "#pornovideos", "#pornstarbambilaflore", "#pornstarcock", "#pornstardeepfake", "#pornstarexperience", "#pornstarfeet", "#pornstarfilipino", "#pornstarmartini",
     "#pornstars", "#pornstarwife", "#pussycreampie", "#pussyfuck", "#pussyfucking", "#pussymasturbation", "#pussyorgasm", "#pussysquirt",
     "#pussysquirting", "#rule34art", "#rule34artist", "#rule34at34", "#rule34disney", "#rule34fanart", "#rule34fortnite", "#rule34furry",
