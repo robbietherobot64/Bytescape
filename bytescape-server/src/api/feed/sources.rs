@@ -2684,8 +2684,8 @@ const SWEEP_PRIORITY_URIS_SQL: &str = "SELECT uri FROM appview_posts p
       AND NOT label_dead
       AND (
         EXISTS (
-          SELECT 1 FROM unnest($1::text[]) AS t(tag)
-          WHERE p.text ILIKE '%' || t.tag || '%'
+          SELECT 1 FROM unnest($1::text[]) AS t(pat)
+          WHERE p.text ~* t.pat
         )
         OR EXISTS (
           SELECT 1 FROM appview_posts a2
@@ -2720,8 +2720,10 @@ const SWEEP_PLAIN_URIS_SQL: &str = "SELECT uri FROM appview_posts
     LIMIT $1";
 
 /// Hashtag terms for the NSFW-suspect tier of the sweep (mirrors
-/// [`crate::api::feed::filter::NSFW_TAGS`]; kept separate because
-/// the SQL matches them case-insensitively against raw post text).
+/// [`crate::api::feed::filter::NSFW_TAGS`] exactly — kept in lockstep —
+/// and kept separate because the SQL matches them as whole-hashtag-token
+/// regex patterns ([`crate::tags::sql_hashtag_pattern`], built per term in
+/// [`sweep_candidate_uris`]) against raw post text).
 const SWEEP_PRIORITY_TAGS: &[&str] = &[
     "#nsfw", "#porn", "#adultcontent", "#sexual", "#nude", "#lewd", "#18plus", "#xxx",
     "#boobs", "#nipples", "#pussy", "#dick", "#anal", "#cum", "#gayporn", "#furrynsfw",
@@ -2738,6 +2740,15 @@ const SWEEP_PRIORITY_TAGS: &[&str] = &[
     "#nudemale",
     // Root-cause report §D post 3 leak terms — keep the sweep mirror exact.
     "#upskirt", "#spank",
+    // Owner rule 2026-12-14 (whole-name matching): mirror every NSFW_TAGS
+    // addition in lockstep — including `#bodypaint` (2026-12-13 drift, now
+    // fixed) and the full tags the old prefix/suffix rules covered.
+    "#bodypaint",
+    "#bodypainting",
+    "#spanking", "#sextoys", "#titties", "#titjob", "#nudes", "#nudism",
+    "#hentaiart", "#milfsoftcore",
+    "#bigcock", "#realmilf", "#aihentai", "#cumslut", "#bigtits", "#bigboobs",
+    "#zulunudity", "#daddykink", "#footfetish", "#gayfetish", "#fetishes",
 ];
 
 /// Rows fetched from the suspect tier per query. Small enough that tier A
@@ -2759,8 +2770,15 @@ const SWEEP_TICK_LIMIT: i64 = 6000;
 /// Split out so a DB-gated test can assert exactly which rows the sweep
 /// will check.
 async fn sweep_candidate_uris(pool: &sqlx::PgPool) -> Result<Vec<String>, sqlx::Error> {
+    // Whole-hashtag-token patterns (owner rule 2026-12-14) — the SQL arm
+    // matches `t.pat` as a case-insensitive regex instead of an ILIKE
+    // substring, so `#tit` never matches `#titans`.
+    let patterns: Vec<String> = SWEEP_PRIORITY_TAGS
+        .iter()
+        .map(|t| crate::tags::sql_hashtag_pattern(t))
+        .collect();
     let priority: Vec<String> = sqlx::query_scalar(SWEEP_PRIORITY_URIS_SQL)
-        .bind(SWEEP_PRIORITY_TAGS)
+        .bind(&patterns)
         .bind(SWEEP_BATCH)
         .fetch_all(pool)
         .await?;
@@ -3718,8 +3736,8 @@ mod label_persistence_tests {
             "sweep must exclude rows marked dead"
         );
         assert!(
-            SWEEP_PRIORITY_URIS_SQL.contains("text ILIKE"),
-            "sweep must prioritise NSFW-suspect rows by text match"
+            SWEEP_PRIORITY_URIS_SQL.contains("~* t.pat"),
+            "sweep must prioritise NSFW-suspect rows by whole-hashtag token match"
         );
         assert!(
             SWEEP_PRIORITY_URIS_SQL.contains("author_did = p.author_did"),
