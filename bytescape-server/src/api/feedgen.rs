@@ -1214,6 +1214,26 @@ mod tests {
         assert!(re.is_match("#space"));
     }
 
+    /// `#ink` is not a tattoo topic tag (owner order 2026-12-15): a post
+    /// carrying only `#ink` gets NO tattoo-topic admit, and the tattoo term
+    /// set carries no `ink` / `kw:ink` key. `#inked` neighbours stay clean.
+    #[test]
+    fn ink_tag_is_not_a_tattoo_topic_tag() {
+        let t = find_topic("tattoos").unwrap();
+        let re = regex::Regex::new(&topic_regex(t)).unwrap();
+        assert!(!re.is_match("#ink on skin"));
+        assert!(!re.is_match("fresh ink today"));
+        assert!(!t.tags.contains(&"ink"));
+        assert!(!t.keywords.contains(&"ink"));
+        let terms = topic_terms(&[t]);
+        assert!(!terms.iter().any(|x| x == "ink"), "no plain ink key");
+        assert!(!terms.iter().any(|x| x == "kw:ink"), "no kw:ink key");
+        // clean neighbour topic tags still admit
+        assert!(re.is_match("#tattooart sleeve"));
+        assert!(re.is_match("#tattoo flash"));
+        assert!(re.is_match("#tattoos plural"));
+    }
+
     /// Keywords are emitted twice: the plain key (an exact tag token, so a
     /// post carrying only the literal `#camp` hashtag joins a keyword
     /// subscription) and the `kw:` key (the threshold-gated rows written by
