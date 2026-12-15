@@ -317,6 +317,66 @@ pub const NSFW_TAGS: &[&str] = &[
     // blowjobs, dildos, orgasms, handjobs, vibrators, milfs, titts ...).
     "#18pluss", "#blowjobs", "#dildos", "#handjobs", "#milfs", "#orgasms",
     "#penises", "#vibrators", "#xxxx",
+    // 2026-12-15 review-verdict vocabulary extension (owner work order):
+    // the 388 residual `genuine` tags of judgment_full.tsv the reviewer's F1
+    // verdict found unblocked at tip, the 6 adult tags of the leaked topless
+    // post 3n4nx4e3ncs2p (`#topless` `#thong` `#booty` `#butt` `#culo`
+    // `#fucktographer`), and the 2 DB-surveyed tags (`#findomme` 230 rows,
+    // `#hotwifebrasil` 165 rows) = 396 entries. The 22 reviewer-judged
+    // `genuine` tags already listed (restored_to_add/restored_draft) are
+    // deduped out, and the leak's clean neighbour tags (`#bigpoppamexmodels`
+    // `#hotel` `#hotelfun` `#savannah` `#tattoos`) stay out. Alphabetical;
+    // mirrored 1:1 in `SWEEP_PRIORITY_TAGS`.
+    "#adultfuck", "#anal_creampie", "#analcreampie", "#analdildo", "#analdildoplay", "#analfuck", "#analfucking", "#analgangbang",
+    "#analmasturbation", "#analorgasm", "#analsquirt", "#assfucked", "#assholesdontgiveafuckaboutanyoneelse", "#assistedmasturbation", "#bbwcumslut", "#blowjob_art",
+    "#blowjob_face", "#blowjobcumshot", "#blowjobencouragement", "#blowjobfun", "#blowjobpov", "#blowjobqueen", "#blowjobsforever", "#blowjobvideo",
+    "#booty", "#butt", "#cockfucking", "#creampiefetish", "#creampieporn", "#creampieslut", "#culo", "#cum_in_vagina",
+    "#cumdumpaholic", "#cumdumpberlin", "#cumdumplover", "#cumdumpparis", "#cumdumpparty", "#cumdumppig", "#cumdumps", "#cumdumpslut",
+    "#cumdumpsluts", "#cumdumpster", "#cumdumpwhore", "#cumshotcleanup", "#cumslutt", "#cumtributes", "#cumtributeswelcome", "#deepthroatcock",
+    "#deepthroatslut", "#dickclit", "#dicknipples", "#dildoass", "#dildoboy", "#dildocollection", "#dildocontrol", "#dildodirty",
+    "#dildoezelk", "#dildofag", "#dildofuck", "#dildofucking", "#dildogagging", "#dildoinass", "#dildolecken", "#dildomachine",
+    "#dildoofconsequences", "#dildoorvibrator", "#dildoplay", "#dildoride", "#dildoriding", "#dildosex", "#dildoslut", "#dildospiel",
+    "#dildosucking", "#dildosuckingdildoblowjob", "#dildotour", "#dildovibrator", "#dildovideo", "#eroticliterature", "#fanslynsfw", "#fanslyporn",
+    "#fanslyslut", "#findomme", "#fuckmilf", "#fuckslut", "#fucktographer", "#gay_yiff", "#gayasfuck", "#gayblowjob",
+    "#gayblowjobs", "#gaybukkake", "#gaycreampie", "#gaycumshot", "#gaycumslut", "#gaycumtribute", "#gaydeepthroat", "#gaydildo",
+    "#gayfacialejaculation", "#gayfansly", "#gaygangbang", "#gaygettingdildoed", "#gayhairyfucks", "#gayhandjob", "#gayiff", "#gaymasturbate",
+    "#gaymasturbating", "#gaymasturbation", "#gaymenfuck", "#gaynipple", "#gaynippleplay", "#gaynipplepumping", "#gaynipples", "#gayonlyfans",
+    "#gayorgasm", "#gaypenis", "#gaypornstar", "#gaypornstarhopeful", "#gaypornstars", "#gayrimjob", "#gayrule34", "#gaysextoy",
+    "#gaysextoys", "#gaysmallpenishumiliation", "#gaysquirt", "#gaythroatfucking", "#gayyiff", "#goonermasturbator", "#hentaicumtribute", "#hornyasfuck",
+    "#hotwifebrasil", "#hugefuckingcock", "#invertednipplefetish", "#iwanttofuckherhentai", "#kinkymasturbate", "#matureshemalemasturbation", "#milfcreampie", "#nipplefetish",
+    "#nipplesat1020", "#nipplesthesizeofbollocks", "#nipplestickers", "#nipplestimulation", "#nipplestorture", "#nipplestretching", "#nipplesuckers", "#nipplesucking",
+    "#nipplesuction", "#nsfwdoujin", "#nsfwonlyfans", "#nsfwrule34", "#onlyfans18", "#onlyfansaccount", "#onlyfansacid", "#onlyfansadvice",
+    "#onlyfansalternative", "#onlyfansamateur", "#onlyfansapi", "#onlyfansasian", "#onlyfansautomation", "#onlyfansbabe", "#onlyfansbabes", "#onlyfansbbwbabe",
+    "#onlyfansbeach", "#onlyfansbedroom", "#onlyfansbikinis", "#onlyfansblonde", "#onlyfansblondes", "#onlyfansbr", "#onlyfansbrasil", "#onlyfanscommunity",
+    "#onlyfanscontent", "#onlyfanscontentcreator", "#onlyfanscrators", "#onlyfanscreator", "#onlyfanscreators", "#onlyfansdeal", "#onlyfansespa", "#onlyfansexclusive",
+    "#onlyfansgay", "#onlyfansgirls", "#onlyfansgoth", "#onlyfansgwiazdy", "#onlyfanshoe", "#onlyfansireland", "#onlyfansking", "#onlyfanslink",
+    "#onlyfansmale", "#onlyfansman", "#onlyfansmilf", "#onlyfansmodel", "#onlyfansmom", "#onlyfansmoms", "#onlyfansnatural", "#onlyfansnew",
+    "#onlyfanso", "#onlyfansoutdoors", "#onlyfanspics", "#onlyfanspromo", "#onlyfanspromote", "#onlyfanspromotion", "#onlyfansraw", "#onlyfansreal",
+    "#onlyfansreviews", "#onlyfanssale", "#onlyfansstars", "#onlyfanst", "#onlyfanstiktok", "#onlyfanstips", "#onlyfanstrans", "#onlyfansusa",
+    "#onlyfansverified", "#onlyfansvideo", "#onlyfanswhite", "#onlyfansx", "#orgasmatron", "#orgasmcompilation", "#orgasmconfession", "#orgasmcontractions",
+    "#orgasmcontrol", "#orgasmdenial", "#orgasmdenied", "#orgasme", "#orgasmfree", "#orgasmic", "#orgasming", "#orgasmo",
+    "#orgasmotron", "#orgasmsforothers", "#penisaboutit", "#penisarrhythmia", "#penisart", "#penisbate", "#penisbonding", "#peniscage",
+    "#penischeck", "#peniseducation", "#penisejaculation", "#penisenlargement", "#penisfacetrump", "#penisfunfacts", "#penisgate", "#penisglans",
+    "#penisgrande", "#penisgrowth", "#penishead", "#penishealth", "#penisjob", "#penisk", "#penisky", "#penislove",
+    "#penislover", "#penismall", "#penismarriage", "#penismasturbation", "#penismasturbator", "#penison", "#penisona", "#penispenispenis",
+    "#penisphotography", "#penispic", "#penispills", "#penisplay", "#penispleasure", "#penisplug", "#penispottery", "#penispower",
+    "#penispride", "#penispump", "#penispumper", "#penispumping", "#penisqc", "#penisquebec", "#penisquebecois", "#penisrock",
+    "#penisscent", "#penissex", "#penisshape", "#penissize", "#penissleeve", "#penissnatcher", "#penistaboo", "#penistattoo",
+    "#penistovagina", "#penistower", "#penistscoretest", "#penisvergleich", "#penisvsbrain", "#penisworship", "#pornoamatoriale", "#pornoban",
+    "#pornobr", "#pornocasero", "#pornoenzo", "#pornoestrella", "#pornoforpyros", "#pornogay", "#pornogirl", "#pornogra",
+    "#pornograf", "#pornografiaesesso", "#pornografiainfantil", "#pornografic", "#pornografie", "#pornograhised", "#pornographic", "#pornographicart",
+    "#pornographicfiction", "#pornographie", "#pornographylaw", "#pornographypresident", "#pornographyresearch", "#pornogrophy", "#pornogrpahy", "#pornonatvaberta",
+    "#pornonbeta", "#pornopalace", "#pornopavl", "#pornoronny", "#pornos", "#pornosexual", "#pornounpalace", "#pornovideo",
+    "#pornovideos", "#pornstarbambilaflore", "#pornstarcock", "#pornstardeepfake", "#pornstarexperience", "#pornstarfeet", "#pornstarfilipino", "#pornstarmartini",
+    "#pornstars", "#pornstarwife", "#pussycreampie", "#pussyfuck", "#pussyfucking", "#pussymasturbation", "#pussyorgasm", "#pussysquirt",
+    "#pussysquirting", "#rule34art", "#rule34artist", "#rule34at34", "#rule34disney", "#rule34fanart", "#rule34fortnite", "#rule34furry",
+    "#rule34gay", "#rule34overwatch", "#rule34xxx", "#sexiestpornstars", "#sextoycare", "#sextoydeals", "#sextoyfactory", "#sextoyman",
+    "#sextoymart", "#sextoypig", "#sextoyreviews", "#sextoysaturday", "#sextoystore", "#sextoytour", "#sexyasfuck", "#sexysquirt",
+    "#sissycumslut", "#slutsofonlyfans", "#sluttypornstar", "#squirtmilf", "#squirtporn", "#teasingcumslut", "#thong", "#titfuck",
+    "#titfuckdream", "#titfucktuesdai", "#titsuckingnipplefetish", "#tittyfucking", "#tittyfucktuesday", "#topless", "#tscumslut", "#vaginacloseup",
+    "#vaginadentata", "#vaginal", "#vaginalcanal", "#vaginaldryness", "#vaginalfingering", "#vaginalfisting", "#vaginalfootjob", "#vaginalfootplay",
+    "#vaginalintercourse", "#vaginalpenetration", "#vaginalpentration", "#vaginalplay", "#vaginals", "#vaginalsex", "#vaginanoise", "#vibratorclitorgasm",
+    "#vibratortease", "#vibratory", "#yiffnsfw", "#yiffporn",
 ];
 
 /// Leading `#` stripped from [`NSFW_TAGS`] for `appview_post_tags` lookups —
@@ -2191,6 +2251,52 @@ mod tests {
         assert!(
             is_nsfw_content("moved to kinky.social/@artist #art", &[]),
             "bare instance mention in text"
+        );
+    }
+
+    /// Owner report (2026-12-15): a topless photo ("That booty nice and
+    /// round! 🖤", Bluesky post 3n4nx4e3ncs2p) reached the tattoo-topic feed
+    /// and stayed live under Exclude - none of its hashtags was a listed tag.
+    /// The six adult tags of that post are explicit entries now, along with
+    /// the 388 residual genuine tags of the 2026-12-14 review and the two
+    /// DB-surveyed tags `findomme`/`hotwifebrasil`; the post's clean
+    /// neighbour tags and bare prose stay clean.
+    #[test]
+    fn leaked_topless_post_and_reviewed_vocab_2026_12_15() {
+        // The leaked post's caption, verbatim, with all eleven hashtags.
+        assert!(
+            is_nsfw_content(
+                "That booty nice and round! 🖤\n\n#fucktographer #hotel #butt #bigpoppamexmodels #culo #hotelfun #savannah #booty #thong #tattoos #topless",
+                &[]
+            ),
+            "the leaked topless post must be gated"
+        );
+        for t in ["#topless", "#thong", "#booty", "#butt", "#culo", "#fucktographer"] {
+            assert!(is_nsfw_tag(t), "leaked-post tag must flag: {t}");
+        }
+        // DB-surveyed additions (findomme 230 rows, hotwifebrasil 165 rows).
+        for t in ["#findomme", "#hotwifebrasil"] {
+            assert!(is_nsfw_tag(t), "DB-surveyed tag must flag: {t}");
+        }
+        // Spot-checks from the reviewer verdict's genuine set (388 tags).
+        for t in [
+            "#pornstars",
+            "#dildocontrol",
+            "#gayblowjob",
+            "#vaginalsex",
+            "#onlyfanscreator",
+            "#titfuck",
+            "#analmasturbation",
+        ] {
+            assert!(is_nsfw_tag(t), "reviewed genuine tag must flag: {t}");
+        }
+        // The same post's clean neighbour tags and bare prose stay clean.
+        for t in ["#bigpoppamexmodels", "#hotel", "#hotelfun", "#savannah", "#tattoos"] {
+            assert!(!is_nsfw_tag(t), "clean neighbour tag must stay clean: {t}");
+        }
+        assert!(
+            !is_nsfw_content("That booty nice and round! 🖤 #art", &[]),
+            "bare prose word is not a tag"
         );
     }
 
