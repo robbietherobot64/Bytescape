@@ -1583,9 +1583,11 @@ mod tests {
         assert!(terms.iter().any(|x| x == "camping"), "hashtag tag key stays plain");
     }
 
-    /// End-to-end ingest-trigger precision (migration 118): one idiomatic
-    /// "camp" must not join the camping feed, two bare mentions must, and a
-    /// lone #camp hashtag qualifies through its literal tag row.
+    /// End-to-end ingest-trigger precision (migration 118 rows; migration
+    /// 123 admission): one idiomatic "camp" derives no `kw:camp` row and
+    /// never joins the camping feed; two bare mentions derive the `kw:camp`
+    /// row but (rule 1) still never admit without a literal claim tag; a
+    /// lone #camp hashtag admits through its literal tag row.
     #[tokio::test]
     async fn kw_threshold_gates_idioms_but_not_hashtags() {
         let Some(pool) = crate::ap::testutil::connect_pool().await else { return };
@@ -1679,7 +1681,13 @@ mod tests {
         let rows = query_feed_rows(&pool, &terms, 100, 0).await.expect("feed query");
         let seen = |uri: &str| rows.iter().any(|r| r.uri == uri);
         assert!(!seen(&uris[0]), "idiom post must not join the camping feed");
-        assert!(seen(&uris[1]), "genuine post must join the camping feed");
+        // Rule 1 (migration 123): a bare keyword claim alone never admits —
+        // the kw: row derives (assertion (b)) but the feed gate requires a
+        // literal claim tag.
+        assert!(
+            !seen(&uris[1]),
+            "bare-claim post must not join the camping feed (rule 1)"
+        );
         assert!(seen(&uris[2]), "#camp post must join via its literal tag row");
     }
 
@@ -2096,9 +2104,10 @@ mod tests {
     }
 
     /// A keyword claim admits a topic through a related-set tag: #tent alone
-    /// claims nothing (tent is related to camping, not a claim tag), but a
-    /// `kw:camp` keyword row claims camping and tent ∈ R(camping), so the
-    /// post admits. This focuses the claim path on keyword-kind rows.
+    /// claims nothing (tent is related to camping, not a claim tag), and
+    /// rule 1 needs a literal topic tag, so the `kw:camp` keyword row plus
+    /// the literal `#camp` tag admits camping with tent ∈ R(camping). This
+    /// focuses the claim path on keyword-kind rows.
     #[tokio::test]
     async fn t_plus_keyword_claim_admits_topic() {
         let Some(pool) = crate::ap::testutil::connect_pool().await else { return };
@@ -2128,10 +2137,56 @@ mod tests {
         .execute(&pool)
         .await
         .expect("insert keyword claim row");
+        // Rule 1: the literal topic tag completes the admission — the kw
+        // row claims the topic, #camp is its non-kw key/keyword tag.
+        sqlx::query(
+            "INSERT INTO appview_post_tags (tag, uri, created_at) VALUES ('camp', $1, now()) \
+             ON CONFLICT DO NOTHING",
+        )
+        .bind(&uri)
+        .execute(&pool)
+        .await
+        .expect("insert literal topic tag row");
         assert_eq!(
             confidence_admit_count(&pool, "camping", &uri).await,
             1,
-            "kw:camp keyword claim plus R(camping) tag must admit camping"
+            "kw:camp keyword claim plus R(camping) tag and the literal #camp tag must admit camping"
+        );
+        confidence_cleanup(&pool, vec![uri.clone()]).await;
+    }
+
+    /// Rule 1 regression: a bare keyword mention never admits. `kw:camp`
+    /// claims camping and tent ∈ R(camping), but with no literal non-kw
+    /// topic tag the post must carry zero admits rows — a keyword claim
+    /// alone (bare mention) must not admit.
+    #[tokio::test]
+    async fn t_keyword_claim_requires_topic_tag() {
+        let Some(pool) = crate::ap::testutil::connect_pool().await else { return };
+        pin_kw_repair_marker(&pool).await;
+        sync_topic_terms(&pool).await;
+        let u = crate::ap::testutil::unique();
+        let uri = format!("at://did:plc:gfx{u}/app.bsky.feed.post/1");
+        confidence_insert_post(
+            &pool,
+            &uri,
+            &format!("cid{u}"),
+            &format!("did:plc:gfx{u}"),
+            "#tent tent under stars",
+            None,
+        )
+        .await;
+        sqlx::query(
+            "INSERT INTO appview_post_tags (tag, uri, created_at) VALUES ('kw:camp', $1, now()) \
+             ON CONFLICT DO NOTHING",
+        )
+        .bind(&uri)
+        .execute(&pool)
+        .await
+        .expect("insert keyword claim row");
+        assert_eq!(
+            confidence_any_admit_count(&pool, &uri).await,
+            0,
+            "a keyword claim alone (bare mention) must not admit any topic"
         );
         confidence_cleanup(&pool, vec![uri.clone()]).await;
     }

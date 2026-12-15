@@ -11,9 +11,14 @@
 -- is the documented recompute after R(T) edits or topic additions.
 --
 -- Rule, per post P and topic T (T = any tag of a TopicDef):
---   (a) P carries T alone -> admit (unless NSFW);
---   (b) P carries T plus only tags from T's related set R(T) -> admit;
---   (c) P carries T plus any other non-kw: hashtag not in R(T) -> reject.
+--   (0) P carries at least one stored tag row equal to a topic tag of T
+--       (a non-kw: tag matching a kind 'key' kterm of T). A keyword claim
+--       (kw: row) alone never admits;
+--   (a) P carries T's topic tag alone -> admit (unless NSFW);
+--   (b) P carries T's topic tag plus only tags from R(T) and T's
+--       key/keyword terms -> admit;
+--   (c) P carries T's topic tag plus any other non-kw: hashtag outside
+--       that set -> reject.
 -- Allowed set for (c) = topic_key_terms 'key' ∪ 'keyword' ∪ 'related' rows (kterm is the
 -- claim form: bare keyword for 'keyword' rows, raw lowercase tag otherwise).
 -- Claim matching = kind IN ('key','keyword'). kw:-prefixed tags are claim
@@ -148,6 +153,10 @@ BEGIN
         RETURN;
     END IF;
 
+    -- Serialize against manual recomputes (appview_backfill_topic_admits
+    -- takes the same xact lock).
+    PERFORM pg_advisory_xact_lock(1230640);
+
     DELETE FROM post_topic_admits WHERE uri = p_uri;
 
     IF appview_post_is_nsfw(p_uri) THEN
@@ -164,7 +173,16 @@ BEGIN
        AND k.kind IN ('key','keyword')
       WHERE pt.uri = p_uri
     ) x
-    WHERE NOT EXISTS (
+    WHERE EXISTS (
+      -- rule 1: the topic's literal (non-kw) tag is required — a keyword
+      -- claim alone (bare mention) must not admit
+      SELECT 1 FROM appview_post_tags t
+      WHERE t.uri = p_uri AND t.tag NOT LIKE 'kw:%'
+        AND appview_topic_claim_term(t.tag) IN (
+            SELECT k3.kterm FROM topic_key_terms k3
+            WHERE k3.topic = x.topic AND k3.kind IN ('key','keyword'))
+    )
+    AND NOT EXISTS (
       SELECT 1 FROM appview_post_tags o
       WHERE o.uri = p_uri AND o.tag NOT LIKE 'kw:%'
         AND o.tag NOT IN (SELECT k2.kterm FROM topic_key_terms k2
@@ -236,6 +254,9 @@ RETURNS bigint AS $$
 DECLARE
     inserted bigint;
 BEGIN
+    -- Serialize recompute against ingest-trigger evals (same lock as
+    -- appview_eval_topic_admits).
+    PERFORM pg_advisory_xact_lock(1230640);
     DELETE FROM post_topic_admits WHERE (p_topic IS NULL OR topic = p_topic);
 
     WITH claims AS (
@@ -250,6 +271,13 @@ BEGIN
         SELECT c.uri, c.topic
         FROM claims c
         WHERE NOT appview_post_is_nsfw(c.uri)
+          AND EXISTS (
+              SELECT 1 FROM appview_post_tags t
+              WHERE t.uri = c.uri AND t.tag NOT LIKE 'kw:%'
+                AND appview_topic_claim_term(t.tag) IN (
+                    SELECT k3.kterm FROM topic_key_terms k3
+                    WHERE k3.topic = c.topic AND k3.kind IN ('key','keyword'))
+          )
           AND NOT EXISTS (
               SELECT 1 FROM appview_post_tags o
               WHERE o.uri = c.uri AND o.tag NOT LIKE 'kw:%'
