@@ -56,7 +56,7 @@ After the restore (full run with all 8 names back in both lists, 2026-12-15):
 
 - Fix (this correction): `a241125bfb159716647303a2f35e74a6f3d52060` — `fix(nsfw): drop 40 non-adult tags from the review-verdict vocabulary extension` — files: `bytescape-server/src/api/feed/filter.rs`, `bytescape-server/src/api/feed/sources.rs`, `DECISIONS.md`.
 - Report: `b8ab949d` — the commit adding this file (its hash could not be embedded here at creation — self-reference; see Unverified items).
-- Restore (review finding, same work stream): the 8 over-pruned names (`#hornyasfuck` `#penisfunfacts` `#pornograf` `#pornografiaesesso` `#pornografiainfantil` `#pornografic` `#pornographie` `#pornos` — 7 removed by `a241125b`, `#penisfunfacts` by `0fa6cc42`) restored to both lists, every count reconciled to the true final **355 kept / 41 removed** — files: `bytescape-server/src/api/feed/filter.rs`, `bytescape-server/src/api/feed/sources.rs`, `DECISIONS.md`, this file. Its hash cannot be embedded here — self-reference (see Unverified items).
+- Restore (review finding, same work stream): the 8 over-pruned names (`#hornyasfuck` `#penisfunfacts` `#pornograf` `#pornografiaesesso` `#pornografiainfantil` `#pornografic` `#pornographie` `#pornos` — 7 removed by `a241125b`, `#penisfunfacts` by `0fa6cc42`) restored to both lists, every count reconciled to the true final **355 kept / 41 removed** — files: `bytescape-server/src/api/feed/filter.rs`, `bytescape-server/src/api/feed/sources.rs`, `DECISIONS.md`, this file — commit `75649194dce8e2c1f0d0bdce46c5aa441512b6c0`. The follow-up docs commit (this deploy-evidence + probe update) is now the self-reference whose hash cannot be embedded here (see Unverified items).
 - Context (same work stream): `ea427d033cbddccf0bbc10cb33cd3b3cfece02d6` — `fix(nsfw): whole-name hashtag/domain matching + 396-tag vocabulary extension`; `0fa6cc421d0d9987d748c9e3601e064552521689` — `fix(nsfw): whole-name tag/domain matching; review-verdict vocabulary extension pruned of clean-context names`.
 
 ## Deploy evidence (TEST only, `docs/deploy.md` scripted backend path)
@@ -71,7 +71,54 @@ Path per `docs/deploy.md`: backup → build → scp → mv → restart → healt
 - `refs/bytescape/test-deploy` (Bytescape repo) → `a241125bfb159716647303a2f35e74a6f3d52060`
 - `test-ledger` is untracked in the Bytescape-dispatch repo (`git status` shows `??`), so no dispatch-repo commit was made for the ledger line per the conditional ("if that repo tracks it").
 
+Restore deploy (commit `75649194dce8e2c1f0d0bdce46c5aa441512b6c0`) — same scripted path:
+
+- Local binary `bytescape-server/target/release/bytescape-server`: 65021440 bytes, sha256 `fc7655738e6275d6d1596052b4697dc2784714f1a034846921f048a5b5f1c062`
+- Server `/opt/bytescape-test/bytescape-server`: 65021440 bytes, sha256 `fc7655738e6275d6d1596052b4697dc2784714f1a034846921f048a5b5f1c062` (identical)
+- Health gate: `curl http://127.0.0.1:8081/health` → `health:200`; gate passed 2026-12-15T15:42:05Z (startup DDL/migrations ran before the port bound; the gate poll covered the full restart window)
+- Ledger (`/home/korendian/Bytescape-dispatch/deploys/test-ledger`) line appended:
+  `75649194dce8e2c1f0d0bdce46c5aa441512b6c0 2026-12-15T15:46:36Z deployed (owner task 2026-12-15; no issue)`
+- `refs/bytescape/test-deploy` (Bytescape repo) → `75649194dce8e2c1f0d0bdce46c5aa441512b6c0`
+
 ## Post-deploy probes (verbatim)
+
+Restore-deploy probe run (commit `75649194`, 2026-12-15 15:45Z; fresh-invite signup + mandated login-path probes; response bodies shown as captured, capture-side truncation marked `…`):
+
+```
+== insert clean-neighbour fixture (tags-only: hotel, savannah, tattoos) ==
+INSERT 0 1
+INSERT 0 3
+== mint invite ==
+INSERT 0 1
+invite minted (code redacted)
+== fresh-invite signup ==
+signup http: 200 | {"status":"active","access_token":"eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIzMmYzZmJhNi1kMWVhLTQ2YjItOGIzNi05ZDI4ZmFkODBmNTQiLCJ1c2VybmFtZSI6Im5zZndyZXMxNzk3MzQ5NTM1IiwiaWF0IjoxNzk3MzQ5NTM4LCJl
+== LOGIN PROBE A: native login ==
+native login http: 200 | {"access_token":"eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIzMmYzZmJhNi1kMWVhLTQ2YjItOGIzNi05ZDI4ZmFkODBmNTQiLCJ1c2
+== LOGIN PROBE B: Bluesky OAuth start ==
+bsky oauth start http: 200 | {"url":"https://bsky.social/oauth/authorize?client_id=https%3A%2F%2Ftest.bytescape.social%2Foauth%2Fclient-metadata.json&request_uri=urn%3Aietf%3Aparams%3Aoauth
+== LOGIN PROBE C: Mastodon OAuth start ==
+mastodon oauth start http: 200 | {"url":"https://mastodon.social/oauth/authorize?response_type=code&client_id=QYR_WvYE7a-h8WwnAei5sImhMFFmIdCnS-U5nn4w58E&redirect_uri=https://test.bytescape.soc
+== PROBE 1: Exclude - leaked post must be HIDDEN with nsfw reason ==
+pref=exclude http: 200
+leaked post: {"posts":[],"unavailable":true,"reason":"nsfw"} | HTTP 200
+== set pref show ==
+== PROBE 2: Show - leaked post must be VISIBLE ==
+pref=show http: 200
+leaked post: {"posts":[{"uri":"at://did:plc:o2zxlwsm7nwqh4q4iz7yj3bw/app.bsky.feed.post/3n4nx4e3ncs2p","cid":"bafyreiaa…
+== set pref exclude ==
+== PROBE 3: Exclude - clean-neighbour post must be VISIBLE ==
+pref=exclude http: 200
+clean post: {"posts":[{"uri":"https://did:plc:nsfwprobefeed00000000000/app.bsky.feed.post/nsfwprobeclean1","cid":"bafyr…
+== cleanup ==
+DELETE 3
+DELETE 1
+DELETE 1
+DELETE 1
+== probes complete ==
+```
+
+Earlier probe run (fix deploy `a241125b`, 2026-12-15 13:26Z — predates the login-path probe mandate, so it has no login probes):
 
 ```
 == insert clean-neighbour fixture (tags-only: hotel, savannah, tattoos) ==
@@ -107,7 +154,7 @@ DELETE 1
 ## Unverified items
 
 - The exact full-line wording of the 2026-12-14 pre-fix panic (the `is_nsfw_tag("#titans")` assertion) and of the `689 passed; 1 failed` result line is carried from prior session history — the pre-fix run predates this session's logs and was not re-executed; the fragments quoted under Root causes are summary-level, not byte-exact.
-- The report commit's own hash cannot be embedded in the report (self-reference); it is the commit that adds this file.
+- The report commit's own hash cannot be embedded in the report (self-reference); it is the commit that adds this file. The restore commit's hash (`75649194dce8e2c1f0d0bdce46c5aa441512b6c0`) is now cited under Commits via this follow-up docs commit; the follow-up commit's own hash is the remaining self-reference (it is the commit carrying this update).
 - One archived DB capture of the leaked-post text dropped the emoji rendering (`That booty nice and round! #fucktographer …`); the live probe capture above (record text with `🖤`) is authoritative.
 
 ## Capability IDs / identity contexts / target groups
