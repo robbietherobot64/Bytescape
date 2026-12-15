@@ -195,6 +195,9 @@ BEGIN
                           WHERE k2.topic = x.topic AND k2.kind IN ('key','keyword','related'))
     )
     ON CONFLICT (topic, uri) DO NOTHING;
+EXCEPTION WHEN OTHERS THEN
+    -- Fail-soft contract: the admits machinery must never break ingest.
+    RAISE WARNING 'appview_eval_topic_admits skipped for %: %', p_uri, SQLERRM;
 END
 $$ LANGUAGE plpgsql;
 
@@ -234,6 +237,10 @@ BEGIN
     END IF;
 
     RETURN NULL; -- statement-level trigger result is ignored
+EXCEPTION WHEN OTHERS THEN
+    -- Fail-soft contract: the admits machinery must never break ingest.
+    RAISE WARNING 'appview_eval_topic_admits_stmt skipped for %: %', TG_OP, SQLERRM;
+    RETURN NULL;
 END
 $$ LANGUAGE plpgsql;
 
@@ -268,6 +275,10 @@ BEGIN
     END IF;
 
     PERFORM appview_eval_topic_admits(NEW.uri);
+    RETURN NEW;
+EXCEPTION WHEN OTHERS THEN
+    -- Fail-soft contract: the admits machinery must never break ingest.
+    RAISE WARNING 'appview_posts_admits_row_fn skipped for %: %', NEW.uri, SQLERRM;
     RETURN NEW;
 END
 $$ LANGUAGE plpgsql;
@@ -1752,3 +1763,58 @@ CREATE TRIGGER appview_posts_admits_row
     AFTER INSERT OR UPDATE OF text, labels, embeds ON appview_posts
     FOR EACH ROW
     EXECUTE FUNCTION appview_posts_admits_row_fn();
+
+-- Post→tag sync for edits that carry a changed tags[] (the AP tags field)
+-- without touching text/labels/embeds: 064's extractor only fires on
+-- text/labels/embeds, so without this the tags[]-only change would leave
+-- stale tag rows and never re-evaluate admission. Normalizes in SQL
+-- (lower(trim(both '#'))) the same way ingest_note normalizes tags in Rust,
+-- and the trailing INSERT uses INSERT ... SELECT unnest($2) ... ON CONFLICT
+-- DO NOTHING - i.e. the tag-array rows (belt-and-braces under sync's
+-- INSERT; keep both). Row deletes are the tags[]-only analogue of the row
+-- fn's text sweep: rows not in p_tags and not in the post text go. kw:
+-- rows are keyword claims, never touched. Everything fail-soft: tag
+-- hygiene and admits must never break ingest.
+CREATE OR REPLACE FUNCTION appview_sync_post_tags(p_uri text, p_tags text[])
+RETURNS void AS $$
+BEGIN
+    DELETE FROM appview_post_tags
+    WHERE uri = p_uri
+      AND tag NOT LIKE 'kw:%'
+      AND NOT EXISTS (SELECT 1 FROM unnest(p_tags) AS g WHERE lower(trim(both '#' FROM g)) = tag)
+      AND NOT EXISTS (
+          SELECT 1 FROM regexp_matches(coalesce((SELECT text FROM appview_posts WHERE uri = p_uri), ''), '#([A-Za-z0-9_]+)', 'g') AS m
+          WHERE lower(m[1]) = tag
+      );
+    INSERT INTO appview_post_tags (tag, uri, created_at)
+    SELECT lower(trim(both '#' FROM unnest(coalesce(p_tags, '{}'::text[])))), p_uri, COALESCE((SELECT created_at FROM appview_posts WHERE uri = p_uri), now())
+    ON CONFLICT DO NOTHING;
+    PERFORM appview_eval_topic_admits(p_uri);
+EXCEPTION WHEN OTHERS THEN
+    -- Fail-soft contract: the admits machinery must never break ingest.
+    RAISE WARNING 'appview_sync_post_tags skipped for %: %', p_uri, SQLERRM;
+END
+$$ LANGUAGE plpgsql;
+
+-- Delete-cleanup trigger on appview_posts AFTER DELETE (row level): a gone
+-- post must not leave tag rows or admit rows behind. Deleting the tag rows
+-- fires appview_post_tags_admits_del -> eval, whose claims CTE finds no
+-- row for the gone uri -> eval deletes its admit rows; the explicit admits
+-- DELETE below is belt-and-braces. Both fail-soft.
+CREATE OR REPLACE FUNCTION appview_posts_admits_del_fn() RETURNS trigger AS $$
+BEGIN
+    DELETE FROM appview_post_tags WHERE uri = OLD.uri;
+    DELETE FROM post_topic_admits WHERE uri = OLD.uri;
+    RETURN OLD;
+EXCEPTION WHEN OTHERS THEN
+    -- Fail-soft contract: cleanup must never break a delete.
+    RAISE WARNING 'appview_posts_admits_del_fn skipped for %: %', OLD.uri, SQLERRM;
+    RETURN OLD;
+END
+$$ LANGUAGE plpgsql;
+
+DROP TRIGGER IF EXISTS appview_posts_admits_del ON appview_posts;
+CREATE TRIGGER appview_posts_admits_del
+    AFTER DELETE ON appview_posts
+    FOR EACH ROW
+    EXECUTE FUNCTION appview_posts_admits_del_fn();

@@ -107,8 +107,9 @@ pub async fn backfill_user_history(
         };
         pages += 1;
         if let Some(items) = page.get("orderedItems").and_then(Value::as_array) {
+            let mut conn = pool.acquire().await.map_err(|e| e.to_string())?;
             for item in items {
-                match crate::ap::ingest::ingest_activity(pool, item, handle_override).await {
+                match crate::ap::ingest::ingest_activity(&mut conn, item, handle_override).await {
                     Ok(n) => total += n,
                     Err(e) => tracing::warn!("[AP] backfill entry skipped: {e}"),
                 }

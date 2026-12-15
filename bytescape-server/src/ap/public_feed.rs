@@ -86,9 +86,10 @@ async fn fetch_mastodon_like(
         .as_array()
         .ok_or_else(|| format!("GET {url}: expected a status list"))?;
     let mut total = 0usize;
+    let mut conn = pool.acquire().await.map_err(|e| e.to_string())?;
     for status in statuses.iter().take(limit) {
-        // A boost carries the original post in `reblog`; index that instead of
-        // the (usually empty) boost wrapper.
+        // A boost carries the original post in `reblog`; index that instead
+        // of the (usually empty) boost wrapper.
         let status = status
             .get("reblog")
             .filter(|r| r.is_object())
@@ -99,7 +100,7 @@ async fn fetch_mastodon_like(
         if let Some(actor) = status.pointer("/account/url").and_then(Value::as_str) {
             let _ = super::sources::upsert_discovered(pool, actor).await;
         }
-        if let Err(e) = super::ingest::ingest_activity(pool, &activity, None).await {
+        if let Err(e) = super::ingest::ingest_activity(&mut conn, &activity, None).await {
             tracing::debug!("[ap-pull] mastodon entry skipped: {e}");
         } else {
             total += 1;
@@ -146,6 +147,7 @@ async fn ingest_post_views(
     kind: &str,
 ) -> Result<usize, String> {
     let mut total = 0usize;
+    let mut conn = pool.acquire().await.map_err(|e| e.to_string())?;
     for post_view in posts.iter().take(limit) {
         // Stamp the fetcher's software kind before bridging — the bridge
         // copies it into `_bytescape_group.kind` for the group registry.
@@ -162,7 +164,7 @@ async fn ingest_post_views(
         {
             let _ = super::sources::upsert_discovered(pool, actor).await;
         }
-        match super::ingest::ingest_activity(pool, &activity, None).await {
+        match super::ingest::ingest_activity(&mut conn, &activity, None).await {
             Ok(n) => total += n,
             Err(e) => tracing::debug!("[ap-pull] {url}: post entry skipped: {e}"),
         }
@@ -397,12 +399,13 @@ pub async fn fetch_and_ingest_comments(
             break;
         }
         seen += comments.len().min(COMMENTS_FETCH_LIMIT) as i32;
+        let mut conn = pool.acquire().await.map_err(|e| e.to_string())?;
         for cv in comments.iter().take(COMMENTS_FETCH_LIMIT) {
             let Some(comment) = cv.get("comment") else { continue };
             let Some(activity) = comment_view_to_activity(comment, cv, post_url) else {
                 continue;
             };
-            match super::ingest::ingest_activity(pool, &activity, None).await {
+            match super::ingest::ingest_activity(&mut conn, &activity, None).await {
                 Ok(n) => total += n,
                 Err(e) => tracing::debug!("[ap-pull] {host} comment skipped: {e}"),
             }
@@ -602,6 +605,7 @@ async fn fetch_mobilizon(pool: &sqlx::PgPool, host: &str, limit: usize) -> Resul
 
     let mut total = 0usize;
     for element in elements.iter().take(count) {
+        let mut conn = pool.acquire().await.map_err(|e| e.to_string())?;
         let Some(event_url) = element
             .get("url")
             .and_then(Value::as_str)
@@ -622,7 +626,7 @@ async fn fetch_mobilizon(pool: &sqlx::PgPool, host: &str, limit: usize) -> Resul
         }) {
             let _ = super::sources::upsert_discovered(pool, actor).await;
         }
-        match super::ingest::ingest_activity(pool, &object, None).await {
+        match super::ingest::ingest_activity(&mut conn, &object, None).await {
             Ok(n) => total += n,
             Err(e) => tracing::debug!("[ap-pull] mobilizon event skipped: {e}"),
         }
@@ -2486,8 +2490,9 @@ pub async fn fetch_comment_items(
     // fetch — the first screen renders without waiting on DB writes.
     let db = pool.clone();
     tokio::spawn(async move {
+        let Ok(mut conn) = db.acquire().await else { return };
         for activity in activities {
-            let _ = super::ingest::ingest_activity(&db, &activity, None).await;
+            let _ = super::ingest::ingest_activity(&mut conn, &activity, None).await;
         }
     });
     Ok(items)

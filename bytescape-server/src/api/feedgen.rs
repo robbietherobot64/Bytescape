@@ -2559,6 +2559,141 @@ mod tests {
         );
     }
 
+    /// T1 — sync path: re-ingesting the same Note with a shrunken tag set
+    /// reconciles `appview_post_tags` through `appview_sync_post_tags` and
+    /// flips topic admission (reject -> admit).
+    #[tokio::test]
+    async fn t_reingest_sync_flips_topic_admission() {
+        let Some(pool) = crate::ap::testutil::connect_pool().await else { return };
+        unsafe { std::env::set_var("AP_INGEST_ENABLED", "true") };
+        pin_kw_repair_marker(&pool).await;
+        sync_topic_terms(&pool).await;
+        let u = crate::ap::testutil::unique();
+        let uri = format!("https://conf.test/p/{u}");
+        let activity = |tags: &[&str]| {
+            let tag: Vec<serde_json::Value> = tags
+                .iter()
+                .map(|t| serde_json::json!({"type": "Hashtag", "name": format!("#{t}")}))
+                .collect();
+            let content = tags
+                .iter()
+                .map(|t| format!("#{t}"))
+                .collect::<Vec<_>>()
+                .join(" ");
+            serde_json::json!({
+                "type": "Create",
+                "actor": format!("https://conf.test/u/{u}"),
+                "object": {
+                    "id": uri,
+                    "type": "Note",
+                    "attributedTo": format!("https://conf.test/u/{u}"),
+                    "content": format!("<p>{content}</p>"),
+                    "published": "2026-12-15T09:00:00Z",
+                    "tag": tag
+                }
+            })
+        };
+        let mut conn = pool.acquire().await.expect("acquire conn");
+        let n = crate::ap::ingest::ingest_activity(&mut conn, &activity(&["tattoos", "feetmen"]), None)
+            .await
+            .expect("ingest tagged Note");
+        assert_eq!(n, 1);
+        assert_eq!(
+            confidence_admit_count(&pool, "tattoos", &uri).await,
+            0,
+            "an unrelated extra tag must reject the post (rule c)"
+        );
+        let n = crate::ap::ingest::ingest_activity(&mut conn, &activity(&["tattoos"]), None)
+            .await
+            .expect("re-ingest edited Note");
+        assert_eq!(n, 1);
+        let stray: i64 = sqlx::query_scalar(
+            "SELECT count(*) FROM appview_post_tags WHERE uri = $1 AND tag = 'feetmen'",
+        )
+        .bind(&uri)
+        .fetch_one(&pool)
+        .await
+        .expect("stray tag count");
+        assert_eq!(stray, 0, "sync must delete the shrunken-away tag row");
+        assert_eq!(
+            confidence_admit_count(&pool, "tattoos", &uri).await,
+            1,
+            "tag-set shrink through the sync must flip the post to admitted"
+        );
+        confidence_cleanup(&pool, vec![uri.clone()]).await;
+    }
+
+    /// T2 — delete-cleanup trigger: deleting the `appview_posts` row must
+    /// take its `appview_post_tags` and `post_topic_admits` child rows with
+    /// it (belt-and-braces: tags DELETE re-eval plus a direct admits scrub).
+    #[tokio::test]
+    async fn t_delete_cleanup_removes_child_rows() {
+        let Some(pool) = crate::ap::testutil::connect_pool().await else { return };
+        pin_kw_repair_marker(&pool).await;
+        sync_topic_terms(&pool).await;
+        let u = crate::ap::testutil::unique();
+        let uri = format!("at://did:plc:gfx{u}/app.bsky.feed.post/1");
+        confidence_insert_post(
+            &pool,
+            &uri,
+            &format!("cid{u}"),
+            &format!("did:plc:gfx{u}"),
+            "probe #tattoos",
+            None,
+        )
+        .await;
+        assert_eq!(
+            confidence_admit_count(&pool, "tattoos", &uri).await,
+            1,
+            "precondition: clean post is admitted"
+        );
+        sqlx::query("DELETE FROM appview_posts WHERE uri = $1")
+            .bind(&uri)
+            .execute(&pool)
+            .await
+            .expect("delete post");
+        let tags: i64 = sqlx::query_scalar("SELECT count(*) FROM appview_post_tags WHERE uri = $1")
+            .bind(&uri)
+            .fetch_one(&pool)
+            .await
+            .expect("tag count");
+        assert_eq!(tags, 0, "delete-cleanup trigger must remove tag rows");
+        assert_eq!(
+            confidence_any_admit_count(&pool, &uri).await,
+            0,
+            "delete-cleanup trigger must remove admits rows"
+        );
+    }
+
+    /// T3 — fail-soft wrap: the eval body is wrapped in `EXCEPTION WHEN
+    /// OTHERS -> WARNING`. With a pathological tx-local `search_path` the
+    /// body's unqualified table references are unresolvable (42P01) — the
+    /// wrap must swallow that into a WARNING: the call returns normally,
+    /// no rows land, and nothing errors at the caller. Zero locking, zero
+    /// destructive DDL.
+    #[tokio::test]
+    async fn t_fail_soft_wrap_survives_pathological_eval() {
+        let Some(pool) = crate::ap::testutil::connect_pool().await else { return };
+        let u = crate::ap::testutil::unique();
+        let uri = format!("at://did:plc:gfx{u}/app.bsky.feed.post/1");
+        let mut tx = pool.begin().await.expect("begin fail-soft tx");
+        sqlx::query("SET LOCAL search_path = pg_catalog")
+            .execute(&mut *tx)
+            .await
+            .expect("set pathological search_path");
+        sqlx::query("SELECT public.appview_eval_topic_admits($1)")
+            .bind(&uri)
+            .execute(&mut *tx)
+            .await
+            .expect("eval must fail-soft (WARNING), not error, on unresolvable tables");
+        tx.rollback().await.expect("rollback fail-soft tx");
+        assert_eq!(
+            confidence_any_admit_count(&pool, &uri).await,
+            0,
+            "the swallowed failure must leave no admits rows behind"
+        );
+    }
+
     /// Drift pin: migration 123 mirrors the Rust NSFW_LABELS list as ILIKE
     /// fragments; every label must appear in the SQL file's text.
     #[test]

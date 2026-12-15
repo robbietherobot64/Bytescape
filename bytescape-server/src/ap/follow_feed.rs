@@ -129,12 +129,13 @@ pub async fn ingest_from_actor_outbox(
             },
         };
         pages += 1;
+        let mut conn = pool.acquire().await.map_err(|e| e.to_string())?;
         for activity in activities_from_outbox(&current)
             .into_iter()
             .take(limit - walked)
         {
             walked += 1;
-            match crate::ap::ingest::ingest_activity(pool, &activity, None).await {
+            match crate::ap::ingest::ingest_activity(&mut conn, &activity, None).await {
                 Ok(n) => total += n,
                 Err(e) => tracing::warn!("[AP] follow-feed entry skipped: {e}"),
             }
@@ -345,6 +346,7 @@ async fn ingest_tag_timeline(
         .as_array()
         .ok_or_else(|| format!("GET {url}: expected a status list"))?;
     let mut total = 0usize;
+    let mut conn = pool.acquire().await.map_err(|e| e.to_string())?;
     for status in statuses.iter().take(limit) {
         // A boost carries the original post in `reblog`; index that instead
         // of the (usually empty) boost wrapper.
@@ -352,7 +354,7 @@ async fn ingest_tag_timeline(
         let Some(activity) = create_activity_from_rest_status(status) else {
             continue;
         };
-        match crate::ap::ingest::ingest_activity(pool, &activity, None).await {
+        match crate::ap::ingest::ingest_activity(&mut conn, &activity, None).await {
             Ok(n) => total += n,
             Err(e) => tracing::warn!("[AP] follow-feed tag entry skipped: {e}"),
         }

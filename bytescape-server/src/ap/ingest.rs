@@ -779,7 +779,7 @@ fn derive_handle(actor_url: &str) -> Option<String> {
 /// from `actor_url` (a non-NULL `author_handle` is required by the feed's
 /// handle-resolver).
 pub async fn ingest_note(
-    pool: impl sqlx::PgExecutor<'_>,
+    con: &mut sqlx::PgConnection,
     note: &ApNote,
     handle_override: Option<&str>,
 ) -> Result<(), sqlx::Error> {
@@ -831,11 +831,12 @@ pub async fn ingest_note(
     // Group registry upsert + post→group link (design D1): the community
     // reference comes from the Lemmy/PieFed fetchers; direct posts carry
     // `group = None` and get a NULL `group_actor_id`. Done in one statement
-    // (`write_group_and_post`) so a single `PgExecutor` (pool or transaction)
-    // suffices — `ingest_note`'s executor must not be used twice.
+    // (`write_group_and_post` + the post→tag sync) on one connection
+    // (`&mut sqlx::PgConnection`, pool-acquired or a transaction), which the sync
+    // and the topic-admit recompute each need to re-use.
     let group_actor_id = note.group.as_ref().map(|g| g.actor_id.clone());
     write_group_and_post(
-        pool,
+        con,
         note,
         handle,
         &embeds,
@@ -845,15 +846,25 @@ pub async fn ingest_note(
         group_actor_id.as_deref(),
     )
     .await
-    .map(|_| ())
+    .map(|_| ())?;
+    // Post→tag sync (migration 123): recompute tag rows from the AP tags[]
+    // (064's extractor only fires on text/labels/embeds edits) and
+    // re-evaluate topic admission - one statement on the same connection,
+    // fail-soft in SQL (EXCEPTION → WARNING), so ingest cannot break here.
+    sqlx::query("SELECT appview_sync_post_tags($1, $2::text[])")
+        .bind(&note.object_url)
+        .bind(&tags)
+        .execute(con)
+        .await
+        .map(|_| ())
 }
 
 /// Persist one note's group reference (if any) and its `appview_posts` row +
-/// tag rows. Split out of [`ingest_note`] purely so the executor is used once;
+/// tag rows. Split out of [`ingest_note`] purely so this stays one statement;
 /// the SQL semantics are documented at the call site.
 #[allow(clippy::too_many_arguments)]
 async fn write_group_and_post(
-    pool: impl sqlx::PgExecutor<'_>,
+    con: &mut sqlx::PgConnection,
     note: &ApNote,
     handle: String,
     embeds: &Option<Value>,
@@ -930,7 +941,7 @@ async fn write_group_and_post(
     .bind(group.map(|g| g.instance.as_str()).unwrap_or(""))
     .bind(group.map(|g| g.kind.as_str()).unwrap_or(""))
     .bind(group.map(|g| g.nsfw).unwrap_or(false))
-    .execute(pool)
+    .execute(con)
     .await
     .map(|_| ())
 }
@@ -1019,7 +1030,7 @@ pub async fn ingest_story(pool: impl sqlx::PgExecutor<'_>, story: &ApStory) -> R
 /// the activity type is unrecognized, or the object fails to parse; `Err` on a
 /// DB failure (the message is the `sqlx::Error` display).
 pub async fn ingest_activity(
-    pool: impl sqlx::PgExecutor<'_>,
+    con: &mut sqlx::PgConnection,
     activity: &Value,
     handle_override: Option<&str>,
 ) -> Result<usize, String> {
@@ -1029,7 +1040,7 @@ pub async fn ingest_activity(
     match activity.get("type").and_then(|t| t.as_str()).unwrap_or("") {
         "Create" | "Note" | "Question" | "Article" | "Page" | "Audio" | "Video" | "Proposal" => {
             if let Some(listing) = super::market::parse_market_listing(activity) {
-                super::market::ingest_listing(pool, &listing)
+                super::market::ingest_listing(con, &listing)
                     .await
                     .map_err(|e| e.to_string())?;
                 return Ok(1);
@@ -1040,22 +1051,22 @@ pub async fn ingest_activity(
                 if handle_override.is_none() && derive_handle(&note.actor_url).is_none() {
                     return Ok(0);
                 }
-                ingest_note(pool, &note, handle_override).await.map_err(|e| e.to_string())?;
+                ingest_note(con, &note, handle_override).await.map_err(|e| e.to_string())?;
                 return Ok(1);
             }
             if let Some(story) = parse_story(activity) {
-                ingest_story(pool, &story).await.map_err(|e| e.to_string())?;
+                ingest_story(con, &story).await.map_err(|e| e.to_string())?;
                 return Ok(1);
             }
             if let Some(event) = parse_ap_event(activity) {
-                ingest_event(pool, &event).await.map_err(|e| e.to_string())?;
+                ingest_event(con, &event).await.map_err(|e| e.to_string())?;
                 return Ok(1);
             }
             Ok(0)
         }
         "Story" | "Photo" => {
             if let Some(story) = parse_story(activity) {
-                ingest_story(pool, &story).await.map_err(|e| e.to_string())?;
+                ingest_story(con, &story).await.map_err(|e| e.to_string())?;
                 return Ok(1);
             }
             Ok(0)
@@ -1070,7 +1081,7 @@ pub async fn ingest_activity(
                 })
                 .unwrap_or("");
             if target.starts_with("http") {
-                let n = super::market::ingest_delete(pool, target)
+                let n = super::market::ingest_delete(con, target)
                     .await
                     .map_err(|e| e.to_string())?;
                 return Ok(n as usize);
@@ -1079,7 +1090,7 @@ pub async fn ingest_activity(
         }
         "Event" => {
             if let Some(event) = parse_ap_event(activity) {
-                ingest_event(pool, &event).await.map_err(|e| e.to_string())?;
+                ingest_event(con, &event).await.map_err(|e| e.to_string())?;
                 return Ok(1);
             }
             Ok(0)
@@ -1329,11 +1340,12 @@ mod tests {
             "published": "2026-11-03T09:00:00Z"
         });
 
-        let n1 = ingest_activity(&pool, &create, None).await.expect("ingest Create(Note)");
-        let n2 = ingest_activity(&pool, &create, None)
+        let mut conn = pool.acquire().await.expect("acquire conn");
+        let n1 = ingest_activity(&mut conn, &create, None).await.expect("ingest Create(Note)");
+        let n2 = ingest_activity(&mut conn, &create, None)
             .await
             .expect("re-ingest Create(Note)");
-        let n3 = ingest_activity(&pool, &bare, None).await.expect("ingest bare Note");
+        let n3 = ingest_activity(&mut conn, &bare, None).await.expect("ingest bare Note");
 
         let rows: Vec<(String, Option<String>, Option<String>)> = sqlx::query_as(
             r#"SELECT uri, author_handle, text FROM appview_posts
@@ -1697,7 +1709,8 @@ mod tests {
             }
         });
 
-        let n = ingest_activity(&pool, &activity, None)
+        let mut conn = pool.acquire().await.expect("acquire conn");
+        let n = ingest_activity(&mut conn, &activity, None)
             .await
             .expect("ingest Create(Note)");
 
@@ -1757,7 +1770,8 @@ mod tests {
         let uri = format!("https://mobilizon.test/events/{suffix}");
         let event = mobilizon_event(&uri);
 
-        let n = ingest_activity(&pool, &event, None)
+        let mut conn = pool.acquire().await.expect("acquire conn");
+        let n = ingest_activity(&mut conn, &event, None)
             .await
             .expect("ingest Event");
 
@@ -1879,7 +1893,8 @@ mod tests {
                 "inReplyTo": "https://lemmy.world/post/1"
             }
         });
-        let n = ingest_activity(&pool, &note, None).await.expect("first ingest");
+        let mut conn = pool.acquire().await.expect("acquire conn");
+        let n = ingest_activity(&mut conn, &note, None).await.expect("first ingest");
         assert_eq!(n, 1);
         // Local vote state lands (as vote_post's transition would).
         sqlx::query(
@@ -1892,7 +1907,7 @@ mod tests {
 
         // Re-ingest the same Note: no `_bytescape_counts`, so the upsert binds
         // zeros — which must NOT clobber the standing 4/2.
-        let n = ingest_activity(&pool, &note, None).await.expect("re-ingest");
+        let n = ingest_activity(&mut conn, &note, None).await.expect("re-ingest");
         assert_eq!(n, 1, "idempotent: one row per uri");
         let (up, down): (i32, i32) = sqlx::query_as(
             "SELECT upvote_count, downvote_count FROM appview_posts WHERE uri = $1",
