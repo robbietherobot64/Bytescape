@@ -170,7 +170,6 @@ pub const NSFW_TAGS: &[&str] = &[
     // and `#spank` are entries in their own right.
     "#upskirt",
     "#spank",
-<<<<<<< HEAD
     // Owner rule 2026-12-14: whole-tag equality only — no prefix matching,
     // no suffix stems. Every full tag the old prefix rule covered is an
     // explicit entry: `#spank` -> #spanking, `#bodypaint` -> #bodypainting,
@@ -200,7 +199,6 @@ pub const NSFW_TAGS: &[&str] = &[
     "#footfetish",
     "#gayfetish",
     "#fetishes",
-=======
     // Issue #101 round 3 (2026-12-14): the owner's rule "common and
     // blatant" still leaked after the additions above — these tags were
     // served on hashtag feeds with `nsfw=false`. Test-DB survey (48h
@@ -234,7 +232,6 @@ pub const NSFW_TAGS: &[&str] = &[
     "#incest",
     "#teen",
     "#shota",
->>>>>>> 7baab68974af3a28a4763458e84d28751813af8a
 ];
 
 /// Leading `#` stripped from [`NSFW_TAGS`] for `appview_post_tags` lookups —
@@ -2081,7 +2078,6 @@ mod tests {
         ));
     }
 
-<<<<<<< HEAD
     /// Owner rule (2026-12-14): NSFW evidence is whole-name only. A tag whose
     /// name merely contains a listed tag (`#titans` holds `tit`) and a link
     /// whose host merely contains an adult word (`mastodon.baucum.me` holds
@@ -2108,7 +2104,8 @@ mod tests {
             is_nsfw_content("moved to kinky.social/@artist #art", &[]),
             "bare instance mention in text"
         );
-=======
+    }
+
     /// Issue #101 round 3 (2026-12-14): the tags the owner still saw on
     /// hashtag feeds after the round-1/2 additions. Every positive entry
     /// was surveyed in the test DB first (48h counts + sampled texts,
@@ -2145,7 +2142,6 @@ mod tests {
                 "text gate must stay clean: {t}"
             );
         }
->>>>>>> 7baab68974af3a28a4763458e84d28751813af8a
     }
 
     /// Owner report (2026-12-13): a naked-man body-paint video reached the
