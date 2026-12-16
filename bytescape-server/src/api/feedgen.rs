@@ -1559,21 +1559,33 @@ mod tests {
         // recompute finds no post and is a no-op), then a final admits scrub
         // so zero residue survives regardless of eval behavior on missing
         // posts.
+        //
+        // One transaction, advisory lock FIRST (migration 123's lock-order
+        // contract). The admit-gate triggers take the advisory inside each
+        // DELETE; without it a failure-injection test holding the advisory and
+        // waiting on an exclusive table lock (column rename) cycles against
+        // this cleanup's table lock -> advisory order (observed deadlocks).
+        let mut tx = pool.begin().await.expect("begin cleanup tx");
+        sqlx::query("SELECT pg_advisory_xact_lock(1230640)")
+            .execute(&mut *tx)
+            .await
+            .expect("cleanup takes topic-admit advisory lock first");
         sqlx::query("DELETE FROM appview_posts WHERE uri = ANY($1)")
             .bind(&uris)
-            .execute(pool)
+            .execute(&mut *tx)
             .await
             .expect("cleanup probe posts");
         sqlx::query("DELETE FROM appview_post_tags WHERE uri = ANY($1)")
             .bind(&uris)
-            .execute(pool)
+            .execute(&mut *tx)
             .await
             .expect("cleanup probe tag rows");
         sqlx::query("DELETE FROM post_topic_admits WHERE uri = ANY($1)")
             .bind(&uris)
-            .execute(pool)
+            .execute(&mut *tx)
             .await
             .expect("cleanup probe admit rows");
+        tx.commit().await.expect("commit cleanup tx");
     }
 
     #[test]
@@ -2262,14 +2274,24 @@ mod tests {
         assert_eq!(n2, 0, "second driver call must be a no-op (flag gone)");
         // Cleanup: uri-prefix deletes (the exact-uri helper is for small
         // fixtures), posts -> tags -> admits so no recompute runs mid-teardown
-        // against rows that are half-gone.
+        // against rows that are half-gone. One transaction, advisory lock
+        // FIRST (migration 123's lock-order contract): the admit-gate
+        // triggers take the advisory inside each DELETE, so autocommit
+        // deletes cycled against failure-injection tests holding the
+        // advisory while waiting on an admits-table column rename.
+        let mut tx = pool.begin().await.expect("begin teardown tx");
+        sqlx::query("SELECT pg_advisory_xact_lock(1230640)")
+            .execute(&mut *tx)
+            .await
+            .expect("teardown takes topic-admit advisory lock first");
         for table in ["appview_posts", "appview_post_tags", "post_topic_admits"] {
             sqlx::query(&format!("DELETE FROM {table} WHERE uri LIKE $1"))
                 .bind(format!("https://conf.test/chk{u}/id/%"))
-                .execute(&pool)
+                .execute(&mut *tx)
                 .await
                 .expect("delete fixture rows");
         }
+        tx.commit().await.expect("commit teardown tx");
         sqlx::query("DELETE FROM topic_key_terms WHERE topic = $1")
             .bind(&topic)
             .execute(&pool)
