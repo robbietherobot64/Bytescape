@@ -785,9 +785,10 @@ pub(crate) async fn backfill_topic_admits_chunked(pool: &sqlx::PgPool) -> Result
         .execute(pool)
         .await?;
     sqlx::query(
-        "INSERT INTO appview_backfill_walk (uri) \
+            "INSERT INTO appview_backfill_walk (uri) \
          SELECT DISTINCT pt.uri FROM appview_post_tags pt \
-         WHERE EXISTS (SELECT 1 FROM topic_key_terms k \
+         WHERE EXISTS (SELECT 1 FROM appview_posts p WHERE p.uri = pt.uri) \
+           AND EXISTS (SELECT 1 FROM topic_key_terms k \
                        WHERE k.kterm = appview_topic_claim_term(pt.tag)) \
          UNION \
          SELECT DISTINCT uri FROM post_topic_admits",
@@ -1265,6 +1266,8 @@ pub async fn query_feed_rows(
                 r#"SELECT uri, created_at FROM appview_post_tags
                    WHERE tag = $1 AND created_at > now() - interval '7 days'
                      AND appview_topic_admitted(uri, tag)
+                     AND EXISTS (SELECT 1 FROM appview_posts p
+                                 WHERE p.uri = appview_post_tags.uri)
                    ORDER BY created_at DESC NULLS LAST
                    LIMIT $2"#,
             )

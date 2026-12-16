@@ -760,6 +760,8 @@ pub async fn fetch_appview_ap(
                 sqlx::query_as::<_, (String, Option<chrono::DateTime<chrono::Utc>>)>(
                     r#"SELECT uri, created_at FROM appview_post_tags
                        WHERE tag = $1 AND appview_topic_admitted(uri, tag)
+                         AND EXISTS (SELECT 1 FROM appview_posts p
+                                     WHERE p.uri = appview_post_tags.uri)
                        ORDER BY created_at DESC NULLS LAST
                        LIMIT $2"#,
                 )
@@ -941,6 +943,8 @@ async fn fetch_appview_hashtags_uncached(
                 sqlx::query_as::<_, (String, Option<chrono::DateTime<chrono::Utc>>)>(
                     r#"SELECT uri, created_at FROM appview_post_tags
                        WHERE tag = $1 AND appview_topic_admitted(uri, tag)
+                         AND EXISTS (SELECT 1 FROM appview_posts p
+                                     WHERE p.uri = appview_post_tags.uri)
                        ORDER BY created_at DESC NULLS LAST
                        LIMIT $2"#,
                 )
@@ -2185,45 +2189,6 @@ pub async fn fetch_bluesky_feed_uri(
     Ok(posts)
 }
 
-/// Live hashtag search (the user's subscribed hashtags) — works even when the
-/// local appview index is empty.
-pub async fn fetch_bluesky_search_tags(
-    http: &reqwest::Client,
-    tag: &str,
-    limit: i64,
-) -> Result<Vec<FeedPost>, crate::error::AppError> {
-    let url = format!(
-        "https://api.bsky.app/xrpc/app.bsky.feed.searchPosts?q={}&limit={}",
-        urlencoding::encode(&format!("#{}", tag.trim_start_matches('#'))),
-        limit
-    );
-    let resp = http
-        .get(&url)
-        .timeout(std::time::Duration::from_secs(5))
-        .send()
-        .await
-        .map_err(|e| {
-            tracing::warn!("[FEED] Bluesky search #{} error: {}", tag, e);
-            crate::error::AppError::Internal(format!("Bluesky API error: {}", e))
-        })?;
-    if !resp.status().is_success() {
-        tracing::warn!("[FEED] Bluesky search #{} status {}", tag, resp.status());
-        return Ok(Vec::new());
-    }
-    let json: serde_json::Value = resp.json().await.map_err(|e| {
-        crate::error::AppError::Internal(format!("Bluesky JSON parse error: {}", e))
-    })?;
-    let mut posts = Vec::new();
-    if let Some(results) = json.get("posts").and_then(|f| f.as_array()) {
-        for item in results {
-            if let Some(post) = normalize::normalize_bluesky_api_post(item) {
-                posts.push(post);
-            }
-        }
-    }
-    Ok(posts)
-}
-
 /// Batch-resolve profile identities (did -> handle, display name, avatar)
 /// via the Bluesky getProfiles API — accepts DIDs or handles. Budget-bounded
 /// and parallel (25 actors per request) to keep feed requests fast on cold
@@ -3211,7 +3176,8 @@ async fn prune_old_posts(pool: &sqlx::PgPool) -> Result<u64, sqlx::Error> {
     let mut total = 0u64;
     for _ in 0..50 {
         let r = sqlx::query(
-            "WITH gone AS (SELECT uri FROM appview_posts WHERE uri LIKE 'at://%' AND created_at < now() - interval '5 days' LIMIT 20000)
+            "WITH gone AS (SELECT uri FROM appview_posts WHERE uri LIKE 'at://%' AND created_at < now() - interval '5 days' LIMIT 20000),
+             del_tags AS (DELETE FROM appview_post_tags t USING gone WHERE t.uri = gone.uri)
              DELETE FROM appview_posts p USING gone WHERE p.uri = gone.uri",
         )
         .execute(pool)

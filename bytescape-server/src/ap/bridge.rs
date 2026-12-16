@@ -1356,6 +1356,10 @@ mod tests {
             .bind(actor_id)
             .execute(pool)
             .await;
+        let _ = sqlx::query("DELETE FROM appview_post_tags WHERE uri LIKE $1")
+            .bind(format!("{actor_id}/objects/%"))
+            .execute(pool)
+            .await;
         let _ = sqlx::query("DELETE FROM appview_posts WHERE uri LIKE $1")
             .bind(format!("{actor_id}/objects/%"))
             .execute(pool)

@@ -214,6 +214,77 @@ pub(crate) fn post_contains_tag_pub(p: &FeedPost, tag: &str) -> bool {
     post_contains_tag(p, tag)
 }
 
+/// Live Bluesky search fallback for hashtag surfaces (issue #103): the local
+/// tag index only retains ~5 days of firehose posts and prune-time orphan
+/// cleanup used to starve it, so niche tags served nothing even though live
+/// search returns results. Same proven primitive as `hashtag_feed`
+/// (`BlueskyPublicApi::search_posts` with a bare-tag query). Never fails a
+/// feed page: search errors log and contribute nothing.
+const LIVE_FALLBACK_MIN_LOCAL_PER_TAG: usize = 5;
+const LIVE_FALLBACK_MAX_TAGS: usize = 4;
+const LIVE_FALLBACK_LIMIT: u32 = 20;
+
+async fn live_hashtag_fallback(
+    tags: &[String],
+    local_count: usize,
+    seen: &std::collections::HashSet<String>,
+) -> Vec<FeedPost> {
+    // Scale the threshold by the tags actually searched (bounded by
+    // LIVE_FALLBACK_MAX_TAGS): the seed tier fetches at most 30 local rows
+    // and the full phase 120, so against all subscribed tags the gate would
+    // be unsatisfiable and the fallback would fire on every load even when
+    // the local index is healthy.
+    let searched = tags.iter().take(LIVE_FALLBACK_MAX_TAGS).count().max(1);
+    if local_count >= LIVE_FALLBACK_MIN_LOCAL_PER_TAG * searched {
+        return Vec::new();
+    }
+    let mut out: Vec<FeedPost> = Vec::new();
+    let mut used: std::collections::HashSet<String> = seen.clone();
+    for tag in tags.iter().take(LIVE_FALLBACK_MAX_TAGS) {
+        let bare = tag.trim_start_matches('#');
+        // Bounded like every other outbound call in the feed path (the
+        // deleted `fetch_bluesky_search_tags` bounded the same endpoint
+        // at 5s): reqwest's default has no request timeout, and this runs
+        // inside the primary feed path. Timeouts fall through the Err arm
+        // and contribute nothing.
+        let mut batch: Vec<FeedPost> = match tokio::time::timeout(
+            std::time::Duration::from_secs(8),
+            oauth::bluesky::BlueskyPublicApi::search_posts(bare, LIVE_FALLBACK_LIMIT),
+        )
+        .await
+        .map_err(|e| e.to_string())
+        .and_then(|r| r)
+        {
+            Ok(result) => result["posts"]
+                .as_array()
+                .map(|feed| feed.iter().filter_map(normalize_bluesky_api_post).collect())
+                .unwrap_or_default(),
+            Err(e) => {
+                tracing::warn!("[HASHTAG] live fallback search for #{bare} failed: {e}");
+                Vec::new()
+            }
+        };
+        // Live results carry moderation view-labels local rows lack; mark the
+        // query's NSFW evidence per tag so the downstream NSFW policy folds
+        // them into Exclude/Blur/Show like locally-indexed posts.
+        filter::mark_query_nsfw_evidence(&mut batch, bare);
+        // Chip each result according to how it matched, mirroring
+        // `filter::tag_matches`' chip-truth rule: a `#tag` chip is earned only
+        // by the literal hashtag in the text; a bare-word search match gets a
+        // plain `interest` chip. Tag-scoped: a post never gets a chip for a
+        // tag it didn't match at all (issue #103 niche-tag case).
+        for p in batch.iter_mut() {
+            let kind = match crate::tags::chip_claim(&p.content, bare) {
+                Some(crate::tags::ChipClaim::Hashtag) => "hashtag",
+                _ => "interest",
+            };
+            tag_sources(std::slice::from_mut(p), kind, tag);
+        }
+        out.extend(batch.into_iter().filter(|p| used.insert(p.id.clone())));
+    }
+    out
+}
+
 pub fn tag_sources(posts: &mut [FeedPost], kind: &str, label: &str) {
     let rank: u8 = match kind {
         "feed" => 0,
@@ -1497,6 +1568,16 @@ async fn combined_feed(
                             let mut batch =
                                 sources::fetch_appview_hashtags(&state.db, &interest_tags, 30 * type_boost, sort)
                                     .await;
+                            // Live-search fallback (issue #103): the local tag
+                            // index only retains ~5 days of firehose posts, so
+                            // niche subscriptions starved. Top the batch up
+                            // from live Bluesky search when local rows are
+                            // scarce; the stamp+retain below keeps only posts
+                            // actually containing a subscribed tag.
+                            let seen: std::collections::HashSet<String> =
+                                batch.iter().map(|p| p.id.clone()).collect();
+                            let live = live_hashtag_fallback(&interest_tags, batch.len(), &seen).await;
+                            batch.extend(live);
                             // Stamp each post ONLY with tags it actually
                             // contains — this is a combined ILIKE batch, so
                             // blanket stamping chipped every post with every
@@ -2073,9 +2154,23 @@ async fn combined_feed(
                 tags_vec.len(),
                 search_posts.len()
             );
+            let local_hashtag_count = search_posts.len();
             for post in search_posts {
                 if seen_ids.insert(post.id.clone()) {
                     posts.push(post);
+                }
+            }
+
+            // Live-search fallback (issue #103): top up scarce local results
+            // from Bluesky live search before the tag filter stamps chips;
+            // deduped against everything already pooled.
+            if !all_tags.is_empty() {
+                let live_tags: Vec<String> = all_tags.iter().cloned().collect();
+                let live = live_hashtag_fallback(&live_tags, local_hashtag_count, &seen_ids).await;
+                for post in live {
+                    if seen_ids.insert(post.id.clone()) {
+                        posts.push(post);
+                    }
                 }
             }
 
@@ -3390,6 +3485,8 @@ async fn sources_feed_build(
             let candidates: Vec<String> = sqlx::query_as::<_, (String,)>(
                 r#"SELECT uri FROM appview_post_tags
                    WHERE tag = $1 AND appview_topic_admitted(uri, tag)
+                     AND EXISTS (SELECT 1 FROM appview_posts p
+                                 WHERE p.uri = appview_post_tags.uri)
                    ORDER BY created_at DESC NULLS LAST
                    LIMIT 60"#,
             )
@@ -3503,6 +3600,14 @@ async fn sources_feed_build(
                     author_external_id: Some(did),
                 };
                 posts.push(post);
+            }
+            // Live-search fallback (issue #103): a starved local index (short
+            // retention, historical orphan rows) left this per-tag view empty
+            // while live search returns results. Top up from Bluesky search;
+            // the outer seen_ids dedupe handles overlap across tags.
+            if posts.len() < 5 {
+                let seen: std::collections::HashSet<String> = posts.iter().map(|p| p.id.clone()).collect();
+                posts.extend(live_hashtag_fallback(&[tag.clone()], posts.len(), &seen).await);
             }
             posts
         });
@@ -4470,6 +4575,8 @@ async fn appview_search_multi_uncached(
             sqlx::query_as::<_, (String, Option<chrono::DateTime<chrono::Utc>>)>(
                 r#"SELECT uri, created_at FROM appview_post_tags
                    WHERE tag = $1 AND appview_topic_admitted(uri, tag)
+                     AND EXISTS (SELECT 1 FROM appview_posts p
+                                 WHERE p.uri = appview_post_tags.uri)
                    ORDER BY created_at DESC NULLS LAST
                    LIMIT $2"#,
             )
@@ -4575,6 +4682,8 @@ async fn appview_search_uncached(
     let candidates: Vec<String> = sqlx::query_as::<_, (String,)>(
         r#"SELECT uri FROM appview_post_tags
            WHERE tag = $1 AND appview_topic_admitted(uri, tag)
+             AND EXISTS (SELECT 1 FROM appview_posts p
+                         WHERE p.uri = appview_post_tags.uri)
            ORDER BY created_at DESC NULLS LAST
            LIMIT $2"#,
     )

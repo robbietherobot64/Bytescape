@@ -817,6 +817,11 @@ async fn undo_effect(
         "Create" => {
             // The signer withdrew their Create → remove the ingested object.
             if let Some(obj) = &orig_object {
+                sqlx::query("DELETE FROM appview_post_tags WHERE uri = $1")
+                    .bind(obj)
+                    .execute(&mut *tx)
+                    .await
+                    .map_err(|e| AppError::Internal(format!("undo create: {e}")))?;
                 sqlx::query("DELETE FROM appview_posts WHERE uri = $1")
                     .bind(obj)
                     .execute(&mut *tx)
