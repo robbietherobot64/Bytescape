@@ -17,10 +17,20 @@
 --   (a) P carries T's topic tag alone -> admit (unless NSFW);
 --   (b) P carries T's topic tag plus only tags from R(T) and T's
 --       key/keyword terms -> admit;
---   (c) P carries T's topic tag plus any other non-kw: hashtag outside
---       that set -> reject.
--- Allowed set for (c) = topic_key_terms 'key' ∪ 'keyword' ∪ 'related' rows (kterm is the
--- claim form: bare keyword for 'keyword' rows, raw lowercase tag otherwise).
+--   (c) P carries T's topic tag plus a hashtag that is a kind 'key' term
+--       of a DIFFERENT topic -> reject (issue #103 cross-topic-key-only
+--       loosening), unless the hashtag is also a key/keyword/related term
+--       of T itself: an own term must never self-reject — shared keys
+--       (e.g. `coldwave`, key of both post-punk and darkwave) and own
+--       related tags that are another topic's key (e.g. `hiking`, in
+--       R(camping) and key of topic hiking) both honor rule (b). Other
+--       non-kw: hashtags (unrelated co-tags, tags outside R(T)) never
+--       reject: non-key spam co-tags are gated by the NSFW vocabulary
+--       and burst gates instead.
+-- Exclusion set for (c) = topic_key_terms kind 'key' rows of topics other
+-- than T, minus tags that are also any-kind (key/keyword/related) rows of
+-- T itself (kterm is the claim form: bare keyword for 'keyword' rows, raw
+-- lowercase tag otherwise).
 -- Claim matching (rule 1) = literal tag match accepts kind = 'key' only;
 -- a bare keyword claim ('keyword') alone never admits (DECISIONS.md:476).
 -- kw:-prefixed tags are claim
@@ -206,10 +216,20 @@ BEGIN
             WHERE k3.topic = x.topic AND k3.kind = 'key')
     )
     AND NOT EXISTS (
+      -- rule (c): a foreign topic's key hashtag rejects (issue #103
+      -- loosening: bare unrelated co-tags no longer do) — except when the
+      -- tag is also T's own key/keyword/related term: shared keys are
+      -- real (`coldwave` keys both post-punk and darkwave) and own
+      -- related tags may be another topic's key (`hiking`), so an own
+      -- term must never self-reject under rule (b).
       SELECT 1 FROM appview_post_tags o
       WHERE o.uri = p_uri AND o.tag NOT LIKE 'kw:%'
-        AND o.tag NOT IN (SELECT k2.kterm FROM topic_key_terms k2
-                          WHERE k2.topic = x.topic AND k2.kind IN ('key','keyword','related'))
+        AND EXISTS (SELECT 1 FROM topic_key_terms k2
+                    WHERE k2.kterm = o.tag AND k2.kind = 'key'
+                      AND k2.topic <> x.topic)
+        AND NOT EXISTS (SELECT 1 FROM topic_key_terms k3
+                        WHERE k3.kterm = o.tag AND k3.topic = x.topic
+                          AND k3.kind IN ('key', 'keyword', 'related'))
     )
     ON CONFLICT (topic, uri) DO NOTHING;
     EXCEPTION WHEN OTHERS THEN
@@ -355,10 +375,20 @@ BEGIN
                     WHERE k3.topic = c.topic AND k3.kind = 'key')
           )
           AND NOT EXISTS (
-              SELECT 1 FROM appview_post_tags o
-              WHERE o.uri = c.uri AND o.tag NOT LIKE 'kw:%'
-                AND o.tag NOT IN (SELECT k2.kterm FROM topic_key_terms k2
-                                  WHERE k2.topic = c.topic AND k2.kind IN ('key','keyword','related'))
+            -- rule (c): a foreign topic's key hashtag rejects (issue #103
+            -- loosening: bare unrelated co-tags no longer do) — except
+            -- when the tag is also T's own key/keyword/related term:
+            -- shared keys (`coldwave`) and own related tags that are
+            -- another topic's key (`hiking`) must never self-reject
+            -- under rule (b).
+            SELECT 1 FROM appview_post_tags o
+            WHERE o.uri = c.uri AND o.tag NOT LIKE 'kw:%'
+              AND EXISTS (SELECT 1 FROM topic_key_terms k2
+                          WHERE k2.kterm = o.tag AND k2.kind = 'key'
+                            AND k2.topic <> c.topic)
+            AND NOT EXISTS (SELECT 1 FROM topic_key_terms k3
+                            WHERE k3.kterm = o.tag AND k3.topic = c.topic
+                              AND k3.kind IN ('key', 'keyword', 'related'))
           )
     )
     INSERT INTO post_topic_admits (topic, uri, created_at)
@@ -406,12 +436,20 @@ BEGIN
                   WHERE k3.topic = c.topic AND k3.kind = 'key')
           )
           AND NOT EXISTS (
-            -- rule c: any other non-kw hashtag outside R(T) rejects
+            -- rule (c): a foreign topic's key hashtag rejects (issue #103
+            -- loosening: bare unrelated co-tags no longer do) — except
+            -- when the tag is also T's own key/keyword/related term:
+            -- shared keys (`coldwave`) and own related tags that are
+            -- another topic's key (`hiking`) must never self-reject
+            -- under rule (b).
             SELECT 1 FROM appview_post_tags o
             WHERE o.uri = c.uri AND o.tag NOT LIKE 'kw:%'
-              AND o.tag NOT IN (SELECT k2.kterm FROM topic_key_terms k2
-                                WHERE k2.topic = c.topic
-                                  AND k2.kind IN ('key','keyword','related'))
+              AND EXISTS (SELECT 1 FROM topic_key_terms k2
+                          WHERE k2.kterm = o.tag AND k2.kind = 'key'
+                            AND k2.topic <> c.topic)
+            AND NOT EXISTS (SELECT 1 FROM topic_key_terms k3
+                            WHERE k3.kterm = o.tag AND k3.topic = c.topic
+                              AND k3.kind IN ('key', 'keyword', 'related'))
           )
     )
     INSERT INTO post_topic_admits (topic, uri, created_at)
@@ -1929,3 +1967,25 @@ CREATE TRIGGER appview_adult_domains_admit_gate
     BEFORE DELETE OR UPDATE ON appview_adult_domains
     FOR EACH STATEMENT
     EXECUTE FUNCTION appview_topic_admit_gate();
+
+-- Rule (c) loosened to cross-topic-key-only rejection (issue #103
+-- starvation fix): the CREATE OR REPLACE function bodies above already
+-- swap in on every boot, but post_topic_admits rows computed under the old
+-- rule are stale until recomputed — publish the chunked driver's work-order
+-- flag exactly once so backfill_topic_admits_chunked recomputes the uri
+-- space on the next boot (deletes the flag on success, keeps it on error
+-- for retry). The guard row makes repeated applies idempotent: without it
+-- this INSERT would re-flag a full recompute after every successful boot.
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM appview_feed_settings
+        WHERE key = 'rule_c_cross_topic_key_reseeded'
+    ) THEN
+        INSERT INTO appview_feed_settings (key, value)
+        VALUES ('rule_c_cross_topic_key_reseeded', '2026-12-16'),
+               ('topic_admits_backfill', 'pending')
+        ON CONFLICT (key) DO NOTHING;
+    END IF;
+END
+$$;
