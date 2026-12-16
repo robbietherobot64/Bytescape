@@ -2663,6 +2663,61 @@ mod tests {
         confidence_cleanup(&pool, vec![uri.clone()]).await;
     }
 
+    /// Rule 1 regression: a keyword-kind hashtag alone never admits. For the
+    /// ska topic `skanking` is a keyword term (not a key/tag), so a post whose
+    /// only hashtag is `#skanking` claims ska but carries no literal topic tag
+    /// and must keep zero admits rows.
+    #[tokio::test]
+    async fn t_keyword_tag_alone_never_admits_topic() {
+        let Some(pool) = crate::ap::testutil::connect_pool().await else { return };
+        pin_kw_repair_marker(&pool).await;
+        sync_topic_terms(&pool).await;
+        let u = crate::ap::testutil::unique();
+        let uri = format!("at://did:plc:gfx{u}/app.bsky.feed.post/1");
+        confidence_insert_post(
+            &pool,
+            &uri,
+            &format!("cid{u}"),
+            &format!("did:plc:gfx{u}"),
+            "#skanking",
+            None,
+        )
+        .await;
+        assert_eq!(
+            confidence_admit_count(&pool, "ska", &uri).await,
+            0,
+            "a keyword-kind hashtag alone must not admit its topic"
+        );
+        confidence_cleanup(&pool, vec![uri.clone()]).await;
+    }
+
+    /// Owner-reported leak (test server): this topless post showed up in the
+    /// tattoos feed. `#tattoos` is a tattoos key tag, but the other hashtags
+    /// (`#topless` and more) sit outside R(tattoos) and must reject the post.
+    #[tokio::test]
+    async fn t_leaked_topless_post_never_admits_tattoos() {
+        let Some(pool) = crate::ap::testutil::connect_pool().await else { return };
+        pin_kw_repair_marker(&pool).await;
+        sync_topic_terms(&pool).await;
+        let u = crate::ap::testutil::unique();
+        let uri = format!("at://did:plc:gfx{u}/app.bsky.feed.post/1");
+        confidence_insert_post(
+            &pool,
+            &uri,
+            &format!("cid{u}"),
+            &format!("did:plc:gfx{u}"),
+            "That booty nice and round! #fucktographer #hotel #butt #bigpoppamexmodels #culo #hotelfun #savannah #booty #thong #tattoos #topless",
+            None,
+        )
+        .await;
+        assert_eq!(
+            confidence_admit_count(&pool, "tattoos", &uri).await,
+            0,
+            "the leaked topless post must not be admitted to the tattoos topic"
+        );
+        confidence_cleanup(&pool, vec![uri.clone()]).await;
+    }
+
     /// Rule 1 regression: a bare keyword mention never admits. `kw:camp`
     /// claims camping and tent ∈ R(camping), but with no literal non-kw
     /// topic tag the post must carry zero admits rows — a keyword claim

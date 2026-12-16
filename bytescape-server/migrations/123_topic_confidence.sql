@@ -21,7 +21,9 @@
 --       that set -> reject.
 -- Allowed set for (c) = topic_key_terms 'key' ∪ 'keyword' ∪ 'related' rows (kterm is the
 -- claim form: bare keyword for 'keyword' rows, raw lowercase tag otherwise).
--- Claim matching = kind IN ('key','keyword'). kw:-prefixed tags are claim
+-- Claim matching (rule 1) = literal tag match accepts kind = 'key' only;
+-- a bare keyword claim ('keyword') alone never admits (DECISIONS.md:476).
+-- kw:-prefixed tags are claim
 -- rows but never "other" hashtags for rule (c).
 -- NSFW-failing posts get NO post_topic_admits rows at all (no flag column);
 -- recompute maintains the rows, so table rows and FKs are intentionally
@@ -201,7 +203,7 @@ BEGIN
       WHERE t.uri = p_uri AND t.tag NOT LIKE 'kw:%'
         AND appview_topic_claim_term(t.tag) IN (
             SELECT k3.kterm FROM topic_key_terms k3
-            WHERE k3.topic = x.topic AND k3.kind IN ('key','keyword'))
+            WHERE k3.topic = x.topic AND k3.kind = 'key')
     )
     AND NOT EXISTS (
       SELECT 1 FROM appview_post_tags o
@@ -350,7 +352,7 @@ BEGIN
               WHERE t.uri = c.uri AND t.tag NOT LIKE 'kw:%'
                 AND appview_topic_claim_term(t.tag) IN (
                     SELECT k3.kterm FROM topic_key_terms k3
-                    WHERE k3.topic = c.topic AND k3.kind IN ('key','keyword'))
+                    WHERE k3.topic = c.topic AND k3.kind = 'key')
           )
           AND NOT EXISTS (
               SELECT 1 FROM appview_post_tags o
@@ -401,7 +403,7 @@ BEGIN
             WHERE t.uri = c.uri AND t.tag NOT LIKE 'kw:%'
               AND appview_topic_claim_term(t.tag) IN (
                   SELECT k3.kterm FROM topic_key_terms k3
-                  WHERE k3.topic = c.topic AND k3.kind IN ('key','keyword'))
+                  WHERE k3.topic = c.topic AND k3.kind = 'key')
           )
           AND NOT EXISTS (
             -- rule c: any other non-kw hashtag outside R(T) rejects
