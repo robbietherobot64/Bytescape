@@ -718,14 +718,48 @@ async fn seed_confidence_vocab(pool: &sqlx::PgPool) -> Result<(), sqlx::Error> {
         .execute(&mut *tx)
         .await?;
     }
+    // Admission-rule version marker (issue #103 round 2): when the stored
+    // `admission_rule_version` row differs from Rust's
+    // ADMISSION_RULE_VERSION (rule changed, or DB predates the marker),
+    // force `topic_admits_backfill` back to 'pending' — DO UPDATE, unlike
+    // the claims-newness path above: a rule change must re-flag a
+    // COMPLETED recompute — then pin the new marker. Any future rule change
+    // bumps the const and gets exactly one full recompute with no new
+    // migration; byte-match with migration 123's tail insert.
+    let rule_ver: Option<String> = sqlx::query_scalar(
+        "SELECT value FROM appview_feed_settings WHERE key = 'admission_rule_version'",
+    )
+    .fetch_optional(&mut *tx)
+    .await?;
+    if rule_ver.as_deref() != Some(ADMISSION_RULE_VERSION) {
+        sqlx::query(
+            "INSERT INTO appview_feed_settings (key, value) \
+             VALUES ('topic_admits_backfill', 'pending') \
+             ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value",
+        )
+        .execute(&mut *tx)
+        .await?;
+        sqlx::query(
+            "INSERT INTO appview_feed_settings (key, value) \
+             VALUES ('admission_rule_version', $1) \
+             ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value",
+        )
+        .bind(ADMISSION_RULE_VERSION)
+        .execute(&mut *tx)
+        .await?;
+    }
     tx.commit().await
 }
 
 /// Chunked one-time backfill driver (migration 123): consumes the
-/// `topic_admits_backfill` flag set by `seed_confidence_vocab`, walks the
-/// distinct uri space (`appview_post_tags` UNION `post_topic_admits`) in
-/// 2000-uri keyset chunks and recomputes admits per chunk via
-/// `appview_backfill_topic_admits_uris`, returning the total rows inserted
+/// `topic_admits_backfill` flag set by `seed_confidence_vocab`. On start it
+/// materializes the claim-relevant uri space into `appview_backfill_walk`
+/// (DELETE-at-start: deterministic fresh set each run — tag rows matching
+/// any claim term, i.e. the only posts rule 1 can admit, UNION existing
+/// `post_topic_admits` uris, which cover vocab-removal orphan cleanup),
+/// then walks the staging table in 2000-uri keyset chunks and recomputes
+/// admits per chunk via `appview_backfill_topic_admits_uris`, returning the
+/// total rows inserted
 /// (a global recompute total — callers asserting fixture-exact counts must
 /// constrain by their own topic/uris). The flag is deleted on success and
 /// kept on any error (`?` early-returns) so a failed run retries next boot.
@@ -743,18 +777,31 @@ pub(crate) async fn backfill_topic_admits_chunked(pool: &sqlx::PgPool) -> Result
     if flag.is_none() {
         return Ok(0);
     }
+    // Materialize the walk set once: tag rows whose tag matches any claim
+    // term (only those posts can pass rule 1) UNION existing admits rows
+    // (orphan cleanup after vocab removals). DELETE-at-start makes the set
+    // deterministic; a crashed run's leftovers are overwritten next boot.
+    sqlx::query("DELETE FROM appview_backfill_walk")
+        .execute(pool)
+        .await?;
+    sqlx::query(
+        "INSERT INTO appview_backfill_walk (uri) \
+         SELECT DISTINCT pt.uri FROM appview_post_tags pt \
+         WHERE EXISTS (SELECT 1 FROM topic_key_terms k \
+                       WHERE k.kterm = appview_topic_claim_term(pt.tag)) \
+         UNION \
+         SELECT DISTINCT uri FROM post_topic_admits",
+    )
+    .execute(pool)
+    .await?;
     let mut total: i64 = 0;
     let mut last: Option<String> = None;
     loop {
-        // Keyset pagination over the distinct uri space in bounded chunks
-        // (appview_post_tags UNION post_topic_admits: 2001+ fixture rows ->
-        // 2 chunks).
+        // Keyset pagination over the materialized staging set in bounded
+        // chunks (cheap per iteration — the live-CTE version re-DISTINCTed
+        // the whole tag table every chunk).
         let uris: Vec<String> = sqlx::query_scalar(
-            "WITH walk AS (\
-               SELECT DISTINCT uri FROM appview_post_tags \
-               UNION \
-               SELECT DISTINCT uri FROM post_topic_admits) \
-             SELECT uri FROM walk \
+            "SELECT uri FROM appview_backfill_walk \
              WHERE ($1::text IS NULL OR uri > $1) \
              ORDER BY uri LIMIT 2000",
         )
@@ -786,6 +833,14 @@ pub(crate) async fn backfill_topic_admits_chunked(pool: &sqlx::PgPool) -> Result
 /// after deploy — no manual DB writes. Migration 118 (>=2 bare occurrences,
 /// >=1 multi-word phrases, `#` occurrences excluded from the count) = v118.
 const KW_RULE_VERSION: &str = "v118";
+
+/// Bump when the topic-admission RULE changes (issue #103 round-2
+/// mechanism): the boot seed (seed_confidence_vocab) compares this against
+/// the `admission_rule_version` row in `appview_feed_settings` and, on
+/// mismatch, self-sets the `topic_admits_backfill` work-order flag exactly
+/// once (`ON CONFLICT DO UPDATE`) so every stored admits row recomputes
+/// under the new rule. Must byte-match migration 123's tail insert.
+const ADMISSION_RULE_VERSION: &str = "v2";
 
 /// Purge the stale `kw:` rows and re-derive keyword rows for the 7-day
 /// window readers use (`query_feed_rows`). Day-chunked so each scan is
@@ -1891,8 +1946,8 @@ mod tests {
     /// (a)/(b)/(c)/NSFW outcomes the live triggers give. Fixture vocabulary
     /// is foreign (`bfu3`/`ttu3`/`bbu3`/`bxu3`/`bfu4`) so sibling tests'
     /// topics and URIs are untouched; `bxu3` is a kind 'key' row of the
-    /// sibling fixture topic `bfu4`, so rule (c) still rejects the extra
-    /// post (issue #103 cross-topic-key-only loosening).
+    /// sibling fixture topic `bfu4`, so the extra post (`#ttu3 #bxu3`) now
+    /// admits to BOTH `bfu3` and `bfu4` (rule (c) removed, issue #103).
     #[tokio::test]
     async fn t_backfill_covers_preexisting_posts() {
         let Some(pool) = crate::ap::testutil::connect_pool().await else { return };
@@ -1932,8 +1987,8 @@ mod tests {
             (2, paired.as_str(), "probe #ttu3 #bbu3", None),
             (3, extra.as_str(), "probe #ttu3 #bxu3", None),
             // Claim-clean tags + an nsfw label: the zero-row outcome below
-            // can only come from the backfill's NSFW short-circuit, never
-            // from rule (c).
+            // can only come from the backfill's NSFW short-circuit,
+            // never from rule 1 (its tags are claim-clean).
             (4, nsfw.as_str(), "probe #ttu3 #bbu3", Some(r#"["nsfw"]"#)),
         ] {
             sqlx::query(
@@ -1979,8 +2034,13 @@ mod tests {
         );
         assert_eq!(
             confidence_any_admit_count(&pool, &extra).await,
-            0,
-            "backfill must reject the pre-existing topic + outsider post"
+            2,
+            "cross-topic key post now admits to BOTH topics (rule (c) removed)"
+        );
+        assert_eq!(
+            confidence_admit_count(&pool, "bfu4", &extra).await,
+            1,
+            "bfu4 admits the extra post that carries its key tag"
         );
         assert_eq!(
             confidence_any_admit_count(&pool, &nsfw).await,
@@ -2073,9 +2133,11 @@ mod tests {
             "forced eval error must leave the post's admits rows deleted (fail-stale)"
         );
         tx.rollback().await.expect("rollback rename + edit");
-        // The same edit on the clean path (schema restored) lands exactly the
-        // reject the edit demands (rule c) — pinning that the fail-stale empty
-        // row set is what the rule itself produces, not a false state.
+        // The same edit on the clean path (schema restored) lands the
+        // outcome the rule itself now produces: fsu4's literal key ttu4 and
+        // fsu6's literal key bxu4 are both present (rule (c) removed), so
+        // both topics admit — pinning that the fail-stale empty row set is
+        // the error's doing, not the rule.
         sqlx::query("UPDATE appview_posts SET text = 'probe #ttu4 #bxu4' WHERE uri = $1")
             .bind(&uri)
             .execute(&pool)
@@ -2083,8 +2145,8 @@ mod tests {
             .expect("re-apply reject edit on the clean path");
         assert_eq!(
             confidence_any_admit_count(&pool, &uri).await,
-            0,
-            "the edit's demanded outcome is reject (rule c) — fail-stale matches the rule"
+            2,
+            "clean path admits both topics claiming their literal keys (rule (c) removed); fail-stale empty set is the error's doing"
         );
         confidence_cleanup(&pool, vec![uri]).await;
         sqlx::query("DELETE FROM topic_key_terms WHERE topic IN ('fsu4', 'fsu6')")
@@ -2351,10 +2413,11 @@ mod tests {
         confidence_cleanup(&pool, vec![uri.clone()]).await;
     }
 
-    /// (c) Topic hashtag + another topic's key hashtag must reject; a bare
-    /// unrelated (non-key) co-tag no longer rejects (issue #103 loosening).
+    /// (c) Topic hashtag + another topic's key hashtag both admit — each
+    /// topic's literal key tag is present and rule (c) is gone (issue #103
+    /// round 2); a bare unrelated (non-key) co-tag also admits.
     #[tokio::test]
-    async fn t_plus_unrelated_admits_cross_key_rejects() {
+    async fn t_plus_unrelated_and_cross_key_both_admit() {
         let Some(pool) = crate::ap::testutil::connect_pool().await else { return };
         pin_kw_repair_marker(&pool).await;
         sync_topic_terms(&pool).await;
@@ -2389,23 +2452,21 @@ mod tests {
         .await;
         assert_eq!(
             confidence_admit_count(&pool, "tattoos", &uri2).await,
-            0,
-            "another topic's key hashtag beside the topic tag must reject the topic"
+            1,
+            "cross-topic key no longer rejects the topic (rule (c) removed)"
         );
         assert_eq!(
             confidence_any_admit_count(&pool, &uri2).await,
-            0,
-            "no topic may claim a cross-topic key post either"
+            2,
+            "both topics now claim the cross-topic key post (rule (c) removed)"
         );
         confidence_cleanup(&pool, vec![uri2]).await;
     }
 
-    /// Shared-key exemption (review fix, issue #103): `coldwave` is a kind
-    /// 'key' term of BOTH post-punk and darkwave in TOPICS, so under a bare
-    /// rule (c) `#postpunk #coldwave` would reject from post-punk itself —
-    /// self-starvation of the exact kind #103 reports. An own key/keyword
-    /// term must never trigger (c); only genuinely foreign keys do
-    /// (`#postpunk` still keeps darkwave out here).
+    /// Shared-key behavior (issue #103 round 2): `coldwave` is a kind 'key'
+    /// term of BOTH post-punk and darkwave in TOPICS. With rule (c) removed
+    /// neither topic self-rejects, and each topic whose literal key tag is
+    /// present admits — `#postpunk #coldwave` lands in BOTH feeds.
     #[tokio::test]
     async fn t_shared_own_key_never_self_rejects() {
         let Some(pool) = crate::ap::testutil::connect_pool().await else { return };
@@ -2429,15 +2490,15 @@ mod tests {
         );
         assert_eq!(
             confidence_admit_count(&pool, "darkwave", &uri).await,
-            0,
-            "the foreign topic tag #postpunk must still reject darkwave"
+            1,
+            "coldwave is darkwave's literal key tag, so darkwave admits too (rule (c) removed)"
         );
         confidence_cleanup(&pool, vec![uri.clone()]).await;
         // Own related term that is another topic's key: `hiking` ∈ R(camping)
         // AND a kind 'key' term of topic hiking, and `camping` ∈ R(hiking)
-        // AND a key of topic camping — a bare rule (c) rejects #camping
+        // AND a key of topic camping — a bare rule (c) used to reject #camping
         // #hiking from BOTH admits sets (total starvation, issue #103's
-        // class). Own related terms must be exempt like own keys.
+        // class); with rule (c) gone both admit.
         let uri2 = format!("at://did:plc:gfx{u}/app.bsky.feed.post/2");
         confidence_insert_post(
             &pool,
@@ -2464,8 +2525,8 @@ mod tests {
     /// Foot-flood probes (#feetmen and kin) must fail the confidence gate:
     /// no admits row for the #tattoos post, and the walk for the `tattoos`
     /// tag returns the clean control post but never the flood. Mechanism
-    /// note (issue #103 rule (c) loosening): the non-key foot co-tags no
-    /// longer reject under rule (c) — the flood is gated because
+    /// note (issue #103 rule (c) removed): the foot co-tags no longer gate
+    /// anything — the flood is gated because
     /// `#daddykink`/`#footfetish` are NSFW vocabulary terms, so
     /// `appview_post_is_nsfw` gives the post no admits rows at all.
     #[tokio::test]
@@ -2544,10 +2605,11 @@ mod tests {
     }
 
     /// Pin migration-123's guard clauses verbatim: the fail-closed NSFW gate
-    /// (empty policy vocabulary blocks everything), the cross-topic-key-only
-    /// rule (c), the stale-tag sweep escape hatch, and the chunked recompute
-    /// entry point are contract — editing the migration must consciously
-    /// change them (drift pin, same shape as `nsfw_label_list_matches_migration`).
+    /// (empty policy vocabulary blocks everything), rule (c)'s permanent
+    /// removal (issue #103 round 2), the stale-tag sweep escape hatch, the
+    /// chunked recompute entry point, and its staging walk table are
+    /// contract — editing the migration must consciously change them
+    /// (drift pin, same shape as `nsfw_label_list_matches_migration`).
     #[test]
     fn migration_fail_closed_and_sweep_guards_present() {
         let m = include_str!("../../migrations/123_topic_confidence.sql");
@@ -2556,12 +2618,8 @@ mod tests {
             "migration must keep the fail-closed empty-NSFW-vocab gate"
         );
         assert!(
-            m.contains("k2.kterm = o.tag AND k2.kind = 'key'"),
-            "migration must keep the cross-topic-key-only rule (c) (issue #103)"
-        );
-        assert!(
-            m.contains("k3.kind IN ('key', 'keyword', 'related')"),
-            "migration must keep rule (c)'s own-term exemption (shared keys must not self-reject)"
+            !m.contains("k2.kterm = o.tag AND k2.kind = 'key'"),
+            "rule (c) must stay removed (issue #103)"
         );
         assert!(
             m.contains("appview.skip_stale_tag_sweep"),
@@ -2570,6 +2628,10 @@ mod tests {
         assert!(
             m.contains("appview_backfill_topic_admits_uris"),
             "migration must keep the chunked backfill entry point"
+        );
+        assert!(
+            m.contains("appview_backfill_walk"),
+            "migration must keep the backfill staging-walk table"
         );
     }
 
@@ -2641,8 +2703,9 @@ mod tests {
     /// Re-evaluation across an edit lifecycle, pinning both the escape hatch
     /// and the default stale-tag sweep. 064's extractor is INSERT-ONLY (never
     /// deletes tag rows), so dropping a hashtag leaves a stale tag row that
-    /// keeps failing rule c — the legacy limitation — unless the row fn's
-    /// sweep deletes it (the default) or `skip_stale_tag_sweep` preserves it.
+    /// still claims the post — the wrong outcome after the drop — unless the
+    /// row fn's sweep deletes it (the default) or `skip_stale_tag_sweep`
+    /// preserves it.
     #[tokio::test]
     async fn t_edit_reevaluates_topic_admission() {
         let Some(pool) = crate::ap::testutil::connect_pool().await else { return };
@@ -2658,7 +2721,8 @@ mod tests {
         );
         // (2) Text edit adds another topic's key hashtag: 064 extracts the
         // new tag row and the migration-123 statement trigger re-evaluates
-        // -> reject (rule c: travel is a key of topic travel, not tattoos).
+        // -> still admitted (travel is its own topic's key; rule (c) is
+        // gone, issue #103 round 2).
         sqlx::query("UPDATE appview_posts SET text = text || ' #travel' WHERE uri = $1")
             .bind(&uri)
             .execute(&pool)
@@ -2666,66 +2730,71 @@ mod tests {
             .expect("edit post text");
         assert_eq!(
             confidence_admit_count(&pool, "tattoos", &uri).await,
-            0,
-            "added cross-topic key tag must retract admission"
+            1,
+            "cross-topic key tag no longer retracts admission (rule (c) removed)"
         );
-        // (3) Text back to clean under the escape hatch: 064 is INSERT-ONLY
-        // and `skip_stale_tag_sweep` preserves the stale #travel tag row, so
-        // the recompute still sees it -> admission stays retracted. This is
-        // the documented 064 deviation's preservation path.
-        let clean = "#tattoos";
+        // (3) Escape hatch: 064 is INSERT-ONLY; under `skip_stale_tag_sweep`
+        // a hashtag dropped from the text leaves its tag row in place, so the
+        // recompute still sees the claim and admission persists — the
+        // documented 064 deviation's preservation path. First add #travel so
+        // both tag rows exist, then drop #tattoos from the text.
         let mut tx = pool.begin().await.expect("begin escape-hatch edit tx");
         sqlx::query("SET LOCAL appview.skip_stale_tag_sweep='on'")
             .execute(&mut *tx)
             .await
             .expect("set skip_stale_tag_sweep");
-        sqlx::query("UPDATE appview_posts SET text = $2 WHERE uri = $1")
+        sqlx::query("UPDATE appview_posts SET text = '#tattoos #travel' WHERE uri = $1")
             .bind(&uri)
-            .bind(clean)
             .execute(&mut *tx)
             .await
-            .expect("restore post text under escape hatch");
+            .expect("add travel tag row under escape hatch");
+        sqlx::query("UPDATE appview_posts SET text = '#travel' WHERE uri = $1")
+            .bind(&uri)
+            .execute(&mut *tx)
+            .await
+            .expect("drop the topic tag from the text under escape hatch");
         tx.commit().await.expect("commit escape-hatch edit tx");
         assert_eq!(
             confidence_admit_count(&pool, "tattoos", &uri).await,
-            0,
-            "escape-hatch-preserved stale tag row keeps the post rejected after the text is restored"
+            1,
+            "escape hatch preserves the stale claim row: dropped #tattoos tag row still admits"
         );
         // (4) Removing the stale tag row is itself a tag-write: the
-        // statement trigger re-evaluates and the post re-admits.
-        sqlx::query("DELETE FROM appview_post_tags WHERE uri = $1 AND tag = 'travel'")
+        // statement trigger re-evaluates and the post stops claiming
+        // tattoos (no tag row left for rule 1).
+        sqlx::query("DELETE FROM appview_post_tags WHERE uri = $1 AND tag = 'tattoos'")
             .bind(&uri)
             .execute(&pool)
             .await
             .expect("delete stale tag row");
         assert_eq!(
             confidence_admit_count(&pool, "tattoos", &uri).await,
-            1,
-            "tag-row change must re-evaluate and re-admit the clean post"
+            0,
+            "tag-row change must re-evaluate and retract admission once the claim row is gone"
         );
-        // (5) Default sweep path (no escape hatch): re-add the cross-topic
-        // key -> reject, then drop it from the text and let the row fn's
-        // sweep delete the stale row within the same edit -> re-admit.
-        sqlx::query("UPDATE appview_posts SET text = text || ' #travel' WHERE uri = $1")
+        // (5) Restore the claim: both literal keys present -> re-admit.
+        sqlx::query("UPDATE appview_posts SET text = '#tattoos #travel' WHERE uri = $1")
             .bind(&uri)
             .execute(&pool)
             .await
-            .expect("re-add cross-topic key tag");
+            .expect("re-add the topic tag");
+        assert_eq!(
+            confidence_admit_count(&pool, "tattoos", &uri).await,
+            1,
+            "literal topic tag back -> re-admitted"
+        );
+        // (6) Default sweep path (no escape hatch): drop #tattoos from the
+        // text — the row fn's sweep deletes the stale row within the same
+        // edit (unlike step 3's hatch) -> admission retracts.
+        sqlx::query("UPDATE appview_posts SET text = '#travel' WHERE uri = $1")
+            .bind(&uri)
+            .execute(&pool)
+            .await
+            .expect("drop the topic tag on the default path");
         assert_eq!(
             confidence_admit_count(&pool, "tattoos", &uri).await,
             0,
-            "re-added cross-topic key tag must retract admission again"
-        );
-        sqlx::query("UPDATE appview_posts SET text = $2 WHERE uri = $1")
-            .bind(&uri)
-            .bind(clean)
-            .execute(&pool)
-            .await
-            .expect("drop the cross-topic key from the text");
-        assert_eq!(
-            confidence_admit_count(&pool, "tattoos", &uri).await,
-            1,
-            "default stale-tag sweep must delete the stale row and re-admit"
+            "default stale-tag sweep must delete the dropped hashtag row and retract admission"
         );
         confidence_cleanup(&pool, vec![uri.clone()]).await;
     }
@@ -2813,8 +2882,8 @@ mod tests {
     /// Owner-reported leak (test server): this topless post showed up in the
     /// tattoos feed. `#tattoos` is a tattoos key tag; the other hashtags
     /// (`#topless` and five more) are NSFW vocabulary terms, so the NSFW
-    /// gate must give the post no admits rows — rule (c) no longer rejects
-    /// non-key co-tags (issue #103 loosening), the label/vocab path gates it.
+    /// gate must give the post no admits rows — rule (c) is gone (issue
+    /// #103 round 2); the label/vocab path gates it.
     #[tokio::test]
     async fn t_leaked_topless_post_never_admits_tattoos() {
         let Some(pool) = crate::ap::testutil::connect_pool().await else { return };
@@ -2938,10 +3007,11 @@ mod tests {
     }
 
     /// T1 — sync path: re-ingesting the same Note with a shrunken tag set
-    /// reconciles `appview_post_tags` through `appview_sync_post_tags` and
-    /// flips topic admission (reject -> admit).
+    /// reconciles `appview_post_tags` through `appview_sync_post_tags`
+    /// (stray tag row deleted) while the topic admission stays admitted
+    /// under rule (c) removal.
     #[tokio::test]
-    async fn t_reingest_sync_flips_topic_admission() {
+    async fn t_reingest_sync_shrinks_tag_set() {
         let Some(pool) = crate::ap::testutil::connect_pool().await else { return };
         unsafe { std::env::set_var("AP_INGEST_ENABLED", "true") };
         pin_kw_repair_marker(&pool).await;
@@ -2978,8 +3048,8 @@ mod tests {
         assert_eq!(n, 1);
         assert_eq!(
             confidence_admit_count(&pool, "tattoos", &uri).await,
-            0,
-            "a cross-topic key extra tag must reject the post (rule c)"
+            1,
+            "cross-topic key extra tag no longer retracts (rule (c) removed)"
         );
         let n = crate::ap::ingest::ingest_activity(&mut conn, &activity(&["tattoos"]), None)
             .await
@@ -2996,7 +3066,7 @@ mod tests {
         assert_eq!(
             confidence_admit_count(&pool, "tattoos", &uri).await,
             1,
-            "tag-set shrink through the sync must flip the post to admitted"
+            "tag-set shrink through the sync must leave the post admitted"
         );
         confidence_cleanup(&pool, vec![uri.clone()]).await;
     }
