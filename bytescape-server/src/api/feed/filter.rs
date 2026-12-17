@@ -1261,11 +1261,27 @@ pub fn apply_time_window(posts: &mut Vec<FeedPost>, window: Option<&TimeWindow>)
     let Some(window) = window else {
         return;
     };
-    posts.retain(|p| {
-        chrono::DateTime::parse_from_rfc3339(&p.created_at)
-            .map(|t| window.contains(t.with_timezone(&chrono::Utc)))
-            .unwrap_or(false)
-    });
+    posts.retain(|p| post_in_window(p, window));
+}
+
+/// Pure window membership (see `apply_time_window`): a post whose `created_at`
+/// cannot be parsed is OUT - it cannot be proven to be inside the range.
+fn post_in_window(p: &FeedPost, window: &TimeWindow) -> bool {
+    chrono::DateTime::parse_from_rfc3339(&p.created_at)
+        .map(|t| window.contains(t.with_timezone(&chrono::Utc)))
+        .unwrap_or(false)
+}
+
+/// How many posts survive `apply_time_window` without mutating the pool -
+/// the live hashtag fallback's healthy-index gate reads this so a batch of
+/// stale rows the window will drop can no longer suppress the top-up
+/// (`#tattoos` rendered empty: 5 out-of-window locals masked 81 in-window
+/// network posts). `None` counts everything (no window to drop anyone).
+pub(crate) fn count_in_window(posts: &[FeedPost], window: Option<&TimeWindow>) -> usize {
+    match window {
+        Some(w) => posts.iter().filter(|p| post_in_window(p, w)).count(),
+        None => posts.len(),
+    }
 }
 
 /// Combined NSFW check for a fully-built post: moderation/self labels first,
@@ -2956,6 +2972,24 @@ mod tests {
         let mut p = sample_post("hello");
         p.created_at = created.to_rfc3339();
         p
+    }
+
+    /// Regression (issue #103 follow-up): the fallback gate counts rows the
+    /// window will keep. With a 24h window, stale locals must not count and
+    /// `None` counts everything (no window to drop anyone).
+    #[test]
+    fn count_in_window_ignores_posts_the_window_drops() {
+        let now = chrono::DateTime::parse_from_rfc3339("2026-11-17T00:00:00Z")
+            .unwrap()
+            .with_timezone(&chrono::Utc);
+        let w = parse_window(Some("24h"), None, None, now).expect("24h window");
+        let fresh = mk_at(now - chrono::Duration::minutes(5));
+        let stale = mk_at(now - chrono::Duration::days(3));
+        let mut bad = sample_post("no timestamp");
+        bad.created_at = "not-a-timestamp".to_string();
+        let posts = vec![fresh, stale, bad];
+        assert_eq!(count_in_window(&posts, Some(&w)), 1);
+        assert_eq!(count_in_window(&posts, None), 3);
     }
 
     #[test]

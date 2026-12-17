@@ -218,17 +218,44 @@ pub(crate) fn post_contains_tag_pub(p: &FeedPost, tag: &str) -> bool {
 /// tag index only retains ~5 days of firehose posts and prune-time orphan
 /// cleanup used to starve it, so niche tags served nothing even though live
 /// search returns results. Same proven primitive as `hashtag_feed`
-/// (`BlueskyPublicApi::search_posts` with a bare-tag query). Never fails a
-/// feed page: search errors log and contribute nothing.
+/// (`BlueskyPublicApi::search_posts` with the hashtag-scoped query from
+/// `fallback_search_query`). Never fails a feed page: search errors log and
+/// contribute nothing.
 const LIVE_FALLBACK_MIN_LOCAL_PER_TAG: usize = 5;
 const LIVE_FALLBACK_MAX_TAGS: usize = 4;
 const LIVE_FALLBACK_LIMIT: u32 = 20;
+
+/// The live-search query for one hashtag: the literal `#tag`, not the bare
+/// word. The public search endpoint's relevance match on `tattoos` pulled in
+/// off-topic top posts and missed tagged ones; `#tattoos` matches the hashtag
+/// itself (URL-encoded `%23` inside `search_posts_url`). Free-text surfaces
+/// (`hashtag_feed`, `search_feed`) query exactly what the user typed instead.
+fn fallback_search_query(tag: &str) -> String {
+    format!("#{}", tag.trim_start_matches('#'))
+}
+
+#[cfg(test)]
+mod fallback_query_tests {
+    use super::*;
+
+    /// Regression (issue #103 follow-up): the fallback searches the literal
+    /// hashtag — the bare word pulled off-topic top posts and missed tagged
+    /// ones, so the windowed view stayed empty.
+    #[test]
+    fn fallback_search_query_is_hashtag_scoped() {
+        assert_eq!(fallback_search_query("tattoos"), "#tattoos");
+        assert_eq!(fallback_search_query("#tattoos"), "#tattoos");
+    }
+}
 
 async fn live_hashtag_fallback(
     tags: &[String],
     local_count: usize,
     seen: &std::collections::HashSet<String>,
 ) -> Vec<FeedPost> {
+    // `local_count` is rows the caller's window will KEEP (`count_in_window`)
+    // — the old raw-row bar let 5 stale locals mask 81 in-window network
+    // posts and `#tattoos` rendered empty at the 24h default.
     // Scale the threshold by the tags actually searched (bounded by
     // LIVE_FALLBACK_MAX_TAGS): the seed tier fetches at most 30 local rows
     // and the full phase 120, so against all subscribed tags the gate would
@@ -247,9 +274,12 @@ async fn live_hashtag_fallback(
         // at 5s): reqwest's default has no request timeout, and this runs
         // inside the primary feed path. Timeouts fall through the Err arm
         // and contribute nothing.
+        // Hashtag-scoped query (see `fallback_search_query`): the bare word
+        // pulled off-topic top posts and missed tagged ones.
+        let query = fallback_search_query(tag);
         let mut batch: Vec<FeedPost> = match tokio::time::timeout(
             std::time::Duration::from_secs(8),
-            oauth::bluesky::BlueskyPublicApi::search_posts(bare, LIVE_FALLBACK_LIMIT),
+            oauth::bluesky::BlueskyPublicApi::search_posts(&query, LIVE_FALLBACK_LIMIT),
         )
         .await
         .map_err(|e| e.to_string())
@@ -1576,7 +1606,15 @@ async fn combined_feed(
                             // actually containing a subscribed tag.
                             let seen: std::collections::HashSet<String> =
                                 batch.iter().map(|p| p.id.clone()).collect();
-                            let live = live_hashtag_fallback(&interest_tags, batch.len(), &seen).await;
+                            // Gate on rows the window keeps (issue #103
+                            // follow-up): stale locals the response filter
+                            // will drop must not mask live population.
+                            let live = live_hashtag_fallback(
+                                &interest_tags,
+                                filter::count_in_window(&batch, time_window.as_ref()),
+                                &seen,
+                            )
+                            .await;
                             batch.extend(live);
                             // Stamp each post ONLY with tags it actually
                             // contains — this is a combined ILIKE batch, so
@@ -2154,7 +2192,11 @@ async fn combined_feed(
                 tags_vec.len(),
                 search_posts.len()
             );
-            let local_hashtag_count = search_posts.len();
+            // In-window rows only (issue #103 follow-up; see
+            // live_hashtag_fallback's gate) - counted before `search_posts`
+            // is consumed by the dedupe loop below.
+            let local_hashtag_count =
+                filter::count_in_window(&search_posts, time_window.as_ref());
             for post in search_posts {
                 if seen_ids.insert(post.id.clone()) {
                     posts.push(post);
