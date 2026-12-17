@@ -246,6 +246,20 @@ fn urlencoding(s: &str) -> String {
     url::form_urlencoded::byte_serialize(s.as_bytes()).collect()
 }
 
+/// Public `app.bsky.feed.searchPosts` URL. `sort=latest` is required: the
+/// endpoint's default (`top`) is relevance-ranked over ~a week, so a recent
+/// window (e.g. the hashtag feed's 24h default) dropped every result even
+/// though matching posts existed. `latest` is newest-first and is what every
+/// caller (all post-sort by `created_at` desc) expects.
+fn search_posts_url(query: &str, limit: u32) -> String {
+    format!(
+        "{}/xrpc/app.bsky.feed.searchPosts?q={}&limit={}&sort=latest",
+        BSKY_PUBLIC_API,
+        urlencoding(query),
+        limit
+    )
+}
+
 // ---------------------------------------------------------------------------
 // Token response from Bluesky OAuth
 // ---------------------------------------------------------------------------
@@ -1315,14 +1329,9 @@ impl BlueskyPublicApi {
         serde_json::from_str(&text).map_err(|e| format!("JSON parse failed: {} — body: {}", e, text))
     }
 
-    /// Search posts on the network.
+    /// Search posts on the network (newest-first; see `search_posts_url`).
     pub async fn search_posts(query: &str, limit: u32) -> Result<Value, String> {
-        let url = format!(
-            "{}/xrpc/app.bsky.feed.searchPosts?q={}&limit={}",
-            BSKY_PUBLIC_API,
-            urlencoding(query),
-            limit
-        );
+        let url = search_posts_url(query, limit);
 
         let resp = reqwest::get(&url)
             .await
@@ -2472,6 +2481,23 @@ pub async fn delete_record(
 // from deploy/client-metadata.json (Caddy serves it statically). Keep both
 // repo copies byte-identical to BSKY_OAUTH_SCOPES or authorization fails
 // with "Scope ... is not declared in the client metadata".
+#[cfg(test)]
+mod search_posts_url_tests {
+    use super::*;
+
+    /// Regression (issue #103 follow-up): without `sort=latest` the endpoint
+    /// serves relevance-ranked "top" posts days old, which the hashtag feed's
+    /// default 24-hour window then drops — `#tattoos` rendered empty. The URL
+    /// must request latest-first while keeping the query and limit intact.
+    #[test]
+    fn search_posts_url_requests_latest_first() {
+        assert_eq!(
+            search_posts_url("tattoos", 20),
+            "https://api.bsky.app/xrpc/app.bsky.feed.searchPosts?q=tattoos&limit=20&sort=latest"
+        );
+    }
+}
+
 #[cfg(test)]
 mod scope_sync_tests {
     #[test]
